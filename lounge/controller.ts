@@ -58,6 +58,7 @@ export class LoungeController {
   private imageReceipts = false;
   private recent: LoungeMessage[] = [];
   private readonly unreadDirect?: UnreadDirectMessages;
+  private readonly directNotifications = new Set<() => void>();
   private watched = '';
   private readonly directState = new LoungeDirectState();
   private historyEpoch = 0;
@@ -134,6 +135,10 @@ export class LoungeController {
   }
   snapshot = () => this.state;
   unreadDirectNotifications() { return this.unreadDirect?.notifications() ?? []; }
+  subscribeDirectNotifications(listener: () => void) {
+    this.directNotifications.add(listener);
+    return () => { this.directNotifications.delete(listener); };
+  }
   recentSpeakers = (after = -Infinity) => recentSpeakers(this.recent, this.state.user?.id, after)
     .map(user => this.profiles.user(user));
   get historyScope() {
@@ -429,7 +434,10 @@ export class LoungeController {
     if (!own && (!this.canRead() || conversation !== this.state.conversation)) {
       unreadByConversation[conversation] = (unreadByConversation[conversation] ?? 0) + 1;
       if (message.recipient && conversation && !this.state.mutedConversations?.includes(conversation)
-        && message.delivery?.status !== 'read') this.unreadDirect?.add(message);
+        && message.delivery?.status !== 'read') {
+        this.unreadDirect?.add(message);
+        this.directNotifications.forEach(notify => notify());
+      }
     }
     this.update({ messages, unreadByConversation,
       unread: Object.values(unreadByConversation).reduce((sum, n) => sum + n, 0) });
