@@ -29,7 +29,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
   renderDataPage: (page: BrowserDataPage, id: string) => ReactNode;
 }) {
   const { tabs, activeId, Surface, commands, open } = browser;
-  const { resident } = useMobileBrowserRenderers(activeId, compact && open);
+  const { resident } = useMobileBrowserRenderers(activeId, compact && open, tabs);
   const observed = useRef(new Map<string, { requested: string; url: string }>());
   useEffect(() => {
     // Save readable in-frame navigations upon eviction. Updating a live iframe's src would reload its document.
