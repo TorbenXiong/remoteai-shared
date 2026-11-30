@@ -89,12 +89,10 @@ export function useHistoryScroll(
     const offsetChange = movement.read(node);
     // Layout and resize effects already remember their restored position before the scroll event arrives.
     if (offsetChange === 0) return;
-    if (windowed) {
-      if (fetching.current) rememberReadingAnchor();
-      else anchor.current = undefined;
-    }
     following.current = shouldFollowScroll({ contentHeight: node.scrollHeight, viewportHeight: node.clientHeight,
       offset: node.scrollTop, movement: offsetChange });
+    if (fetching.current && !following.current) rememberReadingAnchor();
+    else anchor.current = undefined;
     updateScrollButton();
     if (offsetChange < 0 && isNearHistoryStart({ offset: node.scrollTop, viewportHeight: node.clientHeight })) more();
   });
@@ -125,7 +123,7 @@ export function useHistoryScroll(
     more();
   };
   const toBottom = () => {
-    if (windowed) anchor.current = undefined;
+    anchor.current = undefined;
     following.current = true;
     setShowBottom(false);
     const node = list.current;
