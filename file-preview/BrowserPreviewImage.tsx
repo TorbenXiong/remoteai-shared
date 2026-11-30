@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { previewReference } from './workspace/references';
 import type { PreviewLoader } from './kinds';
+import { HostedImage } from '../platform/useHostedImage';
 
 export function BrowserPreviewImage({ src, alt, path, load }: {
   src?: string; alt?: string; path: string; load: PreviewLoader;
@@ -19,5 +20,6 @@ export function BrowserPreviewImage({ src, alt, path, load }: {
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url); };
   }, [reference?.path, load]);
   const source = reference ? url : src;
-  return source ? <img src={source} alt={alt ?? ''} loading="lazy" referrerPolicy="no-referrer" /> : <span>{alt}</span>;
+  return source ? <HostedImage src={source} alt={alt ?? ''} loading="lazy" referrerPolicy="no-referrer"
+    fallback={<span>{alt}</span>} /> : <span>{alt}</span>;
 }

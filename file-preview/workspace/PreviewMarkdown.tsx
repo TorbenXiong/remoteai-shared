@@ -14,6 +14,7 @@ import { previewImageUrl, previewReference } from "./references";
 import chatStyles from "../../conversation/styles.module.less";
 import styles from "./preview.module.less";
 import "katex/dist/katex.min.css";
+import { HostedImage } from '../../platform/useHostedImage';
 
 export function PreviewMarkdown({ text, path, url }: { text: string; path: string; url: string }) {
   const components: Components = {
@@ -22,7 +23,7 @@ export function PreviewMarkdown({ text, path, url }: { text: string; path: strin
       if (reference) return <FileMenu {...reference} preview>{children}</FileMenu>;
       return <MessageLink href={href}>{children}</MessageLink>;
     },
-    img: ({ src, alt }) => <img src={previewImageUrl(src, url, path)} alt={alt ?? uiText("client.chat.image")}
+    img: ({ src, alt }) => <HostedImage src={previewImageUrl(src, url, path)} alt={alt ?? uiText("client.chat.image")}
       loading="lazy" referrerPolicy="no-referrer" />,
     pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
     table: ({ children }) => <MarkdownTable>{children}</MarkdownTable>,

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Globe } from "lucide-react";
 import styles from "./MessageLink.module.less";
+import { HostedImage } from '../platform/useHostedImage';
 
 function faviconUrl(href: string) {
   try {
@@ -17,7 +18,7 @@ export function WebsiteIcon({ href }: { href: string }) {
   const source = faviconUrl(href);
   return <span className={styles.websiteIcon} aria-hidden="true">
     {status !== "loaded" && <Globe size="100%" />}
-    {source && status !== "failed" && <img
+    {source && status !== "failed" && <HostedImage
       className={styles.favicon}
       src={source}
       alt=""

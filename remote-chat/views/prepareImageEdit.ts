@@ -1,8 +1,10 @@
 import { validateChatImages } from '../attachments';
 import { pickChatImages } from './pickChatImages';
 import type { ConnectionMode } from '../protocol';
+import { loadHostedImage } from '../../platform/hostedImages';
 
 export async function prepareImageEdit(source: string, mode?: ConnectionMode) {
+  source = await loadHostedImage(source);
   if (source.startsWith('data:')) {
     try { validateChatImages([source], mode); return source; }
     catch { /* Reuse attachment compression when the original exceeds the send limit. */ }

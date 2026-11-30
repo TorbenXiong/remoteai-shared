@@ -2,6 +2,8 @@ import { uiText } from "../localization/uiText";
 import { createContext, useContext, useEffect, useState } from "react";
 import { guiApi } from "./api";
 import { isInlineImage, localImageSource } from "./imageSources";
+import { useHostedImage } from '../platform/useHostedImage';
+import { loadHostedImage } from '../platform/hostedImages';
 
 export const ImageThreadContext = createContext<string | null>(null);
 export const ImageLoaderContext = createContext<typeof loadImage | null>(null);
@@ -21,6 +23,9 @@ function loadImage(threadId: string, source: string, variant: "thumbnail" | "ori
 }
 
 export function useImageSource(source?: string, thumbnail?: string) {
+  const network = source && /^https?:\/\//i.test(source) ? source : undefined;
+  const hosted = useHostedImage(network);
+  const preview = useHostedImage(thumbnail);
   const threadId = useContext(ImageThreadContext);
   const load = useContext(ImageLoaderContext) ?? loadImage;
   const local = source ? localImageSource(source) : undefined;
@@ -37,8 +42,10 @@ export function useImageSource(source?: string, thumbnail?: string) {
     return () => { cancelled = true; };
   }, [local, threadId, attempt, thumbnail, load]);
   const current = result?.source === local && result?.threadId === threadId ? result : undefined;
-  const remote = source && (/^https?:\/\//i.test(source) || isInlineImage(source)) ? source : undefined;
-  return { url: remote || thumbnail || current?.url, failed: current?.failed,
-    original: async () => remote || (local && threadId ? load(threadId, local, "original") : ''),
-    loading: Boolean(local && threadId && !thumbnail && !current), retry: () => setAttempt((value) => value + 1) };
+  const remote = hosted.url || (source && isInlineImage(source) ? source : undefined);
+  return { url: remote || preview.url || current?.url, failed: current?.failed || hosted.failed || preview.failed,
+    original: async () => network ? loadHostedImage(network)
+      : remote || (local && threadId ? load(threadId, local, "original") : ''),
+    loading: hosted.loading || preview.loading || Boolean(local && threadId && !thumbnail && !current),
+    retry: () => { setAttempt(value => value + 1); hosted.retry(); preview.retry(); } };
 }
