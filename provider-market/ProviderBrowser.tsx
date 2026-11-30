@@ -14,6 +14,7 @@ import { useBrowserBookmarks } from '../browser/bookmarks/useBrowserBookmarks';
 import './providerBrowser.css';
 import '../browser/browserChrome.css';
 import { isTauri } from '@tauri-apps/api/core';
+import { isHostedWebApp } from '../platform/localBackend';
 import { useCompactBrowser } from '../browser/bookmarks/useCompactBrowser';
 import { MobileBrowserToolbar, MobileTabManagerToolbar } from '../browser/MobileBrowserToolbar';
 import { BrowserPages } from '../browser/BrowserPages';
@@ -90,7 +91,8 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [extensionsOpen, setExtensionsOpen] = useState(false);
   const [sidePanel, setSidePanel] = useState<BrowserPanelSelection>();
   const closeSidePanel = useCallback(() => setSidePanel(undefined), []);
-  const externalUrl = bookmarkUrl(displayTab?.url ?? '');
+  const requiresClient = isHostedWebApp && Object.keys(displayTab?.headers ?? {}).length > 0;
+  const externalUrl = requiresClient ? '' : bookmarkUrl(displayTab?.url ?? '');
   const showManager = compact && manager;
   const add = () => { props.onNewTab(); setManager(false); setQuery(''); };
   const closeTabs = (ids: string[]) => {
@@ -132,7 +134,8 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       {(compact || props.mainBrowser) && <BrowserSettingsAction disabled={!externalUrl} icon={ExternalLink}
         onClick={() => {
         if (externalUrl) void openWebsiteInBrowser(externalUrl);
-      }}>{uiText('client.workspaceActions.openInBrowser', {}, props.language)}</BrowserSettingsAction>}
+      }}>{uiText(isHostedWebApp ? 'client.terminal.openOnHostBrowser'
+        : 'client.workspaceActions.openInBrowser', {}, props.language)}</BrowserSettingsAction>}
       <div className="browser-settings-divider" />
       <BrowserSettingsAction icon={History} onClick={() => { dismiss(); openDataPage('history'); }}>
         {t('market.browserHistory')}</BrowserSettingsAction>

@@ -1,8 +1,8 @@
 import { cloneElement, useState, type HTMLAttributes, type KeyboardEvent, type ReactElement } from 'react';
 import { Dropdown, message } from 'antd';
 import { AppWindow, Copy, ExternalLink, PanelRight } from 'lucide-react';
-import { isTauri } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
+import { isHostedWebApp } from '../platform/localBackend';
+import { openExternalUrl } from '../platform/openExternalUrl';
 import { uiText } from "../localization/uiText";
 import { useThreadLongPress } from '../chat/useThreadLongPress';
 import { useWebsiteLinkActions } from './useWebsiteLinkActions';
@@ -16,8 +16,7 @@ function reportLinkError() {
 export async function openWebsiteInBrowser(url: string, resolve?: (url: string) => Promise<string>) {
   try {
     if (resolve) url = await resolve(url);
-    if (isTauri()) await openUrl(url);
-    else window.open(url, '_blank', 'noopener,noreferrer');
+    await openExternalUrl(url);
   } catch { reportLinkError(); }
 }
 
@@ -26,6 +25,8 @@ export function WebsiteLinkMenu({ href, children }: { href: string; children: Re
   const actions = useWebsiteLinkActions(href);
   const gesture = useThreadLongPress(() => setOpen(true), { enabled: !actions.busy });
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    (children.props as HTMLAttributes<HTMLElement>).onKeyDown?.(event);
+    if (event.defaultPrevented) return;
     if (event.key === 'Escape' && open) { event.stopPropagation(); setOpen(false); }
     else gesture.onKeyDown(event);
   };
@@ -36,7 +37,8 @@ export function WebsiteLinkMenu({ href, children }: { href: string; children: Re
         disabled: actions.busy || !actions.sidebar, onClick: () => { void actions.open('sidebar'); } },
       { key: 'standalone', label: uiText('client.terminal.openInStandaloneBrowser'), icon: <AppWindow size="1.2em" />,
         disabled: actions.busy || !actions.standalone, onClick: () => { void actions.open('standalone'); } },
-      { key: 'external', label: uiText('client.terminal.openInExternalBrowser'), icon: <ExternalLink size="1.2em" />,
+      { key: 'external', label: uiText(isHostedWebApp ? 'client.terminal.openOnHostBrowser'
+        : 'client.terminal.openInExternalBrowser'), icon: <ExternalLink size="1.2em" />,
         disabled: actions.busy, onClick: () => { void actions.open('external'); } },
       { type: 'divider' },
       { key: 'copy', label: uiText('client.mobile.copyLink'), icon: <Copy size="1.2em" />,

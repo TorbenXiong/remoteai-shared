@@ -4,9 +4,16 @@ import { readPageIcons } from '../icons/pageIcons';
 import { rememberWebsiteIcons } from '../icons/websiteIcons';
 import { WebsiteDownloadsContext } from '../downloads/context';
 import { observeFrameDownloads } from '../downloads/frameDownloads';
+import { isHostedWebApp } from '../../platform/localBackend';
+import { HostedBrowserSurface } from './HostedBrowserSurface';
+
+export function BrowserFrame(props: BrowserSurfaceProps & { onError: () => void }) {
+  if (isHostedWebApp) return <HostedBrowserSurface {...props} key={props.tab.url} />;
+  return <WebBrowserFrame {...props} />;
+}
 
 /** Browser-hosted previews cannot retain a cross-origin document when cancelling its navigation. */
-export function BrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, t, onError }:
+function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, t, onError }:
   BrowserSurfaceProps & { onError: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const titleObserver = useRef<MutationObserver>();

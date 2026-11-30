@@ -16,6 +16,8 @@ import { useNativeZoom, type NativeZoomEvent } from '../zoom/nativeZoom';
 import { useNativeBrowserPreview } from './useNativeBrowserPreview';
 import { BrowserInspector } from './BrowserInspector';
 import { rememberWebsiteIcons } from '../icons/websiteIcons';
+import { isHostedWebApp } from '../../platform/localBackend';
+import { HostedBrowserSurface } from './HostedBrowserSurface';
 
 function browserFeedback(state: { url: string; unsupported: boolean; needsDesktop: boolean; failed: boolean }) {
   if (!state.url) return 'market.browserBlank';
@@ -26,6 +28,11 @@ function browserFeedback(state: { url: string; unsupported: boolean; needsDeskto
 }
 
 export function ProviderBrowserSurface(props: BrowserSurfaceProps) {
+  if (isHostedWebApp) return <HostedBrowserSurface {...props} key={props.tab.url} />;
+  return <PlatformBrowserSurface {...props} />;
+}
+
+function PlatformBrowserSurface(props: BrowserSurfaceProps) {
   const { tab, active, command, onNavigate, onPopup, onLoadingChange, t, hideForModal, obscured } = props;
   const host = useRef<HTMLDivElement>(null);
   const [failed, setFailed] = useState(false);

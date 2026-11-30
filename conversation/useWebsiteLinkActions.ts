@@ -1,7 +1,6 @@
 import { useContext, useEffect, useRef, useState } from 'react';
 import { message } from 'antd';
-import { isTauri } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
+import { openExternalUrl } from '../platform/openExternalUrl';
 import { BrowserNavigationContext } from '../browser/BrowserNavigationProvider';
 import { copyText } from '../clipboard';
 import { uiText } from '../localization/uiText';
@@ -33,8 +32,7 @@ export function useWebsiteLinkActions(href: string) {
       // Resolve in the conversation's computer context once, before changing browser destinations.
       if (destination === 'sidebar') sidebar?.openWebsite(url, { resolved: true });
       else if (destination === 'standalone') standalone?.openWebsite(url, { resolved: true });
-      else if (isTauri()) await openUrl(url);
-      else window.open(url, '_blank', 'noopener,noreferrer');
+      else await openExternalUrl(url);
     } catch {
       if (alive.current) void message.error({
         content: uiText('client.conversation.couldNotOpenTheLinkPleaseTryAgainShortly'),

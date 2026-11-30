@@ -1,7 +1,6 @@
 import { ExternalLink } from 'lucide-react';
-import { isTauri } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { message } from 'antd';
+import { isHostedWebApp } from '../../platform/localBackend';
+import { openWebsiteInBrowser } from '../../conversation/WebsiteLinkMenu';
 import { BrowserContents } from '../../provider-market/ProviderBrowser';
 import { BrowserResourcesContext, ResourceBrowserSurface } from './browserResources';
 import { guiLanguage, uiText } from '../../localization/uiText';
@@ -15,16 +14,13 @@ export function WebsitePreview(props: {
   navigation?: PreviewNavigationState; expanded: boolean; toggleExpanded: () => void; onClose: () => void;
 }) {
   const browser = props.browser;
-  const url = browser.tabs.find(tab => tab.id === browser.activeId)?.url ?? '';
-  const externalUrl = /^https?:\/\//i.test(url) ? url : '';
-  const openBrowser = () => {
-    if (!externalUrl) return;
-    if (!isTauri()) { window.open(url, '_blank', 'noopener,noreferrer'); return; }
-    void openUrl(url).catch(() => { void message.error({
-      content: uiText('client.conversation.couldNotOpenTheLinkPleaseTryAgainShortly'),
-      style: { maxWidth: 400, marginInline: 'auto' },
-    }); });
-  };
+  const current = browser.tabs.find(tab => tab.id === browser.activeId);
+  const url = current?.url ?? '';
+  const requiresClient = isHostedWebApp && Object.keys(current?.headers ?? {}).length > 0;
+  const externalUrl = !requiresClient && /^https?:\/\//i.test(url) ? url : '';
+  const openBrowser = () => { if (externalUrl) void openWebsiteInBrowser(externalUrl); };
+  const openLabel = uiText(isHostedWebApp ? 'client.terminal.openOnHostBrowser'
+    : 'client.workspaceActions.openInBrowser');
   return <section className="pm-browser website-preview-browser" aria-label={uiText('client.workspaceActions.webPreview')}>
     <BrowserResourcesContext.Provider value={browser.resources}>
     <BrowserContents {...browser} embedded language={guiLanguage()} open={props.active && !props.resizing}
@@ -37,8 +33,9 @@ export function WebsitePreview(props: {
       }} tabBarStart={props.navigation && (props.navigation.canGoBack || props.navigation.canGoForward)
         ? <PreviewNavigation navigation={props.navigation} /> : undefined}
       actions={<><CopyButton text={url} label={uiText('client.mobile.copyLink')} />
-        <button type="button" aria-label={uiText('client.workspaceActions.openInBrowser')} disabled={!externalUrl}
-          title={uiText('client.workspaceActions.openInBrowser')} onClick={openBrowser}><ExternalLink size={16} /></button></>} />
+        <button type="button" aria-label={openLabel} disabled={!externalUrl}
+          title={requiresClient ? uiText('client.hostedBrowser.headersOnClientHint') : openLabel}
+          onClick={openBrowser}><ExternalLink size={16} /></button></>} />
     </BrowserResourcesContext.Provider>
   </section>;
 }
