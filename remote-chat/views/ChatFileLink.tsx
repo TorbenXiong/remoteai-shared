@@ -8,6 +8,7 @@ import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { MessageLink } from '../../conversation/MessageLink';
 import { FileMenu } from '../../conversation/FileMenu';
 import { chatBrowserResource } from './chatBrowserResource';
+import { ExternalWebsiteLink } from '../../browser/ExternalWebsiteLink';
 
 export const ChatFileContext = createContext<FilePreviewContext | null>(null);
 
@@ -41,5 +42,5 @@ export function ChatFileLink({ href, children }: { href?: string; children?: Rea
     {children}</FilePreviewLink>;
   if (!href || !/^https?:\/\//i.test(href)) return <span>{children}</span>;
   if (panel) return <MessageLink href={href}>{children}</MessageLink>;
-  return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+  return <ExternalWebsiteLink href={href}>{children}</ExternalWebsiteLink>;
 }

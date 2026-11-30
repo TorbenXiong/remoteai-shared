@@ -11,6 +11,7 @@ import 'katex/dist/katex.min.css';
 import { previewReference } from './workspace/references';
 import { BrowserPreviewImage } from './BrowserPreviewImage';
 import type { PreviewLoader } from './kinds';
+import { ExternalWebsiteLink } from '../browser/ExternalWebsiteLink';
 
 export function BrowserMarkdown({ text, path, load, openFile }: {
   text: string; path: string; load: PreviewLoader; openFile: (path: string) => void;
@@ -22,7 +23,7 @@ export function BrowserMarkdown({ text, path, load, openFile }: {
           const file = href ? previewReference(href, path) : undefined;
           if (file) return <button className="browser-preview-link" type="button"
             onClick={() => openFile(file.path)}>{children}</button>;
-          return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+          return <ExternalWebsiteLink href={href}>{children}</ExternalWebsiteLink>;
         },
         img: ({ src, alt }) => <BrowserPreviewImage src={src} alt={alt} path={path} load={load} />,
         pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,

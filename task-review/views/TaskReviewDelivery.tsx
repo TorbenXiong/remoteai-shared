@@ -4,6 +4,7 @@ import { t, useLanguage } from '../../localization/browserClient';
 import type { TaskReviewModel } from '../../remote-chat/useTaskReview';
 import { resultSummary } from '../../remote-chat/taskReview';
 import type { Turn } from '../../remote-chat/views/types';
+import { ExternalWebsiteLink } from '../../browser/ExternalWebsiteLink';
 
 export function TaskReviewDelivery({ model, turn }: { model: TaskReviewModel; turn: Turn }) {
   useLanguage();
@@ -21,7 +22,7 @@ export function TaskReviewDelivery({ model, turn }: { model: TaskReviewModel; tu
     {model.prError && <p role="alert" className="chat-review-notice">{displayError(model.prError)}</p>}
     {pr && <>
       <p>{/^https:\/\//i.test(pr.url)
-        ? <a href={pr.url} target="_blank" rel="noreferrer">#{pr.number} {pr.title}</a> : pr.title}</p>
+        ? <ExternalWebsiteLink href={pr.url}>#{pr.number} {pr.title}</ExternalWebsiteLink> : pr.title}</p>
       <p className="chat-muted">{t("client.taskReview.prCommit")}：{pr.headRefOid.slice(0, 10)}</p>
       {!current && <p className="chat-review-notice">{t("client.taskReview.ciRefersToADifferentCodeVersionCommitAndPush")}</p>}
       {!pr.statusCheckRollup?.length && <p className="chat-muted">{t("client.taskReview.noCiResultsYet")}</p>}

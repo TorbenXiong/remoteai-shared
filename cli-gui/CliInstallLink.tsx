@@ -1,7 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import { isTauri } from '@tauri-apps/api/core';
-import { openUrl } from '@tauri-apps/plugin-opener';
-import { message } from 'antd';
+import { ExternalWebsiteLink, openExternalWebsite } from '../browser/ExternalWebsiteLink';
 import { uiText } from '../localization/uiText';
 import type { ExternalEngine } from './types';
 import { useCliGui } from './context';
@@ -22,17 +21,9 @@ export function CliInstallLink({ engine, officialOnly = false }: { engine: Exter
       {uiText(installing ? 'client.cliGui.installing' : cli?.state.runtime[engine]?.cliVersion
         ? 'client.cliGui.update' : 'client.cliGui.install')}
     </button>}
-    <a href={url} target="_blank" rel="noopener noreferrer"
-    aria-label={uiText('client.cliGui.officialInstall', { cli: engine === 'claude' ? 'Claude Code' : 'Gemini CLI' })}
-    onClick={event => {
-      if (!isTauri()) return;
-      event.preventDefault();
-      void openUrl(url).catch(() => { void message.error({
-        content: uiText('client.conversation.couldNotOpenTheLinkPleaseTryAgainShortly'),
-        style: { maxWidth: 400, marginInline: 'auto' },
-      }); });
-    }}>
+    <ExternalWebsiteLink href={url} onOpen={isTauri() ? openExternalWebsite : undefined}
+      aria-label={uiText('client.cliGui.officialInstall', { cli: engine === 'claude' ? 'Claude Code' : 'Gemini CLI' })}>
     <ExternalLink size={12} aria-hidden="true" />
     {officialOnly && uiText('client.cliGui.officialInstall', { cli: engine === 'claude' ? 'Claude Code' : 'Gemini CLI' })}
-  </a></span>;
+  </ExternalWebsiteLink></span>;
 }

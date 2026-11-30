@@ -1,7 +1,8 @@
 import { uiText } from "../localization/uiText";
 import { Button } from "antd";
 import { Download, ExternalLink, RefreshCw, Terminal } from "lucide-react";
-import { isDesktopApp } from "../platform/localBackend";
+import { isDesktopApp, isHostedWebApp } from "../platform/localBackend";
+import { openExternalWebsite } from '../browser/ExternalWebsiteLink';
 import type { CliInstallerState } from '../cli/installerState';
 import { CliManualDownload } from "./CliManualDownload";
 import { InstallationProgress } from '../cli/InstallationProgress';
@@ -30,7 +31,9 @@ export function Installer({ installer, compact = false, running = false, remote 
         disabled={installing || disabled} onClick={() => void check()}>{release && version ? uiText("client.conversation.upToDate") : uiText("client.conversation.checkForUpdates")}</Button>}
       {isDesktopApp && !remote && installer.onImported && <CliManualDownload version={release?.version ?? null}
         disabled={installing || disabled} onImported={installer.onImported} />}
-      <Button type="text" icon={<ExternalLink size={14} />} href="https://github.com/openai/codex/releases"
+      <Button type="text" icon={<ExternalLink size={14} />}
+        href={isHostedWebApp ? undefined : 'https://github.com/openai/codex/releases'}
+        onClick={isHostedWebApp ? () => void openExternalWebsite('https://github.com/openai/codex/releases') : undefined}
         target="_blank" rel="noopener noreferrer">{uiText("client.composer.officialReleases")}</Button>
     </div>
     {available && !installing && <small>{release.ready
