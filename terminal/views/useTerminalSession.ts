@@ -12,10 +12,12 @@ import "@xterm/xterm/css/xterm.css";
 import { bindSshDirectory } from '../sshDirectory';
 import { useZmodemTransfer } from '../useZmodemTransfer';
 import { bindTerminalClipboard } from './terminalClipboard';
+import { bindTerminalPathLinks } from '../pathLinks';
 
-export function useTerminalSession({ cwd, visible, api, session, npmScript, onExit, onLink, darkScreen }: {
+export function useTerminalSession({ cwd, visible, api, session, npmScript, onExit, onLink, onPath, darkScreen }: {
   cwd: string; visible: boolean; api: TerminalApi; session?: TerminalInfo; onLink: (link: TerminalLinkTarget) => void;
   npmScript?: string; onExit?: () => void; darkScreen?: boolean;
+  onPath?: (path: string) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const terminalRef = useRef<Terminal>();
@@ -25,6 +27,8 @@ export function useTerminalSession({ cwd, visible, api, session, npmScript, onEx
   const linkHandler = useRef(onLink);
   const transfer = useZmodemTransfer(api, session);
   linkHandler.current = onLink;
+  const pathHandler = useRef(onPath);
+  pathHandler.current = onPath;
   const exitHandler = useRef(onExit);
   exitHandler.current = onExit;
   useEffect(() => {
@@ -40,6 +44,8 @@ export function useTerminalSession({ cwd, visible, api, session, npmScript, onEx
     terminalRef.current = terminal;
     const fit = new FitAddon(); terminal.loadAddon(fit); terminal.open(element);
     terminal.loadAddon(new WebLinksAddon(activate));
+    const unbindPaths = api.files && !session?.ssh
+      ? bindTerminalPathLinks(terminal, path => pathHandler.current?.(path)) : undefined;
     if (element.clientWidth && element.clientHeight) fit.fit();
     const directory = session?.ssh ? bindSshDirectory({ id: session.id, terminal,
       write: data => connection.input(data) }) : undefined;
@@ -89,6 +95,7 @@ export function useTerminalSession({ cwd, visible, api, session, npmScript, onEx
     const unbindClipboard = bindTerminalClipboard(element, terminal, setClipboardError);
     return () => {
       unbindClipboard();
+      unbindPaths?.();
       cancelAnimationFrame(frame); observer.disconnect(); themeObserver.disconnect();
       zmodem?.dispose(); directory?.dispose(); input.dispose(); resize.dispose(); connection.dispose();
       terminal.dispose(); terminalRef.current = undefined;

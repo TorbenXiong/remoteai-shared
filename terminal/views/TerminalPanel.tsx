@@ -22,6 +22,8 @@ import { sshError } from '../ssh';
 import { getSshDirectory, subscribeSshDirectory } from '../sshDirectory';
 import { ZmodemDialog } from '../ZmodemDialog';
 import { enqueueSshDownload } from '../../downloads/sshDownload';
+import { useTerminalPath } from '../useTerminalPath';
+import { TerminalPathBrowser } from './TerminalPathBrowser';
 
 export default function TerminalPanel({ panel, active, api, fill = false, translate = displayText, notice, empty,
   nativeDrop, onClose }: {
@@ -113,11 +115,13 @@ export function TerminalPane({ tab, visible, api, translate, shortcuts, upload, 
   const directory = useSyncExternalStore(callback => subscribeSshDirectory(sessionId, callback),
     () => getSshDirectory(sessionId));
   const closeLink = useCallback(() => setLink(undefined), []);
+  const paths = useTerminalPath(tab.session?.ssh ? undefined : api.files, visible);
   const { host, info, status, clipboardError, input, transfer } = useTerminalSession({ cwd: tab.cwd, visible, api,
-    session: tab.session, npmScript: tab.npmScript, onExit, onLink: setLink, darkScreen });
+    session: tab.session, npmScript: tab.npmScript, onExit, onLink: setLink, onPath: paths.open, darkScreen });
   const content = <>
     <div ref={host} className={styles.screen} aria-label={info?.shell ?? translate("client.projectBrowser.terminal")} />
     {dropError && <div className={styles.status} role="alert">{translate(dropError)}</div>}
+    {paths.error && <div className={styles.status} role="alert">{translate(paths.error)}</div>}
     {status && <div className={styles.status} role="status">{translate(status)}</div>}
     {!status && clipboardError && <div className={styles.clipboardError} role="status">{translate(clipboardError)}</div>}
     {shortcuts && <TerminalKeys input={input} />}
@@ -131,5 +135,6 @@ export function TerminalPane({ tab, visible, api, translate, shortcuts, upload, 
     {link && visible && <TerminalLinkMenu key={`${link.url}:${link.x}:${link.y}`} target={link} id={info?.id}
       api={api} close={closeLink} translate={translate} />}
     <ZmodemDialog transfer={transfer} visible={visible} translate={translate} />
+    {api.files && <TerminalPathBrowser files={api.files} navigation={paths} active={visible} mobile={shortcuts} />}
   </div>;
 }

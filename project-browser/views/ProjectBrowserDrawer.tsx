@@ -21,10 +21,11 @@ const Browser = lazy(() => import('../ProjectBrowser')
 const FILES_ICON = <FolderSearch size={16} />;
 
 export function ProjectBrowserDrawer({ client, cwd, connected, active, onClose,
-  desktopStyle = false, host: suppliedHost, closeOnDismiss = false }: {
+  desktopStyle = false, host: suppliedHost, closeOnDismiss = false, tabId }: {
   client: ProjectBrowserClient; cwd: string; connected: boolean; active: boolean;
   onClose: () => void; desktopStyle?: boolean; host?: BrowserHost;
   closeOnDismiss?: boolean;
+  tabId?: string;
 }) {
   useLanguage();
   const theme = useGitTheme(desktopStyle);
@@ -51,7 +52,7 @@ export function ProjectBrowserDrawer({ client, cwd, connected, active, onClose,
     },
   }), [suppliedHost, client, reference, quoteSelection, hide, launchTerminal]);
   return <WorkspaceDrawerTab active={active}
-    tab={{ id: workspaceTabId.files(cwd), title: t("client.projectBrowser.browseFiles"),
+    tab={{ id: tabId ?? workspaceTabId.files(cwd), title: t("client.projectBrowser.browseFiles"),
       icon: FILES_ICON, save, closeOnDismiss }}
     className="project-browser-drawer" style={theme}>
     {visible => <Suspense fallback={<p className="project-browser-loading" role="status">{t("client.projectBrowser.loading")}</p>}>
