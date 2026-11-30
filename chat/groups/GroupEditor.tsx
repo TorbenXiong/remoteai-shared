@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useState } from 'react';
 import { Button, Input, Modal, Select, Space } from 'antd';
 import { groupOptions, GROUP_NAME_LIMIT, type ChatGroup } from './model';
@@ -14,7 +15,7 @@ export function GroupEditor({ model, group, close }: { model: GroupingUI; group?
   const save = async () => {
     const fields = { name, parentId, icon };
     if (await model.run(group ? { action: 'edit', id: group.id, ...fields }
-      : { action: 'create', group: { id: crypto.randomUUID(), ...fields } })) close();
+      : { action: 'create', group: { id: randomUUID(), ...fields } })) close();
   };
   return <Modal open width={400} title={t(group ? 'client.groups.edit' : 'client.groups.create')}
     onCancel={close} onOk={() => void save()} confirmLoading={model.busy}

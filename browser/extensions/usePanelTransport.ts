@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useContext, useEffect, useRef, useState } from 'react';
 import { BrowserClientContext } from '../../file-preview/workspace/browserClient';
 import type { PanelCommand } from './model';
@@ -9,7 +10,7 @@ export function usePanelTransport(extension: string | undefined) {
   const current = useRef<{ session: string; open: Promise<unknown>; closed: boolean }>();
   const queue = useRef(Promise.resolve());
   useEffect(() => {
-    const session = crypto.randomUUID();
+    const session = randomUUID();
     setState({ session, ready: false, panelActivity: false, failed: false });
     const open = command(client, { action: 'panel', session, command: { action: 'open', extension } });
     const instance = { session, open, closed: false }; current.current = instance;

@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { t } from '../../localization/browserClient';
 import { downloadFile, type DownloadTarget } from '../fileDownload';
 import { MIB, checkFilePreviewSize } from '../policy';
@@ -24,7 +25,7 @@ export async function loadVideoPreview(options: {
       target: async info => {
       if (navigator.storage?.getDirectory) {
         const directory = await navigator.storage.getDirectory();
-        const name = `chat-video-${crypto.randomUUID()}`;
+        const name = `chat-video-${randomUUID()}`;
         const handle = await directory.getFileHandle(name, { create: true });
         removeFile = () => directory.removeEntry(name);
         const writable = await handle.createWritable();

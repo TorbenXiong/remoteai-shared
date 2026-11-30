@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { Alert, Button, Form, Modal, Popconfirm, theme } from 'antd';
 import { ArrowUpRight, PlugZap, Save, ShieldCheck, Terminal, Trash2 } from 'lucide-react';
@@ -23,7 +24,7 @@ export function SshConnectionDialog({ api, initial, manage = false, settingsOnly
   const feedback = useRef<HTMLDivElement>(null);
   const { token } = theme.useToken();
   const connection = useSshConnection({ api, initial, projectCwd, close: () => { changed(); close(); },
-    connected, dispose, createId: () => crypto.randomUUID() });
+    connected, dispose, createId: () => randomUUID() });
   const { profiles, selected, busy, finished, error, trust, loading, tested, action } = connection;
   const disabled = busy || finished || loading;
   const managing = !settingsOnly && (manage || !!initial);

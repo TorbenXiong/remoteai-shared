@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useRef, useState } from "react";
 import type { TerminalInfo } from '../types';
 
@@ -24,7 +25,7 @@ export function useTerminalPanel(cwd: string) {
       setError('client.terminal.closeATerminalBeforeOpeningAnotherOne'); return;
     }
     setError('');
-    const tab = { id: crypto.randomUUID(), cwd: directory, npmScript };
+    const tab = { id: randomUUID(), cwd: directory, npmScript };
     currentTabs.current = [...currentTabs.current, tab];
     setTabs((current) => [...current, tab]); setSelected(tab.id);
   };

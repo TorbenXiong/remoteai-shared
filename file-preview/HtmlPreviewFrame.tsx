@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { displayText as t } from '../localization/messages';
 import type { PreviewLoader } from './kinds';
@@ -25,7 +26,7 @@ export function HtmlPreviewFrame({ text, path, load, className }: {
   const started = useRef<PreparedPreview>();
   useEffect(() => {
     const controller = new AbortController();
-    const channel = crypto.randomUUID();
+    const channel = randomUUID();
     setResult(undefined); setFailed(false); setLoadingMedia(false); setImage(undefined);
     void prepareHtmlPreview({ text, path, load, signal: controller.signal, mediaChannel: channel,
       mediaReceiverUrl: new URL(receiverUrl, window.location.href).href }).then(value => {

@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useContext, useLayoutEffect, useMemo, useRef } from 'react';
 import { uiText } from '../../localization/uiText';
 import { htmlFileUrl } from '../htmlAssets';
@@ -27,7 +28,7 @@ export function ResourceHtmlPreview({ data }: { data: FilePreviewData }) {
   const enabled = Boolean(navigate);
   const result = useMemo(() => {
     if (!enabled) return undefined;
-    const channel = crypto.randomUUID();
+    const channel = randomUUID();
     const url = new URL(data.url);
     url.searchParams.set('__preview_navigation', channel);
     return { url: url.href, channel };

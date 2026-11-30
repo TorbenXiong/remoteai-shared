@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { useEffect, useRef, useState } from 'react';
 import { IMAGE_TYPES, MAX_IMAGES, MAX_IMAGE_BYTES, readImage, type DraftImage } from '../chat/draftImages';
 import { useFileDrop } from '../chat/useFileDrop';
@@ -39,7 +40,7 @@ export function useCliImages(options: CliImageInput & {
         if (!IMAGE_TYPES.includes(file.type) || !file.size || file.size > MAX_IMAGE_BYTES) {
           throw new Error(uiText('client.chat.chooseAValidImage'));
         }
-        return { id: crypto.randomUUID(), name: file.name, url: await readImage(file) };
+        return { id: randomUUID(), name: file.name, url: await readImage(file) };
       })) : (await pickChatImages(files, MAX_IMAGES - previous.length))
         .map((image, index) => ({ ...image, name: files[index].name }));
       // CLI RPC shares the bounded control channel. Retain originals when they fit, otherwise

@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import type { BrowserHost } from '../entryActions';
 import type { ProjectBrowserClient } from '../protocol';
 import { downloadProjectEntry } from '../downloads';
@@ -16,7 +17,7 @@ export function browserHost(client: ProjectBrowserClient): BrowserHost {
         return '已加入下载列表。';
       }
       if (!client.transfer) throw new Error('暂时无法下载，请重新连接后重试。');
-      await downloadProjectEntry({ client: client.transfer, file, transferId: crypto.randomUUID(),
+      await downloadProjectEntry({ client: client.transfer, file, transferId: randomUUID(),
         signal: new AbortController().signal, target: browserDownloadTarget, progress: () => undefined });
       return '下载完成。';
     },

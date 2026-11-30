@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { uiText } from "../localization/uiText";
 import { useEffect, useRef, useState, type ClipboardEvent } from "react";
 import type { Content, SkillReference } from "./types";
@@ -39,7 +40,7 @@ export function useMessageEditDraft({ text, images, skills }: {
     const available = Math.max(0, MAX_IMAGES - images.length + removed.length
       - added.filter((image) => image.url).length - pending.current.size);
     if (valid.length > available) setError(uiText("client.workspaceActions.youCanAddUpTo8ImagesPerMessage"));
-    const additions = valid.slice(0, available).map((file) => ({ file, id: crypto.randomUUID() }));
+    const additions = valid.slice(0, available).map((file) => ({ file, id: randomUUID() }));
     additions.forEach(({ id }) => pending.current.add(id));
     setAdded((values) => [...values, ...additions.map(({ id, file }) => ({ id, name: file.name }))]);
     for (const { id, file } of additions) {

@@ -1,3 +1,4 @@
+import { sha1 } from '@noble/hashes/sha1';
 import { concatBytes, encodeBase64, mappingUrl } from './http';
 import { openMappingSocket, type MappingSocket } from './socket';
 import type { ForwardingClient } from './service';
@@ -144,7 +145,7 @@ export class MappingWebSocket {
       const text = decoder.decode(bytes);
       const end = text.indexOf('\r\n\r\n');
       if (end < 0) { if (bytes.length > HEADER_LIMIT) throw new Error('Headers too large'); continue; }
-      const expected = encodeBase64(new Uint8Array(await crypto.subtle.digest('SHA-1', encoder.encode(key + GUID))));
+      const expected = encodeBase64(sha1(encoder.encode(key + GUID)));
       if (this.closed) throw new Error('Socket closed');
       const accept = /^sec-websocket-accept:\s*(.*?)\s*$/im.exec(text.slice(0, end))?.[1];
       if (!/^HTTP\/1\.[01] 101\b/.test(text) || accept !== expected) throw new Error('Invalid upgrade');

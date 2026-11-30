@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { bookmarkInFolder, pageBookmark, type Bookmark, type BookmarkDragSource } from './model';
 import type { BookmarkStore } from './store';
@@ -90,7 +91,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
     if (tabs) {
       const id = element.closest<HTMLElement>('[data-path]')?.dataset.path;
       const tab = tabs.find(item => item.id === id);
-      const page = tab && pageBookmark(tab, () => crypto.randomUUID());
+      const page = tab && pageBookmark(tab, () => randomUUID());
       if (!page) return;
       source = { page };
     } else {

@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { downloadManager } from '../../downloads/manager';
 import { registerManagedDownloads } from '../../downloads/managedTasks';
 import { resetDownload, storeChunk } from '../../downloads/storage';
@@ -17,7 +18,7 @@ export async function enqueueWebsiteDownload(owner: string, url: URL, filename: 
   const candidate = (filename || (generated ? '' : url.pathname.split('/').pop()) || '').trim();
   const name = candidate.replace(/[<>:"/\\|?*\u0000-\u001f]/g, '_').slice(0, 150).replace(/^\.+$/, '') || 'download';
   url.hash = '';
-  const task: DownloadTask = { id: crypto.randomUUID(), name,
+  const task: DownloadTask = { id: randomUUID(), name,
     source: { owner, deviceId: 'browser', deviceName: generated ? location.host : url.host,
       scope: 'computer', path: name },
     website: generated ? GENERATED_FILE : url.href,

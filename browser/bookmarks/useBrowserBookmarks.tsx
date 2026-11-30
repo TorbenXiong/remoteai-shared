@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { useState, type ReactNode } from 'react';
 import { Button, Modal, Popover, Switch, theme } from 'antd';
 import { isTauri } from '@tauri-apps/api/core';
@@ -37,9 +38,9 @@ export function useBrowserBookmarks(options: {
   const drag = useBookmarkDrag(store, 'x');
   const address = tab && bookmarkUrl(tab.url);
   const saved = address && entries.find(entry => entry.kind === 'link' && entry.url === address);
-  const current = useCurrentBookmark({ url: tab?.url ?? '', title: tab?.title ?? '', newId: () => crypto.randomUUID() });
+  const current = useCurrentBookmark({ url: tab?.url ?? '', title: tab?.title ?? '', newId: () => randomUUID() });
   const create = (kind: Bookmark['kind'], prefill = false, folder?: Bookmark) => {
-    const id = crypto.randomUUID();
+    const id = randomUUID();
     const page = prefill && tab ? pageBookmark(tab, () => id) : undefined;
     setMenu(false);
     setEditor({ creatingInFolder: !!folder, entry: { id, kind, title: page?.title ?? '', url: page?.url ?? '',

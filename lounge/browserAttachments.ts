@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { fromByteArray, toByteArray } from 'base64-js';
 import type { AttachmentSink, AttachmentSource, LoungeAttachment } from './attachments';
 
@@ -10,7 +11,7 @@ export async function browserAttachmentSink(file: LoungeAttachment): Promise<Att
   const chunks: Blob[] = [];
   const directory = file.kind === 'file' && navigator.storage?.getDirectory
     ? await navigator.storage.getDirectory() : undefined;
-  const path = `lounge-${crypto.randomUUID()}`;
+  const path = `lounge-${randomUUID()}`;
   const handle = await directory?.getFileHandle(path, { create: true });
   const stream = await handle?.createWritable();
   const clean = async () => { if (directory) await directory.removeEntry(path); chunks.length = 0; };

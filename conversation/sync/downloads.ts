@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { downloadManager } from '../../downloads/manager';
 import { managedDownloadsChanged, registerManagedDownloads } from '../../downloads/managedTasks';
 import { storeDownload } from '../../downloads/storage';
@@ -132,7 +133,7 @@ export async function enqueueSyncDownload(options: {
     ? 'desktop-local' : destination.owner ?? source.owner ?? 'desktop-local';
   const directory = directories.get(owner) ?? new Map<string, SyncHost>();
   directory.set(source.id, source); directory.set(destination.id, destination); directories.set(owner, directory);
-  const task: DownloadTask = { id: crypto.randomUUID(),
+  const task: DownloadTask = { id: randomUUID(),
     name: `${uiText('client.workspaceSettings.conversationSync')} · ${prepared.plan.count}.zip`,
     source: { owner, deviceId: source.id, deviceName: source.name || uiText('client.git.local'),
       scope: 'computer', path: source.name || uiText('client.workspaceSettings.conversationSync') },

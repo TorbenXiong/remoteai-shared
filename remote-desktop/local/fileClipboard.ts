@@ -1,3 +1,4 @@
+import { randomUUID } from '../../crypto/randomUUID';
 import { Channel, invoke } from '@tauri-apps/api/core';
 import { ClipboardReadUnavailableError, type ClipboardContent } from '../clipboard';
 import type { FileReadEvent, LocalFileClipboard } from '../fileClipboard';
@@ -5,7 +6,7 @@ import { CLIPBOARD_ACCESS_ERROR, withClipboardRetry } from './clipboardAccess';
 
 /** The channel remains alive while Explorer owns file promises, including when the viewer is minimized. */
 export function createFileClipboard(): LocalFileClipboard {
-  const scope = crypto.randomUUID();
+  const scope = randomUUID();
   let closed = false;
   const pending = new Set<Promise<unknown>>();
   const invokeRequest = (request: object, onRead?: Channel<FileReadEvent>) =>

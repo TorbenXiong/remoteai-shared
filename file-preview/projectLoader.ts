@@ -1,3 +1,4 @@
+import { randomUUID } from '../crypto/randomUUID';
 import { toByteArray } from 'base64-js';
 import { downloadProjectEntry } from '../project-browser/downloads';
 import type { ProjectBrowserClient } from '../project-browser/protocol';
@@ -10,7 +11,7 @@ export function projectPreviewLoader(client: ProjectBrowserClient, cwd: string):
     let mime = '';
     const pdf = filePreviewKind(path) === 'pdf';
     const checkSize = (size: number) => checkPreviewSize(size, path, client.previewMode);
-    await downloadProjectEntry({ client: client.transfer, file: { cwd, path }, transferId: crypto.randomUUID(),
+    await downloadProjectEntry({ client: client.transfer, file: { cwd, path }, transferId: randomUUID(),
       ...(pdf ? { preview: 'pdf', checkSize } as const : {}),
       ...options, target: async info => {
         checkSize(info.size);
