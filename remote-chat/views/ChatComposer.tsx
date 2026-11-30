@@ -33,6 +33,7 @@ import { ComposerAddMenu, ComposerPluginMenu, ChatCommandMenu, type ComposerAddA
 import { ComposerProjectFiles } from './ComposerProjectFiles';
 import { ComposerConversationMenu } from './ComposerConversationMenu';
 import { ComposerFileMenu } from './ComposerFileMenu';
+import { ComposerComputerMenu } from './ComposerComputerMenu';
 import { ComposerSshMenu } from './ComposerSshMenu';
 import { useComposerState } from './useComposerState';
 import type { ComposerProps } from './composerProps';
@@ -147,10 +148,13 @@ export function ChatComposer(props: ComposerProps) {
         {!adding && menu.files && <ComposerFileMenu key={`${threadId}:${cwd}`} input={menu.input}
           query={menu.query} threadId={threadId} cwd={cwd} ready={ready && !busy} load={loadFiles} close={menu.close}
           choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
+        {!adding && menu.computers && <ComposerComputerMenu input={menu.input} query={menu.query}
+          ready={ready && !busy} load={props.loadComputers} close={menu.close}
+          choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
         {!adding && menu.ssh && <ComposerSshMenu key={`${threadId}:${cwd}`} input={menu.input}
           query={menu.query} ready={ready && !busy} profiles={props.sshProfiles} close={menu.close}
           choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
-        {!adding && !menu.plugins && !menu.conversations && !menu.files && !menu.ssh && <ChatCommandMenu
+        {!adding && !menu.plugins && !menu.conversations && !menu.files && !menu.ssh && !menu.computers && <ChatCommandMenu
             catalog={catalog} query={menu.query} skillsOnly={menu.skillsOnly} input={menu.input}
             compactReason={props.compactReason} choose={menu.choose} compact={() => { void menu.runCompact(); }}
             goal={() => { menu.consumeTrigger(); goalMode.enter(); }} close={menu.close} />}</div>}

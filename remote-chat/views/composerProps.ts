@@ -23,6 +23,7 @@ export interface NativeFileDrop {
 }
 
 export interface ComposerProps {
+  loadComputers?: import('../../conversation/computerReferences').LoadRemoteComputers;
   downloadAttachmentMode?: ConnectionMode;
   sshProfiles?: import('../../chat/useSshCandidates').ComposerSshProfiles;
   dictation?: import('../../chat/dictation/client').DictationClient;
