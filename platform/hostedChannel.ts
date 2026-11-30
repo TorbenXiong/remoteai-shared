@@ -1,10 +1,11 @@
-import { hostedFetch } from './localBackend';
+import { pollHostedChannel } from './hostedChannelPoll';
+import {
+  STREAM_CLOSED as CLOSED, StreamFailure, streamExchange as exchange,
+  type StreamIdentity as Identity, type StreamFrame as Frame,
+} from './hostedStreamRequest';
 
-const STREAM_PATH = '/__codex_switch__/streams';
 const MAX_PENDING_REQUESTS = 16;
 const MAX_RECONNECTS = 8;
-const REQUEST_TIMEOUT_MS = 60_000;
-const CLOSED = 'client.hostedStream.closed';
 
 export type HostedChannelState = 'open' | 'reconnecting' | 'closed';
 export interface HostedChannel<Result> {
@@ -19,25 +20,6 @@ interface Options<Event> {
   onBinary?: (data: ArrayBuffer, channel: string) => void;
   onState?: (state: HostedChannelState, reason?: string) => void;
   signal?: AbortSignal;
-}
-interface Frame<Event> { sequence: number; channel: string; payload?: Event; binary?: string }
-interface Poll<Event> { events: Frame<Event>[]; closed: boolean; reason?: string; retry?: boolean }
-interface Identity { id: string; token: string }
-
-class StreamFailure extends Error {
-  constructor(message: string, readonly retryable = false) { super(message); }
-}
-
-async function exchange<T>(body: object, signal?: AbortSignal, keepalive = false): Promise<T> {
-  const timeout = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
-  const response = await hostedFetch(STREAM_PATH, {
-    method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body), signal: signal ? AbortSignal.any([signal, timeout]) : timeout, keepalive,
-  });
-  if (!response.ok) throw new StreamFailure(CLOSED, response.status >= 500);
-  const value = await response.json() as { ok: boolean; result: T; error?: string };
-  if (!value.ok) throw new StreamFailure(value.error || CLOSED);
-  return value.result;
 }
 
 /** All payloads travel through the hosting client's authenticated same-origin endpoint. */
@@ -102,7 +84,7 @@ class ChannelSession<Result, Event> implements HostedChannel<Result> {
     let failures = 0;
     while (!this.stopped) {
       try {
-        const reply = await exchange<Poll<Event>>({ ...this.credentials(), action: 'poll', cursor: this.cursor },
+        const reply = await pollHostedChannel({ ...this.credentials(), cursor: this.cursor },
           this.abort.signal);
         if (this.stopped) return;
         if (reply.retry) {
@@ -128,7 +110,7 @@ class ChannelSession<Result, Event> implements HostedChannel<Result> {
     }
   }
 
-  private deliver(events: Frame<Event>[]) {
+  private deliver(events: Frame<unknown>[]) {
     for (const event of events) {
       if (event.sequence <= this.cursor) continue;
       if (event.sequence !== this.cursor + 1) throw new StreamFailure(CLOSED);
