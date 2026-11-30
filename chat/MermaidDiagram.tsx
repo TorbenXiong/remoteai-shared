@@ -1,3 +1,5 @@
+import { copyText } from '../clipboard';
+import { reportCopyFailure } from '../clipboardMessage';
 import { Check, Copy } from 'lucide-react';
 import { useEffect, useId, useState } from 'react';
 import { useDocumentThemeMode } from '../theme/useDocumentThemeMode';
@@ -23,10 +25,12 @@ export function MermaidDiagram({ source, previewLabel, sourceLabel, copyLabel }:
 
   const copy = async () => {
     try {
-      await navigator.clipboard.writeText(source);
+      await copyText(source);
       setCopied(true);
     } catch {
-      // The source view remains available for manual copying.
+      setShowSource(true);
+      setCopied(false);
+      reportCopyFailure();
     }
   };
 

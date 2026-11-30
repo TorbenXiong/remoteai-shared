@@ -2,7 +2,7 @@ import { displayError } from '../../localization/browserClient';
 import { useRef } from 'react';
 import { t } from '../../localization/browserClient';
 import type { useDesktopClipboard } from './useDesktopClipboard';
-import { downloadClipboardFile } from './clipboardContent';
+import { downloadClipboardFile, downloadClipboardImage } from './clipboardContent';
 
 export function DesktopClipboardPanel({ clipboard }: { clipboard: ReturnType<typeof useDesktopClipboard> }) {
   const files = useRef<HTMLInputElement>(null);
@@ -25,6 +25,8 @@ export function DesktopClipboardPanel({ clipboard }: { clipboard: ReturnType<typ
       {clipboard.progress !== undefined && ` ${clipboard.progress}%`}</p>}
     {received?.format === 'text' && <textarea readOnly value={received.text} aria-label={t("client.remoteDesktop.remoteClipboardText")} />}
     {received?.format === 'image' && <img alt={t("client.remoteDesktop.remoteClipboardImage")} src={`data:image/png;base64,${received.data}`} />}
+    {received?.format === 'image' && !clipboard.nativeFiles
+      && <button onClick={() => downloadClipboardImage(received)}>{t('client.shared.downloadImage')}</button>}
     {received && (received.format !== 'files' || clipboard.nativeFiles)
       && <button disabled={clipboard.busy} onClick={clipboard.save}>
       {t("client.remoteDesktop.copyToThisDevice")}</button>}

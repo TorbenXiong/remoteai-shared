@@ -1,3 +1,4 @@
+import { copyText } from '../clipboard';
 import { uiText } from "../localization/uiText";
 import { useContext, useEffect, useRef, useState } from "react";
 import { message } from "antd";
@@ -18,7 +19,8 @@ export function useFileMenu(target: FileReference) {
   const panel = useContext(DetailsContext);
   const environment = useContext(FileEnvironmentContext);
   const api = environment?.actions ?? fileApi;
-  const desktop = Boolean(environment) || isTauri();
+  const hostedLocal = isHostedWebApp && !environment;
+  const desktop = Boolean(environment) || isTauri() || isHostedWebApp;
   const downloadOnly = Boolean(environment) && isDownloadOnlyFile(target.path, { mediaPreview: true });
   const [open, setOpen] = useState(false);
   const [applications, setApplications] = useState<FileApplication[]>([]);
@@ -42,6 +44,7 @@ export function useFileMenu(target: FileReference) {
     if (flight.current) return;
     flight.current = true; setBusy(true); setOpen(false);
     try {
+      if (hostedLocal && action.type === 'copyFile') throw new Error('hosted-file-copy-unavailable');
       const result = desktop ? await api.perform({ ...target, threadId }, action)
         : { path: target.path, text: undefined, saved: false };
       if (action.type === "copyFile" && desktop) {
@@ -49,11 +52,12 @@ export function useFileMenu(target: FileReference) {
           : "client.composer.fileCopiedYouCanPasteItIntoAFolder"), style: FEEDBACK_STYLE });
       }
       if (action.type === "copyPath" || action.type === "copyContents") {
-        await navigator.clipboard.writeText(action.type === "copyPath" ? result.path : result.text ?? "");
+        await copyText(action.type === "copyPath" ? result.path : result.text ?? "");
         void message.success({ content: uiText("client.chat.copied"), style: FEEDBACK_STYLE });
       }
       if (action.type === "saveAs" && result.saved) {
-        void message.success({ content: uiText("client.workspaceActions.fileSaved"), style: FEEDBACK_STYLE });
+        void message.success({ content: uiText(hostedLocal ? 'client.desktopMisc.browserDownloadStarted'
+          : 'client.workspaceActions.fileSaved'), style: FEEDBACK_STYLE });
       }
       if (action.type === "saveAs" && environment) animateDownloadToNavigation(origin);
     } catch (error) {
@@ -85,7 +89,7 @@ export function useFileMenu(target: FileReference) {
         style: FEEDBACK_STYLE });
     } finally { flight.current = false; setBusy(false); }
   };
-  return { open, setOpen, applications, desktop, remote: Boolean(environment), downloadOnly,
+  return { open, setOpen, applications, desktop, hostedLocal, remote: Boolean(environment), downloadOnly,
     canPreview: (!downloadOnly || Boolean(panel?.openResource)) && (desktop || isHostedWebApp),
     loading, failed, busy, perform, preview };
 }

@@ -1,5 +1,10 @@
 /** Copy in HTTPS browsers and on self-hosted HTTP pages. */
-export async function copyText(text: string): Promise<void> {
+export async function copyText(text: string, { preserveSelection = false } = {}): Promise<void> {
+  if (preserveSelection) {
+    // Editors own their native copy event (rich text, line endings and host integrations).
+    try { if (document.execCommand('copy')) return; }
+    catch { /* Continue with the browser API or a temporary text selection. */ }
+  }
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(text);
@@ -20,10 +25,11 @@ function copyWithSelection(text: string): void {
   field.value = text;
   field.readOnly = true;
   field.style.cssText = "position:fixed;left:-9999px;top:0;opacity:0";
-  document.body.appendChild(field);
+  // A modal dialog makes the rest of the document inert, including body-level copy fields.
+  (focused?.closest('dialog[open]') ?? document.body).appendChild(field);
   try {
     field.select();
-    if (!document.execCommand("copy")) throw new Error("Could not copy. Please try again.");
+    if (!document.execCommand("copy")) throw new Error("clipboard-copy-unavailable");
   } finally {
     field.remove();
     if (focused instanceof HTMLElement) focused.focus({ preventScroll: true });

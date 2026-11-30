@@ -1,3 +1,4 @@
+import { copyText } from '../clipboard';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Button, Progress, Spin } from 'antd';
 import { Upload } from 'lucide-react';
@@ -32,7 +33,7 @@ export function SshProjectBrowser({ api, id, active, nativeDrop, pendingUpload, 
   const { client, download } = useMemo(() => getSshProjectClient(api, id), [api, id]);
   const renderPreview = useMemo(() => browserFileRenderer(sshPreviewLoader(api, id)), [api, id]);
   const host = useMemo<BrowserHost>(() => ({
-    copyPath: path => navigator.clipboard.writeText(path), download: managedDownload ?? download, downloadDirectory: false,
+    copyPath: path => copyText(path), download: managedDownload ?? download, downloadDirectory: false,
     entryActions: ['createFile', 'createFolder', 'rename', 'move', 'delete'],
   }), [download, managedDownload]);
   useEffect(() => {

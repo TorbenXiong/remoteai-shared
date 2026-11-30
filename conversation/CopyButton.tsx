@@ -1,3 +1,4 @@
+import { copyText } from '../clipboard';
 import { useEffect, useState } from "react";
 import { Button, message } from "antd";
 import { Check, Copy } from "lucide-react";
@@ -15,12 +16,16 @@ export function CopyButton({ text, label = "client.chat.copyMessage", showLabel 
     const timer = setTimeout(() => setCopied(false), COPY_FEEDBACK_MS);
     return () => clearTimeout(timer);
   }, [copied]);
+  const copy = async () => {
+    try { await copyText(typeof text === 'function' ? text() : text); setCopied(true); }
+    catch {
+      setCopied(false);
+      void message.error({ content: t('client.chat.copyFailedSelectTheTextAndCopyItManually'),
+        style: { maxWidth: 400, marginInline: 'auto' } });
+    }
+  };
   return <Button type="text" size="small" aria-label={t(copied ? "client.chat.copied" : label)}
     style={showLabel ? { color: "inherit" } : undefined}
     icon={copied ? <Check size={14} /> : <Copy size={14} />}
-    onClick={() => void navigator.clipboard.writeText(typeof text === "function" ? text() : text)
-      .then(() => setCopied(true)).catch(() => {
-        setCopied(false);
-        void message.error({ content: t("client.chat.copyFailedSelectTheTextAndCopyItManually"), style: { maxWidth: 400, marginInline: "auto" } });
-      })}>{showLabel ? t(copied ? "client.chat.copied" : label) : undefined}</Button>;
+    onClick={() => void copy()}>{showLabel ? t(copied ? "client.chat.copied" : label) : undefined}</Button>;
 }

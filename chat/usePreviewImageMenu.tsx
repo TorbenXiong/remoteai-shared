@@ -1,6 +1,6 @@
 import { useRef, useState, type MouseEvent, type ReactNode } from 'react';
-import { Copy } from 'lucide-react';
-import { copyBrowserImage } from '../clipboardImage';
+import { Copy, Download } from 'lucide-react';
+import { canReadBrowserImage, copyBrowserImage, saveBrowserImage } from '../clipboardImage';
 import { EMPTY_IMAGE } from './ImageGallery';
 import { ThreadContextMenu } from './ThreadContextMenu';
 
@@ -21,28 +21,32 @@ export function usePreviewImageMenu({ source, original, contextMenu, translate: 
   const [selection, select] = useState<HTMLImageElement | null>(null);
   const [feedback, setFeedback] = useState('');
   const busy = useRef(false);
-  const copy = async () => {
+  const perform = async (action: 'copy' | 'save') => {
     const url = displayedSource(selection);
     select(null);
     if (!url || busy.current) return;
     busy.current = true;
-    setFeedback(t('client.workspaceActions.copyingImage'));
+    setFeedback(action === 'copy' ? t('client.workspaceActions.copyingImage') : '');
     try {
-      await copyBrowserImage(url);
-      setFeedback(t('client.workspaceActions.imageCopied'));
+      if (action === 'copy') await copyBrowserImage(url);
+      else await saveBrowserImage(url);
+      setFeedback(action === 'copy' ? t('client.workspaceActions.imageCopied') : '');
     } catch {
-      setFeedback(t('client.workspaceActions.couldNotCopyTheImagePleaseTryAgain'));
+      setFeedback(t(action === 'copy' ? 'client.clipboard.imageCopySaveInstead'
+        : 'client.errors.theOperationFailedPleaseTryAgain'));
     } finally { busy.current = false; }
   };
-  // Keep browser image actions available on HTTP pages and on images served without CORS.
+  // Externally hosted images keep the browser's native save menu; no extra fetch is issued here.
   const browserMenu = !contextMenu && !selection && source !== EMPTY_IMAGE
-    && (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined' || /^https?:/i.test(source));
+    && !canReadBrowserImage(source);
   const renderStage = (stage: ReactNode) =>
     <ThreadContextMenu disabled={browserMenu} open={Boolean(selection)}
       onOpenChange={open => { if (!open) select(null); }}
       getPopupContainer={target => target.closest('dialog') ?? target}
       menu={{ items: [{ key: 'copy', icon: <Copy size={16} />, label: t('client.workspaceActions.copyImage'),
-        onClick: () => void copy() }] }}>
+        onClick: () => void perform('copy') },
+        { key: 'save', icon: <Download size={16} />, label: t('client.shared.downloadImage'),
+          onClick: () => void perform('save') }] }}>
       <div className={browserMenu ? 'cs-image-browser-menu' : 'cs-image-menu-target'} tabIndex={0}
         onContextMenuCapture={event => {
           if (browserMenu || busy.current) return;

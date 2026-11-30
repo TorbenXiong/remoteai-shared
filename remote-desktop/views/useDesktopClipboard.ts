@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { ClipboardPasteCancelledError } from '../../clipboardPaste';
 import { ClipboardReadUnavailableError, type ClipboardContent, type LocalDesktopClipboard }
   from '../clipboard';
 import type { DesktopClipboard } from '../clipboardTransfer';
@@ -39,7 +40,11 @@ export function useDesktopClipboard({ active, connected = active, clipboard, loc
   };
   const send = (content: () => Promise<ClipboardContent>, fromFiles = false) => {
     void run(async current => {
-      const value = await content();
+      const value = await content().catch(error => {
+        if (error instanceof ClipboardPasteCancelledError) return undefined;
+        throw error;
+      });
+      if (!value) { if (current()) setStatus(''); return; }
       const baseline = fromFiles ? readBaseline() : Promise.resolve(value);
       if (!current()) return;
       await clipboard.write(value, true, report(current));
@@ -73,7 +78,11 @@ export function useDesktopClipboard({ active, connected = active, clipboard, loc
           await local.write(content);
           if (current()) { origin.current.remember(content); setStatus(''); }
         } catch {
-          if (current()) { setStatus('内容已收到，请点击“复制到本机”。'); setNeedsSave(true); }
+          if (current()) {
+            setStatus(content.format === 'image' ? 'client.clipboard.imageCopySaveInstead'
+              : '内容已收到，请点击“复制到本机”。');
+            setNeedsSave(true);
+          }
         }
       } catch (error) {
         const before = await baseline;
@@ -114,7 +123,8 @@ export function useDesktopClipboard({ active, connected = active, clipboard, loc
     // Start the write during the click so browsers can use its clipboard permission.
     const saving = local.write(received).then(() => true, () => false);
     void run(async current => {
-      if (!await saving) throw new Error('无法访问剪贴板，请重新复制后再试。');
+      if (!await saving) throw new Error(received.format === 'image'
+        ? 'client.clipboard.imageCopySaveInstead' : '无法访问剪贴板，请重新复制后再试。');
       if (current()) { origin.current.remember(received); setStatus(''); setNeedsSave(false); }
     });
   };

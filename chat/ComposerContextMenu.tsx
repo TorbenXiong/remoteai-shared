@@ -61,11 +61,15 @@ export function ComposerContextMenu({ children, scope, active = true, translate 
     const current = generation.current;
     const valid = () => current === generation.current;
     busy.current = true;
+    setOpen(false);
     try { await editComposer(action, saved, valid); if (valid()) setOpen(false); }
     catch {
-      if (valid()) setError(translate(action === 'paste'
-        ? 'client.projectBrowser.unableToReadTheClipboardUseThePasteKeyboardShortcut'
-        : 'client.chat.copyFailedSelectTheTextAndCopyItManually'));
+      if (valid()) {
+        setOpen(true);
+        setError(translate(action === 'paste'
+          ? 'client.projectBrowser.unableToReadTheClipboardUseThePasteKeyboardShortcut'
+          : 'client.chat.copyFailedSelectTheTextAndCopyItManually'));
+      }
     } finally { busy.current = false; }
   };
   const items: MenuProps['items'] = actions.flatMap(([action, label, Icon]) => [
@@ -79,7 +83,7 @@ export function ComposerContextMenu({ children, scope, active = true, translate 
   };
   return <Dropdown trigger={['contextMenu']} open={open} disabled={!active} autoFocus
     onOpenChange={(next, info) => {
-      if (info.source === 'menu') return;
+      if (info.source === 'menu' || busy.current) return;
       setOpen(next);
       if (!next) generation.current++;
     }}

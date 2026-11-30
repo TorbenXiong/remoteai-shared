@@ -1,3 +1,5 @@
+import { downloadBlob } from './remote-chat/views/fileDownloadTarget';
+
 export async function copyBrowserImage(image: string): Promise<void> {
   if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') {
     throw new Error('clipboard-unavailable');
@@ -7,7 +9,9 @@ export async function copyBrowserImage(image: string): Promise<void> {
 }
 
 async function clipboardPNG(source: string): Promise<Blob> {
-  const response = await fetch(source);
+  // Remote bytes must come through the hosting client; clipboard actions cannot contact another service.
+  if (!canReadBrowserImage(source)) throw new Error('clipboard-image-unavailable');
+  const response = await fetch(source, { redirect: 'error' });
   if (!response.ok) throw new Error('clipboard-image-unavailable');
   const blob = await response.blob();
   if (blob.type === 'image/png') return blob;
@@ -22,4 +26,14 @@ async function clipboardPNG(source: string): Promise<Blob> {
       if (result) resolve(result); else reject(new Error('clipboard-image-unavailable'));
     }, 'image/png'));
   } finally { bitmap.close(); }
+}
+export function canReadBrowserImage(source: string): boolean {
+  try {
+    const url = new URL(source, location.href);
+    return url.protocol === 'data:' || url.protocol === 'blob:' || url.origin === location.origin;
+  } catch { return false; }
+}
+
+export async function saveBrowserImage(source: string): Promise<void> {
+  downloadBlob(await clipboardPNG(source), 'image.png');
 }

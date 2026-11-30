@@ -1,19 +1,25 @@
+import { copyText } from '../../clipboard';
+import { readClipboardText } from '../../clipboardPaste';
 import type { Terminal } from '@xterm/xterm';
 import { uiText } from '../../localization/uiText';
 
 export function bindTerminalClipboard(host: HTMLElement, terminal: Terminal, report: (message: string) => void) {
-  const canPaste = () => !terminal.options.disableStdin && terminal.textarea === document.activeElement;
+  let disposed = false;
+  let pasting = false;
+  const current = () => !disposed && host.isConnected && !terminal.options.disableStdin;
+  const canPaste = () => current() && terminal.textarea === document.activeElement;
 
   async function paste() {
-    if (!canPaste()) return;
+    if (!canPaste() || pasting) return;
+    pasting = true;
     report('');
     try {
-      const text = await navigator.clipboard.readText();
+      const text = await readClipboardText({ isCurrent: current });
       // The user may switch tabs or close the shell while the browser asks for permission.
       if (text && canPaste()) terminal.paste(text);
     } catch {
       if (canPaste()) report(uiText('client.chat.couldNotPasteTryAgain'));
-    }
+    } finally { pasting = false; }
   }
 
   function preserveSelection(event: MouseEvent) {
@@ -51,6 +57,7 @@ export function bindTerminalClipboard(host: HTMLElement, terminal: Terminal, rep
   host.addEventListener('mousedown', preserveSelection, true);
   host.addEventListener('contextmenu', rightClick, true);
   return () => {
+    disposed = true;
     host.removeEventListener('mousedown', preserveSelection, true);
     host.removeEventListener('contextmenu', rightClick, true);
   };
@@ -60,7 +67,7 @@ async function copySelection(terminal: Terminal, report: (message: string) => vo
   const original = clearAfterCopy ? terminal.getSelectionPosition() : undefined;
   report('');
   try {
-    await navigator.clipboard.writeText(terminal.getSelection());
+    await copyText(terminal.getSelection());
   } catch {
     if (terminal.element?.isConnected) report(uiText('client.chat.couldNotCopyTryAgain'));
     return;

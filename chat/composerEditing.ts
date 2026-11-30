@@ -1,4 +1,5 @@
 import { copyText } from '../clipboard';
+import { readClipboardData } from '../clipboardPaste';
 import { readPastedContent } from './clipboard';
 
 export type ComposerEditor = HTMLTextAreaElement | HTMLDivElement;
@@ -34,23 +35,6 @@ export function captureComposerSelection(node: ComposerEditor) {
 
 export type ComposerSelection = ReturnType<typeof captureComposerSelection>;
 
-async function readClipboard(): Promise<DataTransfer> {
-  const data = new DataTransfer();
-  if (!navigator.clipboard?.read) {
-    data.setData('text/plain', await navigator.clipboard.readText());
-    return data;
-  }
-  for (const item of await navigator.clipboard.read()) {
-    for (const type of item.types) {
-      if (type !== 'text/plain' && type !== 'text/html' && !type.startsWith('image/')) continue;
-      const blob = await item.getType(type);
-      if (type.startsWith('text/')) data.setData(type, await blob.text());
-      else data.items.add(new File([blob], 'clipboard-image', { type }));
-    }
-  }
-  return data;
-}
-
 async function paste(selection: ComposerSelection, valid: () => boolean) {
   const { node } = selection;
   // WebViews may support native paste, including OS file copies absent from the browser Clipboard API.
@@ -60,8 +44,9 @@ async function paste(selection: ComposerSelection, valid: () => boolean) {
   try { if (document.execCommand('paste') || dispatched) return; }
   catch { /* Some browsers reject native paste but still expose the permission-based Clipboard API. */ }
   finally { node.removeEventListener('paste', observed); }
-  const clipboardData = await readClipboard();
-  if (!valid() || !selection.valid() || !editable(node)) return;
+  const isCurrent = () => valid() && selection.valid() && editable(node);
+  const clipboardData = await readClipboardData({ rich: true, isCurrent });
+  if (!clipboardData || !isCurrent()) return;
   selection.restore();
   // Reuse the composer's image, file and long-text attachment handling before inserting plain text.
   const event = new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData });
@@ -84,7 +69,7 @@ export async function editComposer(action: ComposerEditAction, selection: Compos
     return;
   }
   if (action === 'copy' || action === 'cut') {
-    if (!document.execCommand('copy')) await copyText(selection.text);
+    await copyText(selection.text, { preserveSelection: true });
     if (action === 'copy' || !valid() || !selection.valid()) return;
     selection.restore();
   }
