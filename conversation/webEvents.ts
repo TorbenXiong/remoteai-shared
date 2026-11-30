@@ -51,6 +51,10 @@ async function poll() {
         // Re-read authoritative thread state before accepting more deltas after a gap.
         connection("connection/closed");
         connection("connection/restored");
+        // Completion has no authoritative unread snapshot. A continuous replay still owns these
+        // edge events, while a reset may contain obsolete notifications and must discard them.
+        if (!batch.reset) batch.events.filter(event => event.name === 'codex-gui-completion')
+          .forEach(event => deliver(event.name, event.payload));
       } else {
         batch.events.forEach((event) => deliver(event.name, event.payload));
       }
