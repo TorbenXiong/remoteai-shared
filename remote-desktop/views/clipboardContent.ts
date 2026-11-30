@@ -49,19 +49,35 @@ export async function readBrowserClipboard(manual = true): Promise<ClipboardCont
 export async function readBrowserClipboardBaseline(): Promise<ClipboardContent | undefined> {
   // Baseline reads are optional and must not hold the gesture open if the browser or system stalls.
   let timeout: ReturnType<typeof setTimeout> | undefined;
+  let current = true;
   try {
-    return await Promise.race([readGrantedClipboard(), new Promise<undefined>(resolve => {
+    return await Promise.race([readGrantedClipboard(() => current), new Promise<undefined>(resolve => {
       timeout = setTimeout(() => resolve(undefined), BASELINE_READ_TIMEOUT_MS);
     })]);
-  } finally { clearTimeout(timeout); }
+  } finally { current = false; clearTimeout(timeout); }
 }
 
-async function readGrantedClipboard(): Promise<ClipboardContent | undefined> {
+async function readGrantedClipboard(isCurrent: () => boolean): Promise<ClipboardContent | undefined> {
   try {
     const permission = await navigator.permissions?.query({ name: 'clipboard-read' as PermissionName });
-    if (permission?.state === 'granted') return await readBrowserClipboard(false);
+    if (permission?.state !== 'granted' || !isCurrent()) return undefined;
+    return await readNativeBaseline();
   } catch { /* Browsers without a readable baseline conservatively preserve the remote clipboard. */ }
   return undefined;
+}
+
+async function readNativeBaseline(): Promise<ClipboardContent | undefined> {
+  const clipboard = navigator.clipboard;
+  if (!clipboard) return undefined;
+  // Background observation must not depend on paste-event objects or open manual paste UI.
+  if (!clipboard.read) return clipboard.readText ? { format: 'text', text: await clipboard.readText() } : undefined;
+  const items = await clipboard.read();
+  const textItem = items.find(item => item.types.includes('text/plain'));
+  const text = textItem ? await (await textItem.getType('text/plain')).text() : '';
+  const image = items.find(item => item.types.includes('image/png'));
+  if (image) return filesContent([new File([await image.getType('image/png')], 'clipboard-image',
+    { type: 'image/png' })], !text);
+  return textItem ? { format: 'text', text } : undefined;
 }
 
 export async function writeBrowserClipboard(content: ClipboardContent) {
