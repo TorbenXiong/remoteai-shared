@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Alert, Button, Input, Modal } from 'antd';
 import { Copy, ExternalLink } from 'lucide-react';
 import { copyText } from '../clipboard';
-import { invoke, isDesktopApp } from '../platform/localBackend';
+import { hasLocalBackend, invoke, isHostedWebApp } from '../platform/localBackend';
 import { uiText } from '../localization/uiText';
 
 export function ClaudeBrowserActions({ url }: { url?: string }) {
@@ -18,7 +18,7 @@ export function ClaudeBrowserActions({ url }: { url?: string }) {
   const open = async (privateMode: boolean) => {
     setError(''); setBusy(true);
     try {
-      if (isDesktopApp) {
+      if (hasLocalBackend) {
         const opened = await invoke<boolean>('open_claude_authorization', { url, privateMode });
         setManual(!opened);
       } else if (privateMode) setManual(true);
@@ -33,10 +33,11 @@ export function ClaudeBrowserActions({ url }: { url?: string }) {
   };
   return <>
     <Button block icon={<ExternalLink size={16} />} onClick={() => setChooseMode(true)}>
-      {uiText('client.officialAccounts.openBrowser')}
+      {uiText(isHostedWebApp ? 'client.desktopMisc.loginInClientBrowser' : 'client.officialAccounts.openBrowser')}
     </Button>
     {manual && <div className="claude-browser-manual">
-      <Alert type="info" showIcon message={uiText('client.officialAccounts.privateBrowserManual')} />
+      <Alert type="info" showIcon message={uiText(isHostedWebApp
+        ? 'client.desktopMisc.privateLoginOnClientManual' : 'client.officialAccounts.privateBrowserManual')} />
       <Input readOnly value={url} aria-label={uiText('client.officialAccounts.authorizationLink')}
         onFocus={event => event.target.select()} />
       <Button icon={<Copy size={14} />} onClick={() => void copy()}>
@@ -54,6 +55,8 @@ export function ClaudeBrowserActions({ url }: { url?: string }) {
           {uiText('client.officialAccounts.browserPrivate')}
         </Button>,
       ]}>
+      {isHostedWebApp && <Alert type="info" showIcon
+        message={uiText('client.desktopMisc.claudeLoginOnClientNotice')} />}
       <p>{uiText('client.officialAccounts.browserModeHint')}</p>
       {error && <Alert type="error" showIcon message={error} />}
     </Modal>
