@@ -1,10 +1,12 @@
 import { invoke as invokeTauri } from '@tauri-apps/api/core';
 import { hasDirectChatInput } from '../remote-chat/uploadMode';
 
-export const isDesktopApp = typeof window !== 'undefined' && "__TAURI_INTERNALS__" in window;
 export const isHostedWebApp = typeof document !== 'undefined' && document
   .querySelector('meta[name="codex-switch-runtime"]')
   ?.getAttribute("content") === "hosted";
+// Older embedded browsers expose Tauri globals to web pages without granting native permissions.
+// The serving client's explicit marker must win over the browser container's injected bridge.
+export const isDesktopApp = !isHostedWebApp && typeof window !== 'undefined' && "__TAURI_INTERNALS__" in window;
 export const hasLocalBackend = isDesktopApp || isHostedWebApp;
 
 interface HostedInvokeResponse<T> {
