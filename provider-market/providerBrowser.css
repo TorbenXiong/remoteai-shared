@@ -34,7 +34,7 @@
   padding: 3px 4px; border: 1px solid transparent; }
 .pm-browser-tab.active { background: var(--panel-bg, #fff); border-color: var(--border, #dce1e8); border-bottom-color: transparent; }
 .pm-browser-tab:not(.active):hover { background: var(--hover-bg, #e8edf4); border-radius: 12px; }
-.pm-browser-tab > button:first-child { min-width: 0; flex-shrink: 1; }
+.pm-browser-tab > button:first-child { min-width: 0; flex: 1; justify-content: flex-start; }
 .pm-browser .pm-browser-tab > button:first-child:hover { background: transparent; }
 .pm-browser .pm-browser-tab > button:last-child { min-width: 24px; min-height: 24px; width: 24px; height: 24px;
   padding: 4px; border-radius: 50%; }
