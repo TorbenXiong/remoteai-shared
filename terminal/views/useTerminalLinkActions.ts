@@ -6,6 +6,7 @@ import { DetailsContext } from '../../conversation/detailsContext';
 import { remoteErrorText } from '../../localization/errors';
 import { websiteUrl } from '../links';
 import type { TerminalApi } from '../types';
+import { isHostedWebApp } from '../../platform/localBackend';
 
 export type TerminalLinkDestination = 'sidebar' | 'standalone' | 'external';
 
@@ -27,6 +28,14 @@ export function useTerminalLinkActions({ url: source, id, api, close, translate:
     if (destination === 'sidebar' && !sidebar || destination === 'standalone' && !standalone) return;
     pending.current = true; setBusy(true); setError('');
     try {
+      if (isHostedWebApp) {
+        if (!api.openLinkOnHost || !id) {
+          throw new Error(t('client.terminal.unableToConnectToTheTerminalCheckThatYourComputer'));
+        }
+        await api.openLinkOnHost(id, source);
+        if (alive.current) close();
+        return;
+      }
       if (api.resolveLink && !id) {
         throw new Error(t('client.terminal.unableToConnectToTheTerminalCheckThatYourComputer'));
       }
@@ -44,5 +53,6 @@ export function useTerminalLinkActions({ url: source, id, api, close, translate:
         : t('client.conversation.couldNotOpenTheLinkPleaseTryAgainShortly'));
     } finally { pending.current = false; if (alive.current) setBusy(false); }
   };
-  return { open, busy, error, sidebar: Boolean(sidebar), standalone: Boolean(standalone) };
+  return { open, busy, error, hosted: isHostedWebApp,
+    sidebar: Boolean(sidebar), standalone: Boolean(standalone) };
 }
