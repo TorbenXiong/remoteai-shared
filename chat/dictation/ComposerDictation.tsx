@@ -1,11 +1,12 @@
 import { displayText as uiText } from '../../localization/messages';
 import { remoteErrorText as displayError } from '../../localization/errors';
 import type { DictationClient } from './client';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Popover, Tooltip } from 'antd';
 import { LoaderCircle, Mic, Square, X } from 'lucide-react';
 import { useDictation } from './useDictation';
-import { MAX_RECORDING_SECONDS } from './recording';
+import { MAX_RECORDING_SECONDS, recordingSupported } from './recording';
+import { AUDIO_FILE_ACCEPT } from './audioFile';
 import styles from './ComposerDictation.module.less';
 
 const LABELS = {
@@ -30,6 +31,8 @@ export function ComposerDictation(props: {
   onText: (text: string) => void; onBusyChange: (busy: boolean) => void;
 }) {
   const state = useDictation(props);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const canRecord = recordingSupported();
   const recording = state.phase === 'recording';
   const pending = state.phase === 'preparing' || state.phase === 'transcribing';
   const label = uiText(LABELS[state.phase]);
@@ -49,12 +52,21 @@ export function ComposerDictation(props: {
       {recording && <div className={styles.hint}>{uiText("client.dictation.clickTheMicrophoneToFinishUpTo2Minutes")}</div>}
       {state.phase === 'error' && <div className={styles.actions}>
         {state.canRetry && <button type="button" onClick={state.retry}>{uiText("client.dictation.retryTranscription")}</button>}
-        <button type="button" onClick={() => { reset(); void state.start(); }}>{uiText("client.dictation.recordAgain")}</button>
+        {canRecord && <button type="button" onClick={() => { reset(); void state.start(); }}>
+          {uiText("client.dictation.recordAgain")}</button>}
+        {!canRecord && <button type="button" onClick={() => fileInput.current?.click()}>
+          {uiText('client.dictation.chooseAudioFile')}</button>}
       </div>}
+      {state.phase === 'error' && !canRecord && <div className={styles.hint}>
+        {uiText('client.dictation.audioFileHint')}</div>}
     </div>;
   return <Popover open={state.phase !== 'idle'} content={panel} placement="topRight" arrow={false}
     styles={{ root: { maxWidth: 400 }, body: { padding: 0, background: 'transparent', boxShadow: 'none' } }}>
     <div className={styles.wrap}>
+      <input ref={fileInput} hidden type="file" accept={AUDIO_FILE_ACCEPT} onChange={event => {
+        const file = event.target.files?.[0]; event.target.value = '';
+        if (file) { reset(); void state.start(file); }
+      }} />
       <Tooltip title={label} open={state.phase === 'idle' ? undefined : false}
         styles={{ root: { maxWidth: 400 } }}>
         <button type="button" className={props.buttonClassName ?? styles.microphone} aria-label={label}
