@@ -29,13 +29,13 @@ ${iconButton('fit', 'fit', 'client.shared.fitToCanvas')}</div>
 <div class="history">${iconButton('undo', 'undo', 'client.projectBrowser.undo',
     'aria-keyshortcuts="Control+z Meta+z" disabled')}
 ${iconButton('redo', 'redo', 'client.projectBrowser.redo', 'disabled')}
+${imageEditorCropButton(label)}
 <button id="reset" aria-label="${label('client.shared.reset')}" disabled>
 <span class="mobile-action-icon">${imageEditorIcon('reset')}</span>
 <span class="desktop-action-label">${label('client.shared.reset')}</span></button></div>
 <div class="editor-actions"><button id="cancel" aria-label="${label('client.accounts.cancel')}">
 <span class="mobile-action-icon">${imageEditorIcon('cancel')}</span>
 <span class="desktop-action-label">${label('client.accounts.cancel')}</span></button>
-${imageEditorCropButton(label)}
 <button id="done" aria-label="${label('client.shared.done')}" disabled>
 <span class="mobile-action-icon">${imageEditorIcon('done')}</span>
 <span class="desktop-action-label">${label('client.shared.done')}</span></button></div></div>

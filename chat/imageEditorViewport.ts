@@ -41,8 +41,8 @@ function fit() {
   viewport.centerY = (imageBounds.top + imageBounds.bottom) / 2;
   positionCanvas();
   if (!zoomOut) return;
-  zoomOut.disabled = viewport.zoom <= MIN_ZOOM;
-  zoomIn.disabled = viewport.zoom >= MAX_ZOOM;
+  zoomOut.disabled = !!cropping || saving || viewport.zoom <= MIN_ZOOM;
+  zoomIn.disabled = !!cropping || saving || viewport.zoom >= MAX_ZOOM;
   document.querySelector('#zoom-value').textContent = Math.round(viewport.zoom * 100) + '%';
 }
 function setPanning(panning) {
