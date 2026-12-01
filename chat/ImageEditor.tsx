@@ -49,7 +49,10 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
       setError(t("client.shared.couldNotEditThisImageOpenItAgainToRetry"));
     }
   };
-  return <Modal open centered zIndex={zIndex} footer={null} title={null} closable={{ 'aria-label': t("client.shared.closeImage") }} maskClosable={false}
+  // Browser menus use a separate native popup. Keep the editor with its asset protocol and
+  // message listener in the application window; the browser surface is hidden while it is open.
+  return <Modal open centered getContainer={() => document.body} zIndex={zIndex} footer={null} title={null}
+    closable={{ 'aria-label': t("client.shared.closeImage") }} maskClosable={false}
     onCancel={close} width={1480} className="chat-image-editor" wrapClassName="chat-image-editor-wrap" destroyOnClose
     styles={themeMode === 'dark' ? {
       content: { background: darkColors.canvas, color: darkColors.ink },

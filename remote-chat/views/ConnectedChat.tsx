@@ -237,10 +237,11 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     <ChatFileContext.Provider value={{ threadId: state.selected?.id ?? null, ready, client: controller.files,
       load: controller.textPreview }}>
     <ChatBrowserProvider controller={controller}>
+    <ImageAnnotationsProvider shareWithParent={acceptBrowserAnnotation}>
     <ChatDetailsWorkspace readSavedReview={controller.guiTools.git.savedReview}
       selected={external ? `cli:${cli?.state.engine}:${cli?.state.selected?.id ?? 'draft'}`
       : state.selected?.id ?? null} active={active && !workspacePage} enabled={showDesktopDiffs}>
-    <ChatFileReferencesProvider><ImageAnnotationsProvider shareWithParent={acceptBrowserAnnotation}>
+    <ChatFileReferencesProvider>
     <ChatQuotesProvider scope={state.draftScope ?? state.selected?.id ?? null} sending={state.sending}
     enabled={conversationActive && !state.selectedArchived}>
     <ChatTerminalLayout>
@@ -350,8 +351,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
         drawerMotion.closeDrawer(); void controller.select(thread); }} />}
     {pickingDevice && <ChatDevices localSystem={localSystem} chooseLocal={chooseLocal} devices={devices} onClose={() => setPickingDevice(false)}
       refresh={deviceRefresh} choose={(id) => { chooseDevice(id); setPickingDevice(false); }} />}
-  </ChatQuotesProvider></ImageAnnotationsProvider></ChatFileReferencesProvider>
-  </ChatDetailsWorkspace></ChatBrowserProvider>
+  </ChatQuotesProvider></ChatFileReferencesProvider>
+  </ChatDetailsWorkspace></ImageAnnotationsProvider></ChatBrowserProvider>
   </ChatFileContext.Provider></ChatAttachmentMetadata></ChatImageContext.Provider></ImageAiContext.Provider>
   </DesktopUsageContext.Provider></ProcessDetailsContext.Provider></ToolDetailsContext.Provider>;
 }
