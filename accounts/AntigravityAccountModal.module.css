@@ -1,0 +1,15 @@
+.modal :global(.ant-modal-close) {
+  top: 16px; inset-inline-end: 16px; width: 32px; height: 32px; border-radius: 8px;
+}
+.body { display: grid; gap: 14px; }
+.body .hint { margin: 0; max-width: 400px; overflow-wrap: anywhere; }
+.field { display: grid; gap: 8px; }
+.field label { font-weight: 600; }
+.field textarea { font: inherit; resize: vertical; }
+.link { min-width: 0; }
+.link summary { width: fit-content; cursor: pointer; }
+.link[open] summary { margin-bottom: 8px; }
+.actions {
+  display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px;
+  border-top: 1px solid; padding-top: 14px;
+}
