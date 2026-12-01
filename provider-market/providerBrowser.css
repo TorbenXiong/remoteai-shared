@@ -42,6 +42,14 @@
   background: color-mix(in srgb, var(--text, #182230) 12%, transparent); }
 .pm-browser-tab [role=tab] > span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pm-browser-tab svg { flex-shrink: 0; }
+.pm-browser-tab [role=tab] { touch-action: none; }
+.pm-browser-tabs[data-tab-dragging] { cursor: grabbing; isolation: isolate; }
+.pm-browser-tabs[data-tab-dragging] button { cursor: grabbing; }
+.pm-browser-tab[data-tab-dragging] { position: relative; z-index: 1; }
+@media (prefers-reduced-motion: no-preference) {
+  .pm-browser-tabs[data-tab-dragging] > .pm-browser-tab:not([data-tab-dragging]) {
+    transition: transform 160ms ease-out; }
+}
 .pm-browser-tab-icon { position: relative; display: inline-grid; place-items: center; flex: none; }
 .pm-browser-tab-icon[data-loading=true] > :first-child { transform: scale(.6); }
 .pm-browser-tab-ring { position: absolute; inset: -1px; width: calc(100% + 2px); height: calc(100% + 2px);

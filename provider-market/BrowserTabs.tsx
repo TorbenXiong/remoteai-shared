@@ -19,17 +19,18 @@ interface Props {
   select: (id: string) => void; close: (id: string) => void; menuChanged: (open: boolean) => void;
   closeTabs: (ids: string[]) => void;
   windowDragRegion?: boolean;
+  dragging?: boolean;
 }
 
 /** Match project and workspace tabs: reveal the selection, fade the clipped left edge and list hidden tabs. */
 export function BrowserTabs({ tabs: entries, activeId, visible, t, language, visits, select, close, closeTabs,
-  loadingTabs, menuChanged, windowDragRegion }: Props) {
+  loadingTabs, menuChanged, windowDragRegion, dragging }: Props) {
   const tabs = entries.map(tab => {
     if (tab.dataPage) return { ...tab, title: t(dataPageTitleKeys[tab.dataPage.kind]) };
     const title = currentTabPage(tab, visits.get(tab.id))?.title;
     return title ? { ...tab, title } : tab;
   });
-  const overflow = useTabOverflow(tabs.map(tab => ({ path: tab.id })), activeId);
+  const overflow = useTabOverflow(tabs.map(tab => ({ path: tab.id })), activeId, false, dragging);
   const hidden = tabs.filter(tab => overflow.hiddenPaths.includes(tab.id));
   const [open, setOpen] = useState(false);
   const [contextId, setContextId] = useState<string | null>(null);
@@ -42,7 +43,7 @@ export function BrowserTabs({ tabs: entries, activeId, visible, t, language, vis
   const closeTab = (id: string) => { close(id); setOpen(false); requestAnimationFrame(focusSelected); };
   const closeMany = (ids: string[]) => { closeTabs(ids); setContextId(null); requestAnimationFrame(focusSelected); };
   const contextOpen = visible && tabs.some(tab => tab.id === contextId);
-  const hover = useBrowserTabHover(visible && !open && !contextOpen);
+  const hover = useBrowserTabHover(visible && !open && !contextOpen && !dragging);
   const hovered = hover.anchor && tabs.find(tab => tab.id === hover.anchor?.dataset.path);
   const overlay = useBrowserOverlay();
   const coversNativePage = Boolean(hovered && !overlay && isTauri());

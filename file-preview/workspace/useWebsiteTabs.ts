@@ -12,7 +12,7 @@ import { uiText } from '../../localization/uiText';
 import type { ManagedBrowserTab } from '../../browser/automation';
 import { BrowserClientContext } from './browserClient';
 import { browserResourcePage, useBrowserResources, type BrowserResource } from './browserResources';
-import { remainingBrowserTabs } from '../../provider-market/browserTabCommands';
+import { remainingBrowserTabs, reorderBrowserTabs } from '../../provider-market/browserTabCommands';
 
 interface BrowserState {
   tabs: BrowserTab[]; activeId: string; commands: Record<string, BrowserSurfaceProps['command']>;
@@ -152,6 +152,8 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   }, [client]);
   return { ...state, open, reset, adopt, remove, resources, openResource, selectResource,
     onCloseTab: close, onCloseTabs: closeTabs, onNewTab: add,
+    onReorderTab: (id: string, targetId: string, after: boolean) =>
+      setState(current => ({ ...current, tabs: reorderBrowserTabs(current.tabs, id, targetId, after) })),
     onOpenDataPage: (kind: BrowserDataPageKind, opener: string) =>
       setState(current => ({ ...current, ...openBrowserDataTab(current.tabs, kind, opener) })),
     onSelect: (activeId: string) => setState(current => ({ ...current, activeId })),

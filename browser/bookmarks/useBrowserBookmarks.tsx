@@ -55,6 +55,7 @@ export function useBrowserBookmarks(options: {
   const remove = (entry: Bookmark) => { setMenu(false); setDeleting(entry); };
   return {
     manage,
+    dragging: drag.dragging,
     tabDragHandlers: drag.tabHandlers,
     overlayOpen: settings || menu || manager || !!editor || !!deleting || drag.dragging,
     star: <button type="button" aria-label={t(saved ? 'market.bookmarkEdit' : 'market.bookmarkAdd')}

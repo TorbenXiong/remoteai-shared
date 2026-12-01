@@ -2,6 +2,14 @@ import type { BrowserTab } from './browserState';
 
 export type BrowserTabCloseAction = 'close' | 'closeLeft' | 'closeRight' | 'closeAll' | 'closeOthers';
 
+export function reorderBrowserTabs(tabs: BrowserTab[], id: string, targetId: string, after: boolean): BrowserTab[] {
+  const source = tabs.find(tab => tab.id === id);
+  if (!source || id === targetId || !tabs.some(tab => tab.id === targetId)) return tabs;
+  const next = tabs.filter(tab => tab.id !== id);
+  next.splice(next.findIndex(tab => tab.id === targetId) + Number(after), 0, source);
+  return next.every((tab, index) => tab === tabs[index]) ? tabs : next;
+}
+
 export function browserTabsToClose(tabs: BrowserTab[], id: string, action: BrowserTabCloseAction): string[] {
   const index = tabs.findIndex(tab => tab.id === id);
   if (index < 0) return [];

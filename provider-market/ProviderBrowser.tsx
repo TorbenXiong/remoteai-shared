@@ -36,6 +36,7 @@ import { BrowserSidePanel, type BrowserPanelSelection } from '../browser/extensi
 import { Settings } from 'lucide-react';
 import { BrowserOverlayProvider, useBrowserOverlay } from '../browser/overlays/BrowserOverlayProvider';
 import { WebsiteDownloadsContext } from '../browser/downloads/context';
+import type { ReorderBrowserTab } from './browserTabDrag';
 
 const useMousePreference = mousePreference(() => localStorage);
 
@@ -54,6 +55,7 @@ export interface BrowserWindowProps {
   open: boolean; tabs: BrowserTab[]; activeId: string; language: Language;
   onSelect: (id: string) => void; onCloseTab: (id: string) => void; onNewTab: () => void; onClose: () => void;
   onCloseTabs: (ids: string[]) => void;
+  onReorderTab?: ReorderBrowserTab;
   onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => void;
   onNavigate: (id: string, url: string) => void; onAction: (id: string, action: BrowserAction) => void;
   onPopup: (id: string, url: string) => void;
@@ -172,11 +174,12 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       return next.size === current.size ? current : next;
     });
   }, [tabs]);
-  const tabBar = !compact && <div className="pm-browser-titlebar" {...bookmarks.tabDragHandlers(tabs)}
+  const tabBar = !compact && <div className="pm-browser-titlebar"
+    {...bookmarks.tabDragHandlers(tabs, props.onReorderTab && { reorder: props.onReorderTab, select: props.onSelect })}
     data-tauri-drag-region={props.windowControls ? true : undefined}>
     {props.tabBarStart}
     <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
-      loadingTabs={loadingTabs} windowDragRegion={Boolean(props.windowControls)}
+      loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
       select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
     <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
       onClick={props.onNewTab}><Plus size={17} /></button>

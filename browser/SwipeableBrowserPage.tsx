@@ -35,8 +35,9 @@ export function SwipeableBrowserPage({ enabled, dismiss, children, ...props }: H
     event.stopPropagation();
     if (horizontalDirection(event.clientX - start.x, event.clientY - start.y, SWIPE_COMPLETE_DISTANCE) === 'right') dismiss();
   };
-  return <div {...props} style={enabled ? { transform: `translateX(${offset}px)`, opacity: 1 - Math.min(offset / 400, 0.7),
-    touchAction: 'pan-y', transition: offset ? 'none' : 'transform 160ms ease' } : undefined}
+  return <div {...props} style={enabled ? { ...props.style,
+    transform: `translateX(${offset}px)`, opacity: 1 - Math.min(offset / 400, 0.7),
+    touchAction: 'pan-y', transition: offset ? 'none' : 'transform 160ms ease' } : props.style}
     onPointerDown={down} onPointerMove={move} onPointerUp={up}
     onPointerCancel={() => { drag.current = undefined; setOffset(0); }}
     onClickCapture={event => {

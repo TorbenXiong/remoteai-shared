@@ -29,6 +29,11 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
   renderDataPage: (page: BrowserDataPage, id: string) => ReactNode;
 }) {
   const { tabs, activeId, Surface, commands, open } = browser;
+  // Reordering iframe ancestors reloads their documents, even when React keeps the same keys.
+  const pageOrder = useRef<string[]>([]);
+  pageOrder.current = pageOrder.current.filter(id => tabs.some(tab => tab.id === id));
+  for (const tab of tabs) if (!pageOrder.current.includes(tab.id)) pageOrder.current.push(tab.id);
+  const pages = [...tabs].sort((a, b) => pageOrder.current.indexOf(a.id) - pageOrder.current.indexOf(b.id));
   const { resident } = useMobileBrowserRenderers(activeId, compact && open, tabs);
   const observed = useRef(new Map<string, { requested: string; url: string }>());
   useEffect(() => {
@@ -62,13 +67,14 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
     '--browser-preview-height': `${viewport.height}px`,
     '--browser-preview-scale': Math.max(0.1, (viewport.width - 48) / 2 / viewport.width) } as CSSProperties;
   return <div ref={host} className={`pm-browser-pages${manager ? ' browser-tab-grid' : ''}`} style={previewStyle}>
-    {tabs.map(entry => {
+    {pages.map(entry => {
       const title = entry.dataPage ? t(dataPageTitleKeys[entry.dataPage.kind])
         : entry.title || entry.url || t('market.browserNewTab');
       const mounted = !compact || resident.includes(entry.id);
       return <SwipeableBrowserPage key={entry.id} id={`page-${entry.id}`} role={manager ? 'group' : 'tabpanel'}
         aria-labelledby={compact ? undefined : `tab-${entry.id}`}
         enabled={manager} dismiss={() => browser.onCloseTab(entry.id)}
+        style={manager ? { order: tabs.indexOf(entry) } : undefined}
         className={`pm-browser-page${entry.id === activeId ? ' browser-tab-selected' : ''}`
           + (compact && desktopTabs[entry.id] ? ' browser-site-desktop' : '')}
         hidden={manager ? !match(title, entry.url) : entry.id !== activeId}>

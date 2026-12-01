@@ -2,11 +2,13 @@ import { randomUUID } from '../../crypto/randomUUID';
 import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import { bookmarkInFolder, pageBookmark, type Bookmark, type BookmarkDragSource } from './model';
 import type { BookmarkStore } from './store';
+import { createBrowserTabDrag, type BrowserTabDragActions } from '../../provider-market/browserTabDrag';
 
 const DRAG_THRESHOLD = 6;
 const FOLDER_EDGE = 0.25;
 interface Drag {
-  source: BookmarkDragSource; x: number; y: number; pointer: number; element: HTMLElement; moved: boolean;
+  source?: BookmarkDragSource; x: number; y: number; pointer: number; element: HTMLElement; moved: boolean;
+  tab?: ReturnType<typeof createBrowserTabDrag>;
 }
 type Target = { id: string; placement: 'before' | 'after' } | { id: string; placement: 'inside'; link: Bookmark };
 type Axis = 'x' | 'y';
@@ -23,6 +25,7 @@ function dropTarget(drag: Drag, event: globalThis.PointerEvent, root: HTMLElemen
   const fraction = options.axis === 'x' ? (event.clientX - bounds.left) / bounds.width
     : (event.clientY - bounds.top) / bounds.height;
   const source = drag.source;
+  if (!source) return;
   const center = fraction >= FOLDER_EDGE && fraction <= 1 - FOLDER_EDGE;
   if (center || 'page' in source) {
     const link = bookmarkInFolder(options.entries, source, target);
@@ -38,7 +41,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag>();
   const suppressClick = useRef(false);
-  const [preview, setPreview] = useState<{ source: BookmarkDragSource; target?: Target }>();
+  const [preview, setPreview] = useState<{ source?: BookmarkDragSource; target?: Target }>();
   useEffect(() => {
     const view = root.current?.ownerDocument.defaultView ?? window;
     const resolve = (current: Drag, event: globalThis.PointerEvent) => root.current
@@ -46,6 +49,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
     const cancel = () => {
       const current = drag.current;
       drag.current = undefined;
+      current?.tab?.finish(false);
       if (current?.element.hasPointerCapture(current.pointer)) current.element.releasePointerCapture(current.pointer);
       setPreview(undefined);
     };
@@ -55,50 +59,59 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
       if (!current.moved && Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD) return;
       current.moved = true; suppressClick.current = true; event.preventDefault();
       current.element.setPointerCapture(current.pointer);
+      current.tab?.update(event.clientX, event.clientY);
       setPreview({ source: current.source, target: resolve(current, event) });
     };
     const up = (event: globalThis.PointerEvent) => {
       const current = drag.current;
       if (!current || current.pointer !== event.pointerId) return;
       const target = current.moved && resolve(current, event);
+      if (current.moved) {
+        current.tab?.update(event.clientX, event.clientY);
+        current.tab?.finish(true);
+      }
       cancel();
       if (!target) return;
       if (target.placement === 'inside') store.save(target.link);
-      else if ('bookmarkId' in current.source) {
+      else if (current.source && 'bookmarkId' in current.source) {
         store.reorder(current.source.bookmarkId, target.id, target.placement === 'after');
       }
     };
-    const key = (event: KeyboardEvent) => { if (event.key === 'Escape') cancel(); };
+    const key = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape' || !drag.current) return;
+      event.preventDefault(); event.stopPropagation(); cancel();
+    };
     view.addEventListener('pointermove', move, { passive: false });
     view.addEventListener('pointerup', up); view.addEventListener('pointercancel', cancel);
-    view.addEventListener('blur', cancel); view.addEventListener('keydown', key);
+    view.addEventListener('blur', cancel); view.addEventListener('keydown', key, true);
     view.addEventListener('contextmenu', cancel, true);
     return () => {
       view.removeEventListener('pointermove', move); view.removeEventListener('pointerup', up);
       view.removeEventListener('pointercancel', cancel); view.removeEventListener('blur', cancel);
-      view.removeEventListener('keydown', key); view.removeEventListener('contextmenu', cancel, true);
+      view.removeEventListener('keydown', key, true); view.removeEventListener('contextmenu', cancel, true);
       cancel();
     };
   }, [axis, store]);
-  const start = (event: PointerEvent, tabs?: Page[]) => {
+  const start = (event: PointerEvent, tabs?: Page[], sorting?: BrowserTabDragActions) => {
     suppressClick.current = false;
-    if (!root.current || event.button !== 0 || !event.isPrimary) return;
+    if ((!root.current && !sorting) || event.button !== 0 || !event.isPrimary) return;
     const hit = event.target as Element;
     const element = tabs ? hit.closest<HTMLElement>('[role=tab]')
       : hit.closest('[data-bookmark-drag]')?.closest<HTMLElement>('[data-bookmark-id]');
     if (!element) return;
-    let source: BookmarkDragSource;
+    let source: BookmarkDragSource | undefined;
     if (tabs) {
       const id = element.closest<HTMLElement>('[data-path]')?.dataset.path;
       const tab = tabs.find(item => item.id === id);
       const page = tab && pageBookmark(tab, () => randomUUID());
-      if (!page) return;
-      source = { page };
+      if (!page && !sorting) return;
+      if (page) source = { page };
     } else {
-      if (!element.dataset.bookmarkId || !root.current.contains(element)) return;
+      if (!element.dataset.bookmarkId || !root.current?.contains(element)) return;
       source = { bookmarkId: element.dataset.bookmarkId };
     }
-    drag.current = { source, x: event.clientX, y: event.clientY, pointer: event.pointerId, element, moved: false };
+    drag.current = { source, x: event.clientX, y: event.clientY, pointer: event.pointerId, element, moved: false,
+      tab: tabs && sorting ? createBrowserTabDrag(element, sorting, { x: event.clientX, y: event.clientY }) : undefined };
   };
   const click = (event: MouseEvent) => {
     if (suppressClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); }
@@ -106,11 +119,12 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
   return {
     dragging: !!preview,
     className: (id: string) => {
-      if (preview && 'bookmarkId' in preview.source && preview.source.bookmarkId === id) return 'bookmark-dragging';
+      if (preview?.source && 'bookmarkId' in preview.source && preview.source.bookmarkId === id) return 'bookmark-dragging';
       return preview?.target?.id === id ? `bookmark-drop-${preview.target.placement}` : '';
     },
-    tabHandlers: (tabs: Page[]) => ({ onPointerDownCapture: (event: PointerEvent) => start(event, tabs),
-      onClickCapture: click }),
+    tabHandlers: (tabs: Page[], sorting?: BrowserTabDragActions) => ({
+      onPointerDownCapture: (event: PointerEvent) => start(event, tabs, sorting),
+      onDragStart: (event: React.DragEvent) => event.preventDefault(), onClickCapture: click }),
     handlers: { ref: root, onPointerDownCapture: (event: PointerEvent) => start(event),
       onDragStart: (event: React.DragEvent) => event.preventDefault(), onClickCapture: click },
   };
