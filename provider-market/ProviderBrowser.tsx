@@ -178,11 +178,13 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {...bookmarks.tabDragHandlers(tabs, props.onReorderTab && { reorder: props.onReorderTab, select: props.onSelect })}
     data-tauri-drag-region={props.windowControls ? true : undefined}>
     {props.tabBarStart}
-    <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
-      loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
-      select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
-    <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
-      onClick={props.onNewTab}><Plus size={17} /></button>
+    <div className="pm-browser-tab-controls">
+      <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
+        loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
+        select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
+      <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
+        onClick={props.onNewTab}><Plus size={17} /></button>
+    </div>
     {!props.embedded && <button className="pm-browser-close" aria-label={t('market.close')} title={t('market.close')}
       onClick={props.onClose}><X size={19} /></button>}
     {props.windowControls && <><div className="pm-browser-window-drag-region" data-tauri-drag-region />
