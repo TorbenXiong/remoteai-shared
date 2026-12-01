@@ -3,7 +3,7 @@ import { Spin } from 'antd';
 import { useContext, useMemo, useState } from 'react';
 import { WorkspaceDrawerContext } from '../../chat/workspaceDrawer';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
-import type { GitClient } from '../../remote-chat/gitTypes';
+import type { GitClient, GitCommit } from '../../remote-chat/gitTypes';
 import { parentGitDetail, useRemoteGit, type RemoteGit } from '../../remote-chat/useRemoteGit';
 import { useGitCommitFiles } from '../../remote-chat/useGitCommitFiles';
 import { GitHistory } from './GitHistory';
@@ -35,10 +35,13 @@ export function ChatGit(props: Props) {
   return <GitDrawer {...props} onVisibilityChange={setVisible}>
     {active => <GitContent {...props} desktopDiffs={shared || props.desktopDiffs}
       client={workspaceGit.client} active={active} panel={panel} shared={shared}
+      onPatch={commit => enqueueGitPatch(props.client, commit.repository ?? props.cwd, commit.hash)}
       onRefresh={workspaceGit.refreshRepositories} />}</GitDrawer>;
 }
 
-function GitContent(props: Props & { panel: RemoteGit; shared: boolean; onRefresh: () => void }) {
+function GitContent(props: Props & {
+  panel: RemoteGit; shared: boolean; onRefresh: () => void; onPatch: (commit: GitCommit) => Promise<void>;
+}) {
   const { panel } = props;
   const diffPath = panel.detail?.kind === 'diff' ? panel.detail.path : undefined;
   const detail = props.desktopDiffs && panel.detail?.kind === 'diff' ? parentGitDetail(panel.detail) : panel.detail;
@@ -78,7 +81,7 @@ function GitContent(props: Props & { panel: RemoteGit; shared: boolean; onRefres
         </div>}
         {!panel.loading && panel.tab === 'changes' && <GitChanges panel={panel} connected={props.connected} />}
         {!panel.loading && panel.tab === 'history' && <GitHistory panel={panel} connected={props.connected}
-          onPatch={commit => enqueueGitPatch(props.client, commit.repository ?? props.cwd, commit.hash)} />}
+          onPatch={props.onPatch} />}
       </>}
     </div>;
   if (props.shared) return content;
