@@ -142,7 +142,7 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
   }, [client, tab.id, tab.automationThread, active]);
   return <BrowserInspector id={tab.id} kind="conversation" enabled={client.native} active={active && !obscured}
     pageFullscreen={pageFullscreen} t={t}>
-    <div ref={host} className="pm-browser-surface">
+    <div ref={host} className="pm-browser-surface" data-page-capture="managed">
     {client.native && overlayImage && !failed && <img className="native-browser-overlay-preview" src={overlayImage}
       alt="" aria-hidden draggable={false} />}
     {failed && <div className="pm-browser-feedback" role="status"><Globe size={32} /><p>{t('market.browserFailed')}</p></div>}

@@ -5,6 +5,7 @@ import { Checkbox } from 'antd';
 import { mousePreference } from '../browser/mouse/mousePreference';
 import { marketText, type MarketText } from './i18n';
 import type { Language } from '@remoteai/i18n';
+import { useBrowserAnnotation } from '../browser/useBrowserAnnotation';
 import { useSearchEngine } from '../browser/useSearchEngine';
 import { BrowserSearchSetting } from '../browser/BrowserSearchSetting';
 import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTitle, BrowserTab } from './browserState';
@@ -65,6 +66,7 @@ export interface BrowserWindowProps {
 /** Browser chrome shared by the Provider dialog and the conversation sidebar. */
 export function BrowserContents(props: BrowserWindowProps & {
   fullscreen: boolean; toggleFullscreen: () => void; embedded?: boolean; actions?: ReactNode;
+  onReferenced?: () => void;
   mainBrowser?: boolean; windowControls?: ReactNode; tabBarHost?: HTMLElement | null;
   onPageNavigate?: (id: string, url: string) => void; tabBarStart?: ReactNode;
 }) {
@@ -77,6 +79,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const { tabs, activeId, open } = props;
   const t = marketText(props.language);
   const tab = tabs.find((entry) => entry.id === activeId);
+  const annotation = useBrowserAnnotation(open ? tab : undefined, props.language, props.onReferenced);
   const search = useSearchEngine();
   const narrow = useCompactBrowser();
   const compact = narrow && !isTauri();
@@ -121,7 +124,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     document.documentElement.style.overscrollBehaviorX = 'none';
     return () => { document.documentElement.style.overscrollBehaviorX = previous; };
   }, [compact, open]);
-  const bookmarks = useBrowserBookmarks({ tab: displayTab, t,
+  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation,
     newFolderLabel: uiText('client.projectBrowser.newFolder', {}, props.language),
     settingsContent: dismiss => <>
       {(compact || props.mainBrowser) && <BrowserSiteModeSetting desktop={!compact || !!desktopTabs[activeId]} t={t}
@@ -218,11 +221,12 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {open && records.candidate && <PasswordCapture login={records.candidate} t={t} close={records.closeCapture} />}
     {open && records.focus && records.fill && <PasswordSuggestions language={props.language} tabId={activeId}
       focus={records.focus} fill={records.fill} close={records.closeSuggestions} />}
-    <div className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
+    {open && annotation.editor}
+    <div ref={annotation.pages} className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.manage} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}

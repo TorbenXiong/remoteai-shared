@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { ImageAnnotationsProvider } from '../chat/ImageAnnotations';
 import { useWebsiteTabs } from '../file-preview/workspace/useWebsiteTabs';
 import type { BrowserResource } from '../file-preview/workspace/browserResources';
 import type { BrowserClient, ManagedBrowserTab } from './automation';
@@ -34,5 +35,6 @@ export function BrowserNavigationProvider({ children, onOpen }: { children: Reac
       browser.adopt(tab, owner); if (reveal) onOpen();
     },
   }), [browser, onOpen]);
-  return <BrowserNavigationContext.Provider value={value}>{children}</BrowserNavigationContext.Provider>;
+  return <BrowserNavigationContext.Provider value={value}><ImageAnnotationsProvider>{children}</ImageAnnotationsProvider>
+  </BrowserNavigationContext.Provider>;
 }

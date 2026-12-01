@@ -94,6 +94,7 @@ export interface ConnectedChatProps {
   workspacePage?: { title: string; content: ReactNode; onClose: () => void };
   onWorkspaceChange?: (cwd: string) => void;
   acceptDownload?: boolean;
+  acceptBrowserAnnotation?: boolean;
 }
 
 export interface ChatSidebarActions {
@@ -114,7 +115,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   chooseLocal, localSystem, accountPicker, headerActions, headerConnectionActions, headerEnd, renderSidebar, composerHeader,
   conversationFooter, renderUserMessage, renderHistory = true, draggableHeader, scrollableComposer,
   readClipboardImages, nativeFileDrop, desktopDiffs, deviceRefresh, cliVersion, openAccounts,
-  workspacePage, onWorkspaceChange, acceptDownload }: ConnectedChatProps) {
+  workspacePage, onWorkspaceChange, acceptDownload, acceptBrowserAnnotation }: ConnectedChatProps) {
   useLanguage();
   const cli = useCliGui();
   const external = Boolean(cli && cli.state.engine !== 'codex' && !workspacePage);
@@ -178,6 +179,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
         || state.compacting === state.selected?.id} answer={controller.answerAsyncQuestion} />
     {!external && composerHeader}
     <ChatComposer suggestions={remotePromptSuggestion(state, controller.suggestNextPrompt, { scope })}
+      annotationMode={!external && !workspacePage ? state.mode : undefined}
+      acceptBrowserAnnotation={acceptBrowserAnnotation && !external && !workspacePage}
       downloadAttachmentMode={acceptDownload && !external && !workspacePage ? state.mode : undefined}
       dictation={controller.dictation}
       cliVersion={cliVersion === undefined ? installer.version : cliVersion}
@@ -237,7 +240,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     <ChatDetailsWorkspace readSavedReview={controller.guiTools.git.savedReview}
       selected={external ? `cli:${cli?.state.engine}:${cli?.state.selected?.id ?? 'draft'}`
       : state.selected?.id ?? null} active={active && !workspacePage} enabled={showDesktopDiffs}>
-    <ChatFileReferencesProvider><ImageAnnotationsProvider>
+    <ChatFileReferencesProvider><ImageAnnotationsProvider shareWithParent={acceptBrowserAnnotation}>
     <ChatQuotesProvider scope={state.draftScope ?? state.selected?.id ?? null} sending={state.sending}
     enabled={conversationActive && !state.selectedArchived}>
     <ChatTerminalLayout>
@@ -274,7 +277,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     </header>
     {external && cli && renderHistory && <CliConversationPane cwd={cwd} dictation={controller.dictation} remoteLayout
       readClipboardImages={readClipboardImages} nativeFileDrop={nativeFileDrop}
-      connected={ready}
+      connected={ready} acceptBrowserAnnotation={acceptBrowserAnnotation && !workspacePage}
       connection={{ client: controller.guiAccounts, deviceName: device?.name ?? t('client.settings.chooseAComputer'),
         chooseDevice: () => setPickingDevice(true) }}
       active={active && foreground} scrollableComposer={scrollableComposer}
