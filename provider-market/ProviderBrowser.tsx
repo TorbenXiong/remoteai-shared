@@ -43,6 +43,7 @@ import type { ReorderBrowserTab } from './browserTabDrag';
 const useMousePreference = mousePreference(() => localStorage);
 
 export interface BrowserSurfaceProps {
+  onAnnotate?: () => void;
   tab: BrowserTab; active: boolean; command: { sequence: number; action: BrowserAction } | null;
   onNavigate: (url: string) => void; t: MarketText;
   onPopup: (url: string) => void;

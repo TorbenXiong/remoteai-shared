@@ -13,6 +13,7 @@ import { useNativeBrowserPreview } from '../../browser/managed/useNativeBrowserP
 import { BrowserInspector } from '../../browser/managed/BrowserInspector';
 import { useNativeZoom, type NativeZoomEvent } from '../../browser/zoom/nativeZoom';
 import { rememberWebsiteIcons } from '../../browser/icons/websiteIcons';
+import { BrowserPreviewMenu } from '../../browser/BrowserPreviewMenu';
 
 export function WebsiteBrowserSurface(props: BrowserSurfaceProps) {
   if (!props.tab.automationThread) return <ProviderBrowserSurface {...props} />;
@@ -22,7 +23,7 @@ export function WebsiteBrowserSurface(props: BrowserSurfaceProps) {
     : <ManagedBrowserSurface {...props} />;
 }
 
-function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPageTitle, t, obscured }:
+function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPageTitle, onAnnotate, t, obscured }:
   BrowserSurfaceProps) {
   const client = useContext(BrowserClientContext);
   const host = useRef<HTMLDivElement>(null);
@@ -146,6 +147,8 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
     {client.native && overlayImage && !failed && <img className="native-browser-overlay-preview" src={overlayImage}
       alt="" aria-hidden draggable={false} />}
     {failed && <div className="pm-browser-feedback" role="status"><Globe size={32} /><p>{t('market.browserFailed')}</p></div>}
-    {!client.native && image && !failed && <img className="website-browser-stream" src={image} alt={tab.title} />}
+    {!client.native && image && !failed && <BrowserPreviewMenu active={active} source={image} annotate={onAnnotate} t={t}>
+      <img className="website-browser-stream" src={image} alt={tab.title} tabIndex={0} />
+    </BrowserPreviewMenu>}
   </div></BrowserInspector>;
 }
