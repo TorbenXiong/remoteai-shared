@@ -50,7 +50,7 @@ ${scriptUrl ? imageEditorDesktop(label) : `<header><button id="cancel">${imageEd
 <div class="heading"><h1>${label("client.chat.annotateImage.46176b")}</h1><p>${label("client.shared.highlightWhatMatters")}</p></div>
 <button id="done" disabled>${imageEditorIcon('done')}${label("client.shared.done")}</button></header>
 <main id="stage"><canvas id="canvas" aria-label="${label("client.shared.imageAnnotationCanvas")}"></canvas></main>
-${imageEditorControls(label)}`}${imageEditorDialogs(label)}
+${imageEditorControls(label)}`}${imageEditorDialogs(label, !!scriptUrl)}
 ${scriptUrl
     ? `<script type="application/json" id="image-editor-config">${config}</script>
 <script src="${escapeHtml(scriptUrl)}"></script>`

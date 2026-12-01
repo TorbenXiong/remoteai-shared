@@ -18,6 +18,7 @@ function positionCanvas() {
     + (imageBounds.left - viewport.centerX) * viewport.scale + 'px';
   canvas.style.top = stage.clientHeight / 2 + viewport.y
     + (imageBounds.top - viewport.centerY) * viewport.scale + 'px';
+  syncTextTargets(activeStrokes().map(textPreview));
 }
 
 function fit() {
@@ -49,6 +50,7 @@ function setPanning(panning) {
   canvas.style.cursor = panning ? 'grab' : 'crosshair';
   stage.style.cursor = panning ? 'grab' : 'crosshair';
   if (ready && panning) notice.textContent = config.labels.panHint;
+  syncTextTargets(activeStrokes());
 }
 function changeZoom(zoom) {
   if (!ready || current || saving || viewport.drag) return;

@@ -43,7 +43,7 @@ function resizeDrawingArea(visibleStrokes) {
   canvas.width = layer.width = brush.width = next.right - next.left;
   canvas.height = layer.height = brush.height = next.bottom - next.top;
   // Keep the image under the pointer while drawing; fit the complete result after the gesture.
-  if (current) positionCanvas();
+  if (current || textDrag) positionCanvas();
   else fit();
 }
 `;

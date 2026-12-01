@@ -1,7 +1,7 @@
 import { expect, type FrameLocator, type Page, type TestInfo } from '@playwright/test';
 
-const controls = ['h1', '[data-tool="pen"]', '[data-tool="pen"] svg', '#done', '#undo', '#reset'];
-const visibleElements = 'button, input[type="range"], h1, canvas, #notice';
+const controls = ['[data-tool="pen"]', '[data-tool="pen"] svg', '#done', '#undo', '#reset'];
+const visibleElements = 'button, input[type="range"], canvas, #notice';
 
 async function measureLayout(editor: FrameLocator) {
   return editor.locator('body').evaluate((body, selectors) => {
@@ -9,7 +9,7 @@ async function measureLayout(editor: FrameLocator) {
     const metrics = selectors.map(selector => {
       const element = body.querySelector(selector)!;
       const box = element.getBoundingClientRect();
-      return { font: style(element).fontSize, width: selector === 'h1' ? 0 : box.width, height: box.height };
+      return { font: style(element).fontSize, width: box.width, height: box.height };
     });
     const stage = body.querySelector('#stage')!.getBoundingClientRect();
     const panel = body.querySelector('.editor-panel')!.getBoundingClientRect();
@@ -57,7 +57,7 @@ export async function verifyImageEditorLayout(page: Page, info: TestInfo, label:
   for (const [width, height] of [[narrowWidth, 700], [1024, 600], [1440, 960], [1920, 1200]]) {
     await page.setViewportSize({ width, height });
     const state = await measureLayout(editor);
-    expect(state.metrics[1].font).toBe(state.font);
+    expect(state.metrics[0].font).toBe(state.font);
     if (baseline) expect(state.metrics).toEqual(baseline);
     baseline = state.metrics;
     if (width >= 1024) {
@@ -81,6 +81,6 @@ export async function verifyImageEditorLayout(page: Page, info: TestInfo, label:
     window.dispatchEvent(new Event('codex-switch:gui-appearance-changed'));
   });
   await expect.poll(() => editor.locator('body').evaluate(body =>
-    body.ownerDocument.defaultView!.getComputedStyle(body).fontSize)).not.toBe(baseline![1].font);
+    body.ownerDocument.defaultView!.getComputedStyle(body).fontSize)).not.toBe(baseline![0].font);
   expect(await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL())).toBe(pixels);
 }

@@ -2,6 +2,8 @@ import { imageEditorDrawing } from './imageEditorDrawing';
 import { imageEditorDialogScript } from './imageEditorDialogScript';
 import { imageEditorViewport } from './imageEditorViewport';
 import { imageEditorBounds } from './imageEditorBounds';
+import { imageEditorHistory } from './imageEditorHistory';
+import { imageEditorText } from './imageEditorText';
 
 // Kept as a self-contained script so it runs identically in the native WebView and sandboxed iframe.
 export const imageEditorScript = String.raw`
@@ -28,6 +30,8 @@ const STROKE_REFERENCE_EDGE = 600;
 
 ${imageEditorDrawing}
 ${imageEditorBounds}
+${imageEditorHistory}
+${imageEditorText}
 ${imageEditorDialogScript}
 ${imageEditorViewport}
 
@@ -38,24 +42,26 @@ function send(message) {
 }
 function render() {
   if (!ready) return;
-  const lastReset = strokes.map(stroke => stroke.tool).lastIndexOf('reset');
-  const visibleStrokes = strokes.slice(lastReset + 1);
+  const visibleStrokes = activeStrokes().map(textPreview);
   if (current) visibleStrokes.push(current);
-  resizeDrawingArea(visibleStrokes);
+  resizeDrawingArea(textEditing ? [...visibleStrokes, textEditing.draft] : visibleStrokes);
   drawing.clearRect(0, 0, layer.width, layer.height);
   drawing.save();
   drawing.translate(-imageBounds.left, -imageBounds.top);
-  visibleStrokes.forEach(drawStroke);
+  visibleStrokes.forEach(stroke => {
+    if (!textEditing || stroke.id !== textEditing.draft.id) drawStroke(stroke);
+  });
   drawing.restore();
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.drawImage(image, -imageBounds.left, -imageBounds.top);
   context.drawImage(layer, 0, 0);
-  const busy = !!current || saving;
+  syncTextTargets(visibleStrokes);
+  const busy = !!current || !!textDrag || saving;
   undo.disabled = !strokes.length || busy;
   redo.disabled = !undone.length || busy;
   redo.hidden = !config.desktop && !undone.length;
-  reset.disabled = strokes.length === lastReset + 1 || busy;
+  reset.disabled = !visibleStrokes.length || busy;
   done.disabled = busy;
 }
 function point(event) {
@@ -65,6 +71,8 @@ function point(event) {
 }
 stage.addEventListener('pointerdown', (event) => {
   if (!ready || saving || viewport.panning || pointer !== null || !event.isPrimary || event.button !== 0) return;
+  finishInlineText(true);
+  if (beginTextDrag(event)) return;
   event.preventDefault();
   pointer = event.pointerId;
   stage.setPointerCapture(pointer);
@@ -74,6 +82,7 @@ stage.addEventListener('pointerdown', (event) => {
   render();
 });
 stage.addEventListener('pointermove', (event) => {
+  if (moveText(event)) return;
   if (event.pointerId !== pointer || !current) return;
   event.preventDefault();
   const next = point(event);
@@ -83,6 +92,7 @@ stage.addEventListener('pointermove', (event) => {
   render();
 });
 function finish(event) {
+  if (finishTextDrag(event)) return;
   if (event.pointerId !== pointer || !current) return;
   if (event.type === 'pointerup') {
     const next = point(event);
@@ -105,6 +115,7 @@ function selectButton(selector, button) {
 function updateToolHint() {
   const hints = { text: config.labels.textHint, eraser: config.labels.eraserHint };
   if (ready) notice.textContent = hints[tool] || config.labels.hint;
+  syncTextTargets(activeStrokes());
 }
 document.querySelectorAll('[data-tool]').forEach((button) => button.addEventListener('click', () => {
   tool = button.dataset.tool;
@@ -126,7 +137,7 @@ redo.addEventListener('click', () => { if (undone.length) strokes.push(undone.po
 reset.addEventListener('click', () => { strokes.push({ tool: 'reset' }); undone.length = 0; render(); });
 document.querySelector('#cancel').addEventListener('click', () => send({ type: 'cancel' }));
 window.addEventListener('keydown', (event) => {
-  if (document.querySelector('dialog[open]')) return;
+  if (document.querySelector('dialog[open]') || event.defaultPrevented || event.isComposing) return;
   if (event.key === 'Escape') send({ type: 'cancel' });
   if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey
     || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
@@ -137,7 +148,7 @@ window.addEventListener('keydown', (event) => {
   if (!event.repeat) undo.click();
 });
 function exportImage() {
-  if (!strokes.length || strokes[strokes.length - 1].tool === 'reset') return config.dataUrl;
+  if (!activeStrokes().length) return config.dataUrl;
   const output = document.createElement('canvas');
   const outputContext = output.getContext('2d');
   let edge = Math.min(config.maxEdge, Math.max(canvas.width, canvas.height));
@@ -158,6 +169,7 @@ function exportImage() {
 }
 done.addEventListener('click', () => {
   if (!ready || current || saving) return;
+  finishInlineText(true);
   saving = true;
   render();
   notice.textContent = config.labels.saving;

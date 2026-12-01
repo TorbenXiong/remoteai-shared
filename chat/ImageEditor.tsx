@@ -8,6 +8,8 @@ import { darkColors, type ThemeMode } from '../theme/mode';
 import { useDocumentThemeMode } from '../theme/useDocumentThemeMode';
 import './imageEditor.css';
 
+const CANCEL_BUTTON_CHECK_MS = 50;
+
 export function ImageEditor({ dataUrl, save, close, translate: t, language, mode, themeMode: override, outputLimits, zIndex }: {
   dataUrl: string; save: (dataUrl: string) => void; close: () => void;
   translate: (text: string) => string; language: string; mode?: ConnectionMode; themeMode?: ThemeMode;
@@ -51,18 +53,35 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
   }, [save, close, t, mode]);
+  useEffect(() => {
+    let timer: number | undefined;
+    let button: HTMLElement | null = null;
+    const cancelLoading = () => {
+      if (frame.current?.contentDocument?.documentElement.dataset.editorInitialized !== 'true') close();
+    };
+    // The sidebar must remain dismissible while its external editor script is still loading.
+    const connect = () => {
+      button = frame.current?.contentDocument?.getElementById('cancel') ?? null;
+      if (button) button.addEventListener('click', cancelLoading);
+      else timer = window.setTimeout(connect, CANCEL_BUTTON_CHECK_MS);
+    };
+    connect();
+    return () => {
+      window.clearTimeout(timer);
+      button?.removeEventListener('click', cancelLoading);
+    };
+  }, [close, html]);
   const loaded = () => {
     const editorDocument = frame.current?.contentDocument;
     syncAppearance();
     if (editorDocument?.documentElement.dataset.editorInitialized !== 'true') {
-      editorDocument?.getElementById('cancel')?.addEventListener('click', close, { once: true });
       setError(t("client.shared.couldNotEditThisImageOpenItAgainToRetry"));
     }
   };
   // Browser menus use a separate native popup. Keep the editor with its asset protocol and
   // message listener in the application window; the browser surface is hidden while it is open.
   return <Modal open centered getContainer={() => document.body} zIndex={zIndex} footer={null} title={null}
-    closable={{ 'aria-label': t("client.shared.closeImage") }} maskClosable={false}
+    closable={false} maskClosable={false} aria-label={t("client.chat.annotateImage.46176b")}
     onCancel={close} width="calc(100vw - 40px)" className="chat-image-editor"
     wrapClassName="chat-image-editor-wrap" destroyOnClose
     styles={themeMode === 'dark' ? {
