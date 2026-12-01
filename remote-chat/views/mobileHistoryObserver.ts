@@ -22,7 +22,7 @@ export function observeMobileHistory(element: HTMLElement, listener: Listener) {
   if (!group) {
     const listeners = new Map<Element, Listener>();
     const observer = new IntersectionObserver(entries => {
-      const anchor = captureMobileHistory(root);
+      const anchor = root.clientHeight ? captureMobileHistory(root) : null;
       for (const entry of entries) listeners.get(entry.target)?.(entry.isIntersecting, anchor);
     }, { root, rootMargin: `${OVERSCAN_PX}px 0px` });
     group = { observer, listeners };

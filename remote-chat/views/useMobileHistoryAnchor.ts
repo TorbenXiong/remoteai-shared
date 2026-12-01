@@ -18,9 +18,10 @@ export function useMobileHistoryAnchor({ enabled, viewport, content, readingAnch
     const release = trackMobileHistoryFollowing(root, following);
     // The outer message elements survive mode changes even when their rendering strategy changes.
     if (snapshot.current?.anchor?.isConnected || snapshot.current?.bottom) restoreVirtualScroll(snapshot.current);
-    const remember = () => { snapshot.current = captureMobileHistory(root); };
+    const remember = () => { if (root.clientHeight) snapshot.current = captureMobileHistory(root); };
     remember();
     const resize = new ResizeObserver(() => {
+      if (!root.clientHeight) return;
       const reading = readingAnchor.current;
       if (reading?.element.isConnected) {
         // A newly prepended row may be visible above this message before its real height is known.
