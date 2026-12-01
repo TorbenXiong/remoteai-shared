@@ -1,12 +1,14 @@
 import { useState, type CSSProperties } from 'react';
 import { Dropdown, theme } from 'antd';
-import { ChevronDown, ChevronRight, Plus } from 'lucide-react';
+import { ChevronDown, ChevronRight, Orbit, Plus } from 'lucide-react';
+import { uiText } from '../localization/uiText';
 import type { OfficialAccountSource } from './source';
 import './accountSourceMenu.css';
 
 const sources: { key: OfficialAccountSource; name: string; detail: string }[] = [
   { key: 'codex', name: 'Codex', detail: 'OpenAI · Codex CLI' },
   { key: 'claudeCode', name: 'Claude Code', detail: 'Anthropic · Claude CLI' },
+  { key: 'antigravity', name: 'Antigravity', detail: 'Google · Codex / Claude / Gemini CLI' },
 ];
 
 export function AddOfficialAccountButton({ label, onSelect, className = 'primary-button' }: {
@@ -30,9 +32,11 @@ export function AddOfficialAccountButton({ label, onSelect, className = 'primary
     items: sources.map(source => ({ key: source.key, 'aria-label': source.name,
       label: <span className="account-source-option">
         <span className={`account-source-brand account-source-brand-${source.key}`} aria-hidden="true">
-          <span />
+          {source.key === 'antigravity' ? <Orbit size={27} /> : <span />}
         </span>
-        <span className="account-source-copy"><strong>{source.name}</strong><small>{source.detail}</small></span>
+        <span className="account-source-copy"><strong>{source.name}</strong><small>
+          {source.key === 'antigravity' ? uiText('client.antigravity.menuHint') : source.detail}
+        </small></span>
         <ChevronRight className="account-source-chevron" size={18} aria-hidden="true" />
       </span>,
     })),
