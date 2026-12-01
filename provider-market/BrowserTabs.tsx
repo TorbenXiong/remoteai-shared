@@ -17,14 +17,14 @@ interface Props {
   tabs: BrowserTab[]; activeId: string; visible: boolean; t: MarketText;
   language: Language; visits: ReadonlyMap<string, BrowserTabPage>; loadingTabs: ReadonlySet<string>;
   select: (id: string) => void; close: (id: string) => void; menuChanged: (open: boolean) => void;
-  closeTabs: (ids: string[]) => void;
+  closeTabs: (ids: string[]) => void; annotate?: (id: string) => void;
   windowDragRegion?: boolean;
   dragging?: boolean;
 }
 
 /** Match project and workspace tabs: reveal the selection, fade the clipped left edge and list hidden tabs. */
 export function BrowserTabs({ tabs: entries, activeId, visible, t, language, visits, select, close, closeTabs,
-  loadingTabs, menuChanged, windowDragRegion, dragging }: Props) {
+  loadingTabs, menuChanged, windowDragRegion, dragging, annotate }: Props) {
   const tabs = entries.map(tab => {
     if (tab.dataPage) return { ...tab, title: t(dataPageTitleKeys[tab.dataPage.kind]) };
     const title = currentTabPage(tab, visits.get(tab.id))?.title;
@@ -65,7 +65,7 @@ export function BrowserTabs({ tabs: entries, activeId, visible, t, language, vis
     <div ref={overflow.viewport} className="pm-browser-tabs" role="tablist" aria-label={t('market.browserTabs')}
       data-tauri-drag-region={windowDragRegion || undefined} {...hover.events}>
       {tabs.map(tab => <BrowserTabItem key={tab.id} tab={tab} tabs={tabs} active={tab.id === activeId}
-        loading={loadingTabs.has(tab.id)}
+        loading={loadingTabs.has(tab.id)} annotate={annotate}
         t={t} select={choose} close={closeTab} closeTabs={closeMany} menuOpen={contextOpen && contextId === tab.id}
         descriptionId={hovered?.id === tab.id && !overlay ? `tab-hover-${tab.id}` : undefined}
         setMenuOpen={value => { setContextId(value ? tab.id : null); if (value) setOpen(false); }} />)}
