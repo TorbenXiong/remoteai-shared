@@ -14,6 +14,7 @@ import { UsageAmounts } from '../chat/UsageAmounts';
 import { ComposerContext } from '../remote-chat/views/ComposerContext';
 import { ComposerFooter } from '../remote-chat/views/ComposerFooter';
 import { ComposerModelPicker } from '../remote-chat/views/ComposerModelPicker';
+import { useCliImageAnnotation } from './useCliImageAnnotation';
 import { useCliGui } from './context';
 import { EngineSelector } from './EngineSelector';
 import { CliModePicker, type CliModeClasses } from './CliModePicker';
@@ -29,6 +30,7 @@ import '../remote-chat/views/composer.css';
 import '../remote-chat/views/composerDesktop.css';
 
 export interface CliComposerProps extends CliImageInput {
+  acceptBrowserAnnotation?: boolean;
   projectPicker?: ReactNode; composerHeader?: ReactNode; dictation?: DictationClient;
   remoteLayout?: boolean; active?: boolean; connectionInfo?: ReactNode;
   connection?: ChatConnectionProps; connected?: boolean;
@@ -37,7 +39,7 @@ export interface CliComposerProps extends CliImageInput {
 }
 
 export function CliComposer({ projectPicker, composerHeader, dictation,
-  remoteLayout = false, active = true, connectionInfo, local, connection, connected,
+  remoteLayout = false, active = true, acceptBrowserAnnotation, connectionInfo, local, connection, connected,
   readClipboardImages, nativeFileDrop }: CliComposerProps) {
   const { state, controller } = useCliGui()!;
   const { engine, selected, catalog, busy } = state;
@@ -51,6 +53,8 @@ export function CliComposer({ projectPicker, composerHeader, dictation,
   const scope = engine + ':' + (selected?.id ?? 'draft');
   const images = useCliImages({ controller, scope, active, disabled, local: Boolean(local),
     readClipboardImages, nativeFileDrop });
+  useCliImageAnnotation(Boolean((active || acceptBrowserAnnotation) && (connected ?? true)
+    && !disabled && !images.reading));
   if (engine === 'codex') return null;
   const running = selected?.status === 'running';
   const ready = state.runtime[engine]?.status === 'ready';

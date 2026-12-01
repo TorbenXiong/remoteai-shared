@@ -24,6 +24,8 @@ export interface NativeFileDrop {
 
 export interface ComposerProps {
   loadComputers?: import('../../conversation/computerReferences').LoadRemoteComputers;
+  acceptBrowserAnnotation?: boolean;
+  annotationMode?: ConnectionMode;
   downloadAttachmentMode?: ConnectionMode;
   sshProfiles?: import('../../chat/useSshCandidates').ComposerSshProfiles;
   dictation?: import('../../chat/dictation/client').DictationClient;

@@ -27,12 +27,12 @@ function InstallationConversation({ footer }: { footer: ReactNode }) {
   </div>;
 }
 
-export function CliConversationPane({ cwd = '', projectPicker, dictation, active = true,
+export function CliConversationPane({ cwd = '', projectPicker, dictation, active = true, acceptBrowserAnnotation,
   renderMessages = props => <CliMessages {...props} />, scrollableComposer, remoteLayout = false,
   composerHeader, connectionInfo, connection, connected, readClipboardImages, nativeFileDrop,
   renderComposer = props => <CliComposer {...props} /> }: CliImageInput & {
   cwd?: string; projectPicker?: ReactNode; dictation?: DictationClient;
-  active?: boolean; scrollableComposer?: boolean; remoteLayout?: boolean;
+  acceptBrowserAnnotation?: boolean; active?: boolean; scrollableComposer?: boolean; remoteLayout?: boolean;
   composerHeader?: ReactNode; connectionInfo?: ReactNode;
   connection?: ChatConnectionProps; connected?: boolean;
   renderComposer?: (props: CliComposerProps) => ReactNode;
@@ -49,7 +49,7 @@ export function CliConversationPane({ cwd = '', projectPicker, dictation, active
   const footer = <>
     {state.selected && <CliPermissions session={state.selected} busy={state.busy || !ready}
       respond={controller.act} remoteLayout={remoteLayout} />}
-    {renderComposer({ projectPicker, dictation, remoteLayout, active, composerHeader, connectionInfo,
+    {renderComposer({ projectPicker, dictation, remoteLayout, active, acceptBrowserAnnotation, composerHeader, connectionInfo,
       connection, connected, readClipboardImages, nativeFileDrop })}
   </>;
   return <ToolDetailsContext.Provider value={{ load: controller.loadToolDetails, active: active && ready }}>

@@ -8,10 +8,10 @@ import { darkColors, type ThemeMode } from '../theme/mode';
 import { useDocumentThemeMode } from '../theme/useDocumentThemeMode';
 import './imageEditor.css';
 
-export function ImageEditor({ dataUrl, save, close, translate: t, language, mode, themeMode: override, outputLimits }: {
+export function ImageEditor({ dataUrl, save, close, translate: t, language, mode, themeMode: override, outputLimits, zIndex }: {
   dataUrl: string; save: (dataUrl: string) => void; close: () => void;
   translate: (text: string) => string; language: string; mode?: ConnectionMode; themeMode?: ThemeMode;
-  outputLimits?: ImageEditorOutputLimits;
+  outputLimits?: ImageEditorOutputLimits; zIndex?: number;
 }) {
   const hostTheme = useDocumentThemeMode();
   const themeMode = override ?? hostTheme;
@@ -49,7 +49,7 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
       setError(t("client.shared.couldNotEditThisImageOpenItAgainToRetry"));
     }
   };
-  return <Modal open centered footer={null} title={null} closable={{ 'aria-label': t("client.shared.closeImage") }} maskClosable={false}
+  return <Modal open centered zIndex={zIndex} footer={null} title={null} closable={{ 'aria-label': t("client.shared.closeImage") }} maskClosable={false}
     onCancel={close} width={1480} className="chat-image-editor" wrapClassName="chat-image-editor-wrap" destroyOnClose
     styles={themeMode === 'dark' ? {
       content: { background: darkColors.canvas, color: darkColors.ink },

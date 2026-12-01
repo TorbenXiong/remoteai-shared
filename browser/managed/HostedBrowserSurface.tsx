@@ -30,7 +30,7 @@ export function HostedBrowserSurface({ tab, onLoadingChange, t }: BrowserSurface
   };
   const hint = headers ? uiText('client.hostedBrowser.headersOnClientHint')
     : uiText('client.hostedBrowser.openOnClientHint');
-  return <div className="pm-browser-surface"><section className="pm-browser-feedback" role="status">
+  return <div className="pm-browser-surface" data-page-capture={tab.url ? "external" : undefined}><section className="pm-browser-feedback" role="status">
     <Globe size={32} aria-hidden />
     <p>{!tab.url ? t('market.browserBlank') : !supported ? t('market.browserInvalidUrl') : hint}</p>
     {supported && !headers && <Button type="primary" icon={<ExternalLink size={16} />} loading={busy}

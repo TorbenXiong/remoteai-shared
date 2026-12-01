@@ -1,4 +1,4 @@
-import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
+import { createContext, useContext, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { ConnectionMode } from '../remote-chat/protocol';
 
 interface AnnotationTarget {
@@ -8,21 +8,43 @@ interface AnnotationTarget {
   mode?: ConnectionMode;
 }
 
-const Context = createContext<{ current: AnnotationTarget | null } | null>(null);
+function annotationStore() {
+  const listeners = new Set<() => void>();
+  let current: (AnnotationTarget & { owner: object }) | null = null;
+  return {
+    get current() { return current; },
+    available: () => current !== null,
+    subscribe: (listener: () => void) => { listeners.add(listener); return () => { listeners.delete(listener); }; },
+    register(target: NonNullable<typeof current>) {
+      current = target;
+      listeners.forEach(listener => listener());
+      return () => {
+        if (current !== target) return;
+        current = null;
+        listeners.forEach(listener => listener());
+      };
+    },
+  };
+}
 
-/** Keep annotations attached to the composer in their owning workspace. */
-export function ImageAnnotationsProvider({ children }: { children: ReactNode }) {
-  const target = useRef<AnnotationTarget | null>(null);
-  return <Context.Provider value={target}>{children}</Context.Provider>;
+const Context = createContext<ReturnType<typeof annotationStore> | null>(null);
+
+/** A retained workspace shares its composer with the application browser only while selected. */
+export function ImageAnnotationsProvider({ children, shareWithParent }: { children: ReactNode; shareWithParent?: boolean }) {
+  const parent = useContext(Context);
+  const [local] = useState(annotationStore);
+  return <Context.Provider value={shareWithParent && parent ? parent : local}>{children}</Context.Provider>;
 }
 
 export const useImageAnnotationTarget = () => useContext(Context);
 
 export function useComposerImageAnnotations(options: AnnotationTarget & { enabled: boolean }) {
   const target = useImageAnnotationTarget();
+  const latest = useRef(options);
+  useLayoutEffect(() => { latest.current = options; });
   useLayoutEffect(() => {
     if (!target || !options.enabled) return;
-    target.current = options;
-    return () => { if (target.current === options) target.current = null; };
-  }, [target, options.scope, options.enabled, options.add, options.focus, options.mode]);
+    return target.register({ owner: latest, scope: options.scope, mode: options.mode,
+      add: url => latest.current.add(url), focus: () => latest.current.focus() });
+  }, [target, options.scope, options.enabled, options.mode]);
 }

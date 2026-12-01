@@ -5,6 +5,8 @@ import { Checkbox } from 'antd';
 import { mousePreference } from '../browser/mouse/mousePreference';
 import { marketText, type MarketText } from './i18n';
 import type { Language } from '@remoteai/i18n';
+import { useCaptureSelectedTab, useTabAnnotationRequest } from '../browser/useTabAnnotationRequest';
+import { useBrowserAnnotation } from '../browser/useBrowserAnnotation';
 import { useSearchEngine } from '../browser/useSearchEngine';
 import { BrowserSearchSetting } from '../browser/BrowserSearchSetting';
 import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTitle, BrowserTab } from './browserState';
@@ -65,6 +67,7 @@ export interface BrowserWindowProps {
 /** Browser chrome shared by the Provider dialog and the conversation sidebar. */
 export function BrowserContents(props: BrowserWindowProps & {
   fullscreen: boolean; toggleFullscreen: () => void; embedded?: boolean; actions?: ReactNode;
+  onReferenced?: () => void;
   mainBrowser?: boolean; windowControls?: ReactNode; tabBarHost?: HTMLElement | null;
   onPageNavigate?: (id: string, url: string) => void; tabBarStart?: ReactNode;
 }) {
@@ -77,6 +80,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const { tabs, activeId, open } = props;
   const t = marketText(props.language);
   const tab = tabs.find((entry) => entry.id === activeId);
+  const annotation = useBrowserAnnotation(open ? tab : undefined, props.language, props.onReferenced);
   const search = useSearchEngine();
   const narrow = useCompactBrowser();
   const compact = narrow && !isTauri();
@@ -96,6 +100,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const requiresClient = isHostedWebApp && Object.keys(displayTab?.headers ?? {}).length > 0;
   const externalUrl = requiresClient ? '' : bookmarkUrl(displayTab?.url ?? '');
   const showManager = compact && manager;
+  const selectTab = (id: string) => { props.onSelect(id); setManager(false); };
+  const tabAnnotation = useTabAnnotationRequest(open && !showManager ? activeId : undefined, selectTab);
+  const annotate = annotation.enabled ? tabAnnotation.annotate : undefined;
   const add = () => { props.onNewTab(); setManager(false); setQuery(''); };
   const closeTabs = (ids: string[]) => {
     if (tabs.every(tab => ids.includes(tab.id))) { setManager(false); setQuery(''); }
@@ -121,7 +128,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     document.documentElement.style.overscrollBehaviorX = 'none';
     return () => { document.documentElement.style.overscrollBehaviorX = previous; };
   }, [compact, open]);
-  const bookmarks = useBrowserBookmarks({ tab: displayTab, t,
+  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation,
     newFolderLabel: uiText('client.projectBrowser.newFolder', {}, props.language),
     settingsContent: dismiss => <>
       {(compact || props.mainBrowser) && <BrowserSiteModeSetting desktop={!compact || !!desktopTabs[activeId]} t={t}
@@ -160,6 +167,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
   const [loadingTabs, setLoadingTabs] = useState<ReadonlySet<string>>(() => new Set());
+  useCaptureSelectedTab(tabAnnotation.request, !loadingTabs.has(activeId), annotation.open);
   const loadingChanged = useCallback((id: string, loading: boolean) => {
     setLoadingTabs(current => {
       if (current.has(id) === loading) return current;
@@ -180,7 +188,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {props.tabBarStart}
     <div className="pm-browser-tab-controls">
       <BrowserTabs tabs={tabs} activeId={activeId} visible={open} t={t} language={props.language} visits={records.pages}
-        loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
+        annotate={annotate} loadingTabs={loadingTabs} dragging={bookmarks.dragging} windowDragRegion={Boolean(props.windowControls)}
         select={props.onSelect} close={props.onCloseTab} closeTabs={props.onCloseTabs} menuChanged={setMenuOpen} />
       <button aria-label={t('market.browserNewTab')} title={t('market.browserNewTab')}
         onClick={props.onNewTab}><Plus size={17} /></button>
@@ -218,15 +226,16 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {open && records.candidate && <PasswordCapture login={records.candidate} t={t} close={records.closeCapture} />}
     {open && records.focus && records.fill && <PasswordSuggestions language={props.language} tabId={activeId}
       focus={records.focus} fill={records.fill} close={records.closeSuggestions} />}
-    <div className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
+    {open && annotation.editor}
+    <div ref={annotation.pages} className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.manage} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
-      select={id => { props.onSelect(id); setManager(false); }} />
+      select={selectTab} annotate={annotate} />
     {sidePanel && !compact && <BrowserSidePanel key={sidePanel.id ?? 'builtin'}
       selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel}
       t={t} close={closeSidePanel} />}</div>

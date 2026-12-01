@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { BrowserTabContextMenu } from '../provider-market/BrowserTabContextMenu';
 import { BrowserTabCanvas } from './zoom/BrowserTabCanvas';
 import { Globe, X } from 'lucide-react';
 import type { BrowserWindowProps } from '../provider-market/ProviderBrowser';
@@ -15,9 +16,9 @@ import type { BrowserDataPage, BrowserTabPage } from '../provider-market/browser
 import { dataPageTitleKeys } from './data/presentation';
 
 /** Keep tab cards and navigation available when an older mobile page releases its renderer. */
-export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs,
+export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs, annotate,
   home, bookmarks, recordVisit, updatePage, zoomAnchor, mouseEnabled, renderDataPage }: {
-  mouseEnabled?: boolean;
+  mouseEnabled?: boolean; annotate?: (id: string) => void;
   zoomAnchor: HTMLSpanElement | null;
   browser: BrowserWindowProps & { embedded?: boolean; onPageNavigate?: (id: string, url: string) => void };
   t: MarketText; manager: boolean; compact: boolean; query: string; blocked: boolean;
@@ -105,8 +106,12 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
         {home(entry.id) && <BrowserHome t={t} visit={url => browser.onNavigate(entry.id, url)} bookmarks={bookmarks} />}
         {mouseEnabled && compact && <BrowserMousePanel home={home(entry.id)}
           active={open && !manager && !blocked && entry.id === activeId} />}
-        {manager && <><button className="browser-tab-select" aria-label={title} aria-pressed={entry.id === activeId}
-          onClick={() => select(entry.id)} /><span className="browser-tab-card-url">{entry.url || title}</span></>}
+        {manager && <><BrowserTabContextMenu compact tab={entry} tabs={tabs} t={t}
+          closeTabs={browser.onCloseTabs} annotate={annotate}>
+          {(gesture, expanded) => <button {...gesture} className="browser-tab-select" aria-label={title}
+            aria-pressed={entry.id === activeId} aria-haspopup="menu" aria-expanded={expanded}
+            onClick={() => select(entry.id)} />}
+        </BrowserTabContextMenu><span className="browser-tab-card-url">{entry.url || title}</span></>}
       </SwipeableBrowserPage>;
     })}
     {manager && !tabs.some(entry => match(entry.title || t('market.browserNewTab'), entry.url))

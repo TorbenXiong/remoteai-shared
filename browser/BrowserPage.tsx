@@ -13,9 +13,9 @@ import './browserPage.css';
 import { BrowserClientContext } from '../file-preview/workspace/browserClient';
 
 /** Reuse the established engine and tabs without tying the main browser to a conversation. */
-export function BrowserPage({ language, active = true, onClose, homeBaseUrl, homeTransport, sidebarToggle,
+export function BrowserPage({ language, active = true, onClose, onReferenced, homeBaseUrl, homeTransport, sidebarToggle,
   tabBarHost, windowControls }: {
-  language: Language; active?: boolean; onClose?: () => void; homeBaseUrl?: string;
+  language: Language; active?: boolean; onClose?: () => void; onReferenced?: () => void; homeBaseUrl?: string;
   homeTransport?: BrowserHomeTransport; sidebarToggle?: ReactNode;
   tabBarHost?: HTMLElement | null; windowControls?: ReactNode;
 }) {
@@ -58,7 +58,7 @@ export function BrowserPage({ language, active = true, onClose, homeBaseUrl, hom
     <section ref={host} hidden={!active} className={`pm-browser browser-main-page${expanded ? ' browser-main-expanded' : ''}`}
     aria-label={marketText(language)('market.browserNavigation')}>
     <BrowserClientContext.Provider value={browserClient}>
-    <BrowserContents {...browser} embedded mainBrowser language={language} open={active} Surface={NavigationBrowserSurface}
+    <BrowserContents {...browser} embedded mainBrowser onReferenced={onReferenced} language={language} open={active} Surface={NavigationBrowserSurface}
       tabBarStart={sidebarToggle} tabBarHost={expanded ? null : tabBarHost} windowControls={windowControls}
       onCloseTab={id => closeTabs([id])} onCloseTabs={closeTabs}
       onClose={() => { setExpanded(false); onClose?.(); }}

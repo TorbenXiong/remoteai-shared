@@ -138,7 +138,7 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
   const feedback = browserFeedback({ url: tab.url, unsupported, needsDesktop, failed });
   return <BrowserInspector id={tab.id} kind="provider" enabled={desktop} active={active && !obscured}
     pageFullscreen={pageFullscreen} t={t}>
-    <div className="pm-browser-surface" ref={host}>
+    <div className="pm-browser-surface" ref={host} data-page-capture={desktop && !feedback ? "native" : undefined}>
     {desktop && image && !feedback && <img className="native-browser-overlay-preview" src={image}
       alt="" aria-hidden draggable={false} />}
     {feedback && <div className="pm-browser-feedback" role="status"><Globe size={32} /><p>{t(feedback)}</p>
