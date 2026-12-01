@@ -13,7 +13,7 @@ import { imageAiSender } from '../client/imageAiSender';
 import { prepareImageEdit } from './prepareImageEdit';
 import { remotePromptSuggestion } from '../client/promptSuggestion';
 import { t, useLanguage } from '../../localization/browserClient';
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import type { ChatComputer } from '../devices';
 import type { ComputerListRefresh } from '../ComputerSearchBar';
@@ -93,6 +93,7 @@ export interface ConnectedChatProps {
   openAccounts?: () => void;
   workspacePage?: { title: string; content: ReactNode; onClose: () => void };
   onWorkspaceChange?: (cwd: string) => void;
+  requestedThread?: { requestId: string; threadId: string };
   acceptDownload?: boolean;
 }
 
@@ -114,7 +115,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   chooseLocal, localSystem, accountPicker, headerActions, headerConnectionActions, headerEnd, renderSidebar, composerHeader,
   conversationFooter, renderUserMessage, renderHistory = true, draggableHeader, scrollableComposer,
   readClipboardImages, nativeFileDrop, desktopDiffs, deviceRefresh, cliVersion, openAccounts,
-  workspacePage, onWorkspaceChange, acceptDownload }: ConnectedChatProps) {
+  workspacePage, onWorkspaceChange, acceptDownload, requestedThread }: ConnectedChatProps) {
   useLanguage();
   const cli = useCliGui();
   const external = Boolean(cli && cli.state.engine !== 'codex' && !workspacePage);
@@ -132,6 +133,18 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   const closeList = () => { if (desktop) setSidebar(false); else drawerMotion.closeDrawer(); };
   const selectedFromList = () => { workspacePage?.onClose(); if (!desktop) drawerMotion.closeDrawer(); };
   const ready = state.ready;
+  const handledRequest = useRef<string>();
+  useEffect(() => {
+    if (!active || !ready || !requestedThread || handledRequest.current === requestedThread.requestId) return;
+    handledRequest.current = requestedThread.requestId;
+    cli?.controller.showCodex();
+    workspacePage?.onClose();
+    setSearching(false);
+    setPickingDevice(false);
+    setDrawer(false);
+    if (state.archived || state.search) void controller.list({ archived: false, search: '' });
+    void controller.openRecoveryThread(requestedThread.threadId);
+  }, [active, ready, requestedThread, cli, workspacePage, state.archived, state.search, controller]);
   const hasAccountPicker = desktop || Boolean(renderSidebar);
   const accounts = useGuiAccounts(controller.guiAccounts, hasAccountPicker && ready && active && foreground,
     ACCOUNT_REFRESH_MS);

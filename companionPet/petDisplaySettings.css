@@ -1,0 +1,51 @@
+.companion-pet-settings, .companion-pet-display-settings {
+  display: grid;
+  min-width: 0;
+  gap: 1em;
+}
+.companion-pet-settings-row, .companion-pet-actions,
+.companion-pet-size-row, .companion-pet-field, .companion-pet-preview-playback {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .65em;
+}
+.companion-pet-settings-row { gap: .8em 2em; }
+.companion-pet-actions { gap: .5em; }
+.companion-pet-field { flex-wrap: nowrap; }
+.companion-pet-size-row { min-width: 0; }
+.companion-pet-settings .ant-radio-group { display: inline-flex; max-width: 100%; flex-wrap: wrap; }
+.companion-pet-import-name {
+  display: inline-block;
+  max-width: 12em;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  vertical-align: bottom;
+  white-space: nowrap;
+}
+.companion-pet-preview {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .85em;
+  padding: .85em;
+  border: 1px solid;
+}
+.companion-pet-preview-portrait {
+  width: var(--pet-preview-width);
+  max-width: 100%;
+  aspect-ratio: 192 / 208;
+}
+.companion-pet-preview-figure {
+  display: grid;
+  justify-items: center;
+  width: max(136px, var(--pet-preview-width));
+  max-width: 100%;
+}
+.companion-pet-preview-controls {
+  display: grid;
+  gap: .4em;
+  min-width: 0;
+  max-width: 100%;
+}
+.companion-pet-preview-playback { margin-block-start: .25em; }
