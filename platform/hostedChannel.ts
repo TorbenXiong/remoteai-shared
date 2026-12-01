@@ -6,6 +6,7 @@ import {
 
 const MAX_PENDING_REQUESTS = 16;
 const MAX_RECONNECTS = 8;
+const identities = new WeakMap<object, Identity>();
 
 export type HostedChannelState = 'open' | 'reconnecting' | 'closed';
 export interface HostedChannel<Result> {
@@ -14,6 +15,7 @@ export interface HostedChannel<Result> {
   close(): Promise<void>;
 }
 interface Options<Event> {
+  parent?: HostedChannel<unknown>;
   command: string;
   args?: Record<string, unknown>;
   onEvent: (event: Event, channel: string) => void;
@@ -24,10 +26,13 @@ interface Options<Event> {
 
 /** All payloads travel through the hosting client's authenticated same-origin endpoint. */
 export async function openHostedChannel<Result, Event>(options: Options<Event>): Promise<HostedChannel<Result>> {
+  const parent = options.parent ? identities.get(options.parent) : undefined;
+  if (options.parent && !parent) throw new StreamFailure(CLOSED);
   const opened = await exchange<Identity & { result: Result }>({
-    action: 'open', command: options.command, args: options.args ?? {},
+    action: 'open', command: options.command, args: { ...options.args, ...(parent ? { parent } : {}) },
   }, options.signal);
   const channel = new ChannelSession(opened, options);
+  identities.set(channel, { id: opened.id, token: opened.token });
   if (options.signal?.aborted) {
     await channel.close();
     throw new StreamFailure(CLOSED);
@@ -74,6 +79,7 @@ class ChannelSession<Result, Event> implements HostedChannel<Result> {
   private stop(reason?: string) {
     if (this.stopped) return;
     this.stopped = true;
+    identities.delete(this);
     this.abort.abort();
     window.removeEventListener('pagehide', this.unload);
     this.options.signal?.removeEventListener('abort', this.unload);
