@@ -1,0 +1,35 @@
+.storage-cleanup { width: 100%; max-width: 960px; margin: 0 auto; padding: 24px; box-sizing: border-box; }
+.cleanup-header { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+.cleanup-header > div { flex: 1; min-width: 0; }
+.cleanup-header h1 { margin: 0 0 6px; font-size: 1.3em; font-weight: 600; line-height: 1.4; }
+.cleanup-header p, .cleanup-summary p, .cleanup-row p { color: var(--cleanup-muted); margin: 0; line-height: 1.65; }
+.cleanup-overview { display: flex; gap: 20px; align-items: center; padding: 24px;
+  border: 1px solid var(--cleanup-border); border-radius: 12px; background: var(--cleanup-surface); }
+.cleanup-drive { color: var(--cleanup-accent); background: var(--cleanup-tint); border-radius: 12px;
+  width: 56px; height: 56px; display: grid; place-items: center; flex-shrink: 0; }
+.cleanup-summary { flex: 1; min-width: 0; }
+.cleanup-summary > span { color: var(--cleanup-muted); }
+.cleanup-summary > strong { display: block; font-size: 2em; line-height: 1.4; margin: 6px 0; font-variant-numeric: tabular-nums; }
+.cleanup-protected { display: flex; align-items: flex-start; gap: 10px; color: var(--cleanup-muted); line-height: 1.7; margin: 20px 0; }
+.cleanup-protected svg { flex-shrink: 0; margin-top: 2px; color: var(--cleanup-accent); }
+.cleanup-groups { border: 1px solid var(--cleanup-border); background: var(--cleanup-surface); border-radius: 12px; overflow: hidden; }
+.cleanup-row { display: flex; align-items: center; gap: 16px; padding: 20px; }
+.cleanup-row + .cleanup-row { border-top: 1px solid var(--cleanup-border); }
+.cleanup-row-copy { flex: 1; min-width: 0; }
+.cleanup-row-copy > strong { display: block; margin-bottom: 5px; font-weight: 600; }
+.cleanup-row-size { text-align: right; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.cleanup-row-size > span { display: block; margin-top: 5px; color: var(--cleanup-muted); }
+.cleanup-actions { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 24px 0; }
+.cleanup-actions > span, .cleanup-empty { color: var(--cleanup-muted); }
+.cleanup-loading { display: flex; justify-content: center; align-items: center; gap: 12px; padding: 40px; }
+.storage-cleanup > .ant-alert { margin-bottom: 16px; }
+@media (max-width: 640px) {
+  .storage-cleanup { padding: 16px; }
+  .cleanup-header { flex-wrap: wrap; }
+  .cleanup-header .ant-tag { margin-left: 44px; }
+  .cleanup-overview { flex-wrap: wrap; padding: 18px; gap: 14px; }
+  .cleanup-overview > .ant-btn { margin-left: auto; }
+  .cleanup-row { padding: 16px; gap: 12px; flex-wrap: wrap; }
+  .cleanup-row-copy { flex-basis: calc(100% - 40px); }
+  .cleanup-row-size { margin-left: 28px; text-align: left; }
+}
