@@ -12,9 +12,11 @@ import { useHistoryVirtualList } from './useHistoryVirtualList';
 import { LoungeAvatar } from './LoungeAvatar';
 import { LoungeSender } from './LoungeSender';
 import { LoungeMessageBody } from './LoungeMessageBody';
+import type { LoungeHistoryActions } from './useLoungeHistoryActions';
+import { HistorySelectableRow } from './HistorySelectableRow';
 
-export function DesktopLoungeHistoryList({ history, props }: {
-  history: HistoryTimelineModel; props: LoungeHistoryProps;
+export function DesktopLoungeHistoryList({ history, props, actions }: {
+  history: HistoryTimelineModel; props: LoungeHistoryProps; actions: LoungeHistoryActions;
 }) {
   const state = useSyncExternalStore(props.controller.subscribe, props.controller.snapshot);
   const rows = useMemo(() => history.messages.map(message => ({ key: historyKey(message), message })), [history.messages]);
@@ -27,10 +29,10 @@ export function DesktopLoungeHistoryList({ history, props }: {
       {rows.length > 0 && virtual.height > 0 && <VirtualList ref={virtual.list} data={rows} height={virtual.height}
         itemHeight={132} itemKey="key" fullHeight onVisibleChange={virtual.visible} onVirtualScroll={virtual.scrolled}
         innerProps={{ role: 'list' }}>
-        {row => <div className="lounge-desktop-history-row" role="listitem" data-history-key={row.key}
-          onLoadCapture={virtual.restore}>
+        {row => <HistorySelectableRow className="lounge-desktop-history-row" actions={actions}
+          message={row.message} restore={virtual.restore}>
           <HistoryMessage message={row.message} state={state} props={props} format={format} />
-        </div>}
+        </HistorySelectableRow>}
       </VirtualList>}
       {!rows.length && !history.loading && !history.error && <p className="lounge-history-empty" role="status">
         {t(history.query.trim() ? 'client.lounge.historyNoResults' : 'client.lounge.historyEmpty')}</p>}
