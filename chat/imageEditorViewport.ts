@@ -16,9 +16,10 @@ function positionCanvas() {
   canvas.style.height = canvas.height * viewport.scale + 'px';
   canvas.style.left = stage.clientWidth / 2 + viewport.x
     + (imageBounds.left - viewport.centerX) * viewport.scale + 'px';
-  canvas.style.top = stage.clientHeight / 2 + viewport.y
+  canvas.style.top = (stage.clientHeight - (cropping ? CROP_ACTION_SPACE : 0)) / 2 + viewport.y
     + (imageBounds.top - viewport.centerY) * viewport.scale + 'px';
   syncTextTargets(activeStrokes().map(textPreview));
+  positionCrop();
 }
 
 function fit() {
@@ -27,7 +28,7 @@ function fit() {
   const availableWidth = Math.max(1, stage.clientWidth - parseFloat(style.paddingLeft)
     - parseFloat(style.paddingRight) - ANNOTATION_MARGIN * 2);
   const availableHeight = Math.max(1, stage.clientHeight - parseFloat(style.paddingTop)
-    - parseFloat(style.paddingBottom) - ANNOTATION_MARGIN * 2);
+    - parseFloat(style.paddingBottom) - ANNOTATION_MARGIN * 2 - (cropping ? CROP_ACTION_SPACE : 0));
   const scale = Math.min(availableWidth / canvas.width, availableHeight / canvas.height) * viewport.zoom;
   const previewWidth = Math.max(1, canvas.width * scale);
   const previewHeight = Math.max(1, canvas.height * scale);
@@ -49,11 +50,11 @@ function setPanning(panning) {
   panButton?.setAttribute('aria-pressed', String(panning));
   canvas.style.cursor = panning ? 'grab' : 'crosshair';
   stage.style.cursor = panning ? 'grab' : 'crosshair';
-  if (ready && panning) notice.textContent = config.labels.panHint;
+  if (ready && panning) showNotice(config.labels.panHint);
   syncTextTargets(activeStrokes());
 }
 function changeZoom(zoom) {
-  if (!ready || current || saving || viewport.drag) return;
+  if (!ready || current || saving || cropping || viewport.drag) return;
   viewport.zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
   fit();
 }

@@ -27,8 +27,9 @@ function strokeBounds(stroke) {
   return bounds;
 }
 function resizeDrawingArea(visibleStrokes) {
-  const next = { left: 0, top: 0, right: image.naturalWidth, bottom: image.naturalHeight };
-  for (const stroke of visibleStrokes) {
+  const crop = activeCrop();
+  const next = crop ? { ...crop } : { left: 0, top: 0, right: image.naturalWidth, bottom: image.naturalHeight };
+  for (const stroke of crop ? [] : visibleStrokes) {
     const bounds = strokeBounds(stroke);
     if (!bounds) continue;
     next.left = Math.min(next.left, Math.floor(bounds.left));

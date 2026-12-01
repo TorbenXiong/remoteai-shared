@@ -4,6 +4,7 @@ import { imageEditorViewport } from './imageEditorViewport';
 import { imageEditorBounds } from './imageEditorBounds';
 import { imageEditorHistory } from './imageEditorHistory';
 import { imageEditorText } from './imageEditorText';
+import { imageEditorCrop } from './imageEditorCrop';
 
 // Kept as a self-contained script so it runs identically in the native WebView and sandboxed iframe.
 export const imageEditorScript = String.raw`
@@ -34,11 +35,16 @@ ${imageEditorHistory}
 ${imageEditorText}
 ${imageEditorDialogScript}
 ${imageEditorViewport}
+${imageEditorCrop}
 
 function send(message) {
   const payload = JSON.stringify(message);
   if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(payload);
   else window.parent.postMessage(payload, '*');
+}
+function showNotice(message, error = false) {
+  notice.textContent = message;
+  notice.dataset.error = String(error);
 }
 function render() {
   if (!ready) return;
@@ -57,12 +63,19 @@ function render() {
   context.drawImage(image, -imageBounds.left, -imageBounds.top);
   context.drawImage(layer, 0, 0);
   syncTextTargets(visibleStrokes);
-  const busy = !!current || !!textDrag || saving;
+  const busy = !!current || !!textDrag || saving || !!cropping;
   undo.disabled = !strokes.length || busy;
   redo.disabled = !undone.length || busy;
   redo.hidden = !config.desktop && !undone.length;
-  reset.disabled = !visibleStrokes.length || busy;
+  reset.disabled = (!visibleStrokes.length && !activeCrop()) || busy;
   done.disabled = busy;
+  cropButton.disabled = !!current || !!textDrag || saving;
+  document.querySelectorAll('#tools button, #colors button, #widths button, #pan, #fit, #stroke-width')
+    .forEach(button => { button.disabled = !!cropping || saving; });
+  if (zoomOut) {
+    zoomOut.disabled = !!cropping || saving || viewport.zoom <= MIN_ZOOM;
+    zoomIn.disabled = !!cropping || saving || viewport.zoom >= MAX_ZOOM;
+  }
 }
 function point(event) {
   const bounds = canvas.getBoundingClientRect();
@@ -70,7 +83,8 @@ function point(event) {
     y: imageBounds.top + (event.clientY - bounds.top) * canvas.height / bounds.height };
 }
 stage.addEventListener('pointerdown', (event) => {
-  if (!ready || saving || viewport.panning || pointer !== null || !event.isPrimary || event.button !== 0) return;
+  if (!ready || saving || cropping || viewport.panning
+    || pointer !== null || !event.isPrimary || event.button !== 0) return;
   finishInlineText(true);
   if (beginTextDrag(event)) return;
   event.preventDefault();
@@ -114,7 +128,7 @@ function selectButton(selector, button) {
 }
 function updateToolHint() {
   const hints = { text: config.labels.textHint, eraser: config.labels.eraserHint };
-  if (ready) notice.textContent = hints[tool] || config.labels.hint;
+  if (ready) showNotice(hints[tool] || config.labels.hint);
   syncTextTargets(activeStrokes());
 }
 document.querySelectorAll('[data-tool]').forEach((button) => button.addEventListener('click', () => {
@@ -138,17 +152,20 @@ reset.addEventListener('click', () => { strokes.push({ tool: 'reset' }); undone.
 document.querySelector('#cancel').addEventListener('click', () => send({ type: 'cancel' }));
 window.addEventListener('keydown', (event) => {
   if (document.querySelector('dialog[open]') || event.defaultPrevented || event.isComposing) return;
-  if (event.key === 'Escape') send({ type: 'cancel' });
-  if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey
+  if (event.key === 'Escape') {
+    if (cropping) { event.preventDefault(); stopCrop(); cropButton.focus(); }
+    else send({ type: 'cancel' });
+  }
+  if (event.defaultPrevented || event.isComposing || event.altKey
     || !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
   if (event.target instanceof HTMLElement
     && event.target.closest('input, textarea, [contenteditable]:not([contenteditable="false"])')) return;
   event.preventDefault();
   event.stopPropagation();
-  if (!event.repeat) undo.click();
+  if (!event.repeat) (event.shiftKey ? redo : undo).click();
 });
 function exportImage() {
-  if (!activeStrokes().length) return config.dataUrl;
+  if (!activeStrokes().length && !activeCrop()) return config.dataUrl;
   const output = document.createElement('canvas');
   const outputContext = output.getContext('2d');
   let edge = Math.min(config.maxEdge, Math.max(canvas.width, canvas.height));
@@ -168,21 +185,21 @@ function exportImage() {
   throw new Error('image-too-large');
 }
 done.addEventListener('click', () => {
-  if (!ready || current || saving) return;
+  if (!ready || current || saving || cropping) return;
   finishInlineText(true);
   saving = true;
   render();
-  notice.textContent = config.labels.saving;
+  showNotice(config.labels.saving);
   // Let the saving state paint before encoding on the WebView thread.
   setTimeout(() => {
     try { send({ type: 'save', dataUrl: exportImage() }); }
-    catch { notice.textContent = config.labels.saveFailed; }
+    catch { showNotice(config.labels.saveFailed, true); }
     finally { saving = false; render(); }
   }, 30);
 });
 image.onload = () => {
   if (!context || !drawing || !mosaicContext || !brushContext) {
-    notice.textContent = config.labels.unavailable; return;
+    showNotice(config.labels.unavailable, true); return;
   }
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
@@ -190,9 +207,9 @@ image.onload = () => {
   prepareLayers();
   ready = true;
   fit(); render();
-  notice.textContent = config.labels.hint;
+  showNotice(config.labels.hint);
 };
-image.onerror = () => { notice.textContent = config.labels.readFailed; };
+image.onerror = () => { showNotice(config.labels.readFailed, true); };
 new ResizeObserver(fit).observe(stage);
 image.src = config.dataUrl;
 document.documentElement.dataset.editorInitialized = 'true';

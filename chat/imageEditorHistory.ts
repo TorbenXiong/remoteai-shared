@@ -4,6 +4,7 @@ function activeStrokes() {
   const active = [];
   for (const stroke of strokes) {
     if (stroke.tool === 'reset') { active.length = 0; continue; }
+    if (stroke.tool === 'crop') continue;
     if (stroke.tool !== 'text-change') { active.push(stroke); continue; }
     const index = active.findIndex(item => item.id === stroke.value.id);
     if (index >= 0) active[index] = stroke.value;

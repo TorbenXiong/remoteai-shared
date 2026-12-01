@@ -1,5 +1,6 @@
 import type { MessageKey } from '@remoteai/i18n';
 import { imageEditorIcon, type ImageEditorIcon } from './imageEditorIcons';
+import { imageEditorCropButton } from './imageEditorCropControls';
 
 const TOOLS: [ImageEditorIcon, MessageKey][] = [
   ['pen', 'client.shared.pen'], ['arrow', 'client.shared.arrow'], ['rectangle', 'client.shared.rectangle'],
@@ -20,7 +21,8 @@ export function imageEditorTools(label: (key: MessageKey) => string, desktop = f
     ? [['pen', 'client.shared.pen'], ['arrow', 'client.shared.arrow'],
       ['rectangle', 'client.shared.rectangle.88b75a'], ['circle', 'client.shared.circle'], ...TOOLS.slice(3)] : TOOLS;
   return `<div id="tools" role="group" aria-label="${label('client.shared.annotationTools')}">
-${tools.map(([tool, name]) => `<button class="tool" data-tool="${tool}" aria-pressed="${tool === 'pen'}">
+${tools.map(([tool, name]) => `<button class="tool" data-tool="${tool}"
+  aria-label="${label(name)}" aria-pressed="${tool === 'pen'}">
   ${imageEditorIcon(tool)}<span>${label(name)}</span></button>`).join('')}
 </div>`;
 }
@@ -45,13 +47,13 @@ export function imageEditorControls(label: (key: MessageKey) => string) {
   return `<footer>${imageEditorTools(label)}${imageEditorColors(label)}
 <div class="width-row"><span class="width-label" id="width-label">${label('client.shared.strokeWidth')}</span>
 ${imageEditorWidths(label)}</div><div class="bottom">
-<button id="reset" disabled>${imageEditorIcon('reset')}${label('client.shared.reset')}</button>
-<p id="notice" role="status">${label('client.chat.loadingImage')}</p>
-<div class="history"><button id="redo" aria-label="${label('client.projectBrowser.redo')}" hidden>
-${imageEditorIcon('redo')}</button>
-<button id="undo" aria-keyshortcuts="Control+z Meta+z" disabled>
-${imageEditorIcon('undo')}${label('client.projectBrowser.undo')}</button></div>
-</div></footer>`;
+<button id="cancel" aria-label="${label('client.accounts.cancel')}">${imageEditorIcon('cancel')}</button>
+<button id="reset" aria-label="${label('client.shared.reset')}" disabled>${imageEditorIcon('reset')}</button>
+<button id="undo" aria-label="${label('client.projectBrowser.undo')}" aria-keyshortcuts="Control+z Meta+z" disabled>
+${imageEditorIcon('undo')}</button>${imageEditorCropButton(label)}
+<button id="done" aria-label="${label('client.shared.done')}" disabled>${imageEditorIcon('done')}</button></div>
+<button id="redo" aria-label="${label('client.projectBrowser.redo')}" hidden>${imageEditorIcon('redo')}</button>
+<p id="notice" role="status">${label('client.chat.loadingImage')}</p></footer>`;
 }
 
 export function imageEditorDialogs(label: (key: MessageKey) => string, inlineText = false) {

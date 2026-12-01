@@ -58,7 +58,9 @@ function syncTextTargets(visible) {
     const bounds = textLayout(stroke).bounds;
     const { x, y } = textPosition(stroke);
     target.setAttribute('aria-label', stroke.text);
-    target.hidden = textEditing?.draft.id === stroke.id;
+    target.hidden = textEditing?.draft.id === stroke.id || !!cropping
+      || bounds.right < imageBounds.left || bounds.left > imageBounds.right
+      || bounds.bottom < imageBounds.top || bounds.top > imageBounds.bottom;
     Object.assign(target.style, {
       left: x + (bounds.left - stroke.points[0].x) * viewport.scale + 'px',
       top: y + (bounds.top - stroke.points[0].y) * viewport.scale + 'px',
