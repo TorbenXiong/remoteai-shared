@@ -1,6 +1,7 @@
 import { imageEditorDrawing } from './imageEditorDrawing';
 import { imageEditorDialogScript } from './imageEditorDialogScript';
 import { imageEditorViewport } from './imageEditorViewport';
+import { imageEditorBounds } from './imageEditorBounds';
 
 // Kept as a self-contained script so it runs identically in the native WebView and sandboxed iframe.
 export const imageEditorScript = String.raw`
@@ -26,6 +27,7 @@ const FREEHAND_TOOLS = new Set(['pen', 'mosaic', 'eraser']);
 const STROKE_REFERENCE_EDGE = 600;
 
 ${imageEditorDrawing}
+${imageEditorBounds}
 ${imageEditorDialogScript}
 ${imageEditorViewport}
 
@@ -36,13 +38,18 @@ function send(message) {
 }
 function render() {
   if (!ready) return;
-  drawing.clearRect(0, 0, layer.width, layer.height);
   const lastReset = strokes.map(stroke => stroke.tool).lastIndexOf('reset');
-  strokes.slice(lastReset + 1).forEach(drawStroke);
-  if (current) drawStroke(current);
+  const visibleStrokes = strokes.slice(lastReset + 1);
+  if (current) visibleStrokes.push(current);
+  resizeDrawingArea(visibleStrokes);
+  drawing.clearRect(0, 0, layer.width, layer.height);
+  drawing.save();
+  drawing.translate(-imageBounds.left, -imageBounds.top);
+  visibleStrokes.forEach(drawStroke);
+  drawing.restore();
   context.fillStyle = '#fff';
   context.fillRect(0, 0, canvas.width, canvas.height);
-  context.drawImage(image, 0, 0, canvas.width, canvas.height);
+  context.drawImage(image, -imageBounds.left, -imageBounds.top);
   context.drawImage(layer, 0, 0);
   const busy = !!current || saving;
   undo.disabled = !strokes.length || busy;
@@ -53,20 +60,20 @@ function render() {
 }
 function point(event) {
   const bounds = canvas.getBoundingClientRect();
-  return { x: Math.max(0, Math.min(canvas.width, (event.clientX - bounds.left) * canvas.width / bounds.width)),
-    y: Math.max(0, Math.min(canvas.height, (event.clientY - bounds.top) * canvas.height / bounds.height)) };
+  return { x: imageBounds.left + (event.clientX - bounds.left) * canvas.width / bounds.width,
+    y: imageBounds.top + (event.clientY - bounds.top) * canvas.height / bounds.height };
 }
-canvas.addEventListener('pointerdown', (event) => {
+stage.addEventListener('pointerdown', (event) => {
   if (!ready || saving || viewport.panning || pointer !== null || !event.isPrimary || event.button !== 0) return;
   event.preventDefault();
   pointer = event.pointerId;
-  canvas.setPointerCapture(pointer);
+  stage.setPointerCapture(pointer);
   current = { tool, color, width: config.desktop ? width
-    : width * Math.max(canvas.width, canvas.height) / STROKE_REFERENCE_EDGE,
+    : width * Math.max(image.naturalWidth, image.naturalHeight) / STROKE_REFERENCE_EDGE,
     points: [point(event)] };
   render();
 });
-canvas.addEventListener('pointermove', (event) => {
+stage.addEventListener('pointermove', (event) => {
   if (event.pointerId !== pointer || !current) return;
   event.preventDefault();
   const next = point(event);
@@ -87,10 +94,11 @@ function finish(event) {
   current = null;
   pointer = null;
   render();
+  fit();
 }
-canvas.addEventListener('pointerup', finish);
-canvas.addEventListener('pointercancel', finish);
-canvas.addEventListener('lostpointercapture', finish);
+stage.addEventListener('pointerup', finish);
+stage.addEventListener('pointercancel', finish);
+stage.addEventListener('lostpointercapture', finish);
 function selectButton(selector, button) {
   document.querySelectorAll(selector).forEach(item => item.setAttribute('aria-pressed', String(item === button)));
 }
@@ -166,6 +174,7 @@ image.onload = () => {
   }
   canvas.width = image.naturalWidth;
   canvas.height = image.naturalHeight;
+  imageBounds = { left: 0, top: 0, right: canvas.width, bottom: canvas.height };
   prepareLayers();
   ready = true;
   fit(); render();

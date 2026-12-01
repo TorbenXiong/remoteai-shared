@@ -40,8 +40,8 @@ body[data-browser-editor] header { padding-right: max(60px, env(safe-area-inset-
 h1 { margin: 0; font-size: 19px; font-weight: 650; letter-spacing: .04em; }
 .heading p { margin: 2px 0 0; font-size: 12px; color: var(--secondary-ink, #737981); }
 #stage { flex: 1; min-height: 0; min-width: 0; display: flex; align-items: center; justify-content: center;
-  overflow: hidden; padding: 12px 24px 18px; }
-#canvas { display: block; touch-action: none; border-radius: 13px; box-shadow: 0 6px 15px #28313c12;
+  overflow: hidden; padding: 12px 24px 18px; position: relative; touch-action: none; cursor: crosshair; }
+#canvas { display: block; position: absolute; touch-action: none; border-radius: 13px; box-shadow: 0 6px 15px #28313c12;
   cursor: crosshair; }
 footer { flex-shrink: 0; display: flex; flex-direction: column; gap: 18px; min-width: 0;
   padding: 16px max(16px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom))
