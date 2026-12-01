@@ -19,7 +19,7 @@ function DownloadButton({ target }: { target: FilePreviewTarget }) {
   </button>;
 }
 
-function FileDownloadCard({ target }: { target: FilePreviewTarget }) {
+export function FileDownloadCard({ target }: { target: FilePreviewTarget }) {
   const environment = useContext(FileEnvironmentContext);
   const local = isTauri() && !environment;
   return <FileThreadContext.Provider value={target.threadId}>

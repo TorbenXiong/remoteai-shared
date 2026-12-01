@@ -15,6 +15,7 @@ import { t, useLanguage } from '../../localization/browserClient';
 import './projectBrowserDrawer.css';
 import { browserFileRenderer } from '../../file-preview/BrowserFilePreview';
 import { projectPreviewLoader } from '../../file-preview/projectLoader';
+import { ProjectDownloadCard } from './ProjectDownloadCard';
 
 const Browser = lazy(() => import('../ProjectBrowser')
   .then(module => ({ default: module.ProjectBrowser })));
@@ -35,7 +36,6 @@ export function ProjectBrowserDrawer({ client, cwd, connected, active, onClose,
   const workspace = useContext(WorkspaceDrawerContext);
   const launchTerminal = useContext(TerminalLaunchContext);
   const save = useCallback(() => browser.current?.saveActive(), []);
-  const renderPreview = useMemo(() => browserFileRenderer(projectPreviewLoader(client, cwd)), [client, cwd]);
   const hide = workspace?.tabs.hide;
   const actionsHost = useMemo<BrowserHost>(() => ({
     ...(suppliedHost ?? browserHost(client)),
@@ -51,6 +51,10 @@ export function ProjectBrowserDrawer({ client, cwd, connected, active, onClose,
       requestAnimationFrame(focus);
     },
   }), [suppliedHost, client, reference, quoteSelection, hide, launchTerminal]);
+  const renderPreview = useMemo(() => browserFileRenderer(projectPreviewLoader(client, cwd),
+    ({ document, connected }) => actionsHost.renderUnsupportedFile?.(document.path)
+      ?? <ProjectDownloadCard file={{ cwd, path: document.path }} connected={connected} download={actionsHost.download} />
+  ), [client, cwd, actionsHost]);
   return <WorkspaceDrawerTab active={active}
     tab={{ id: tabId ?? workspaceTabId.files(cwd), title: t("client.projectBrowser.browseFiles"),
       icon: FILES_ICON, save, closeOnDismiss }}

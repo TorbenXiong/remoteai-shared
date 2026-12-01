@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react';
-import type { ProjectPreviewProps } from '../project-browser/preview';
+import type { ProjectPreviewProps, ProjectPreviewRenderer } from '../project-browser/preview';
 import { displayText as t } from '../localization/messages';
 import { filePreviewKind, type PreviewLoader } from './kinds';
 import { usePreviewFile } from './usePreviewFile';
@@ -11,9 +11,11 @@ import './browserFilePreview.css';
 
 const PdfPreview = lazy(() => import('./PdfPreview'));
 
-export function browserFileRenderer(load: PreviewLoader) {
-  return (props: ProjectPreviewProps) => filePreviewKind(props.document.path)
-    ? <BrowserFilePreview {...props} load={load} /> : undefined;
+export function browserFileRenderer(load: PreviewLoader, unsupported?: ProjectPreviewRenderer): ProjectPreviewRenderer {
+  return props => {
+    if (filePreviewKind(props.document.path)) return <BrowserFilePreview {...props} load={load} />;
+    if (props.document.kind === 'binary' || props.document.kind === 'large') return unsupported?.(props);
+  };
 }
 
 function BinaryPreview({ load, document, connected, active }: ProjectPreviewProps & { load: PreviewLoader }) {
