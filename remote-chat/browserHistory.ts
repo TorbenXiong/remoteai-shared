@@ -2,6 +2,7 @@ import { AsyncHistoryVersionCache, type HistoryFields } from './client/historyPr
 import { uiText } from '../localization/uiText';
 import type { Thread } from './client/types';
 import type { HistoryVersion } from './historySync';
+import type { HistoryWindow } from './historyPage';
 import { processHistoryWork, type HistoryWork, type HistoryWorkResult } from './historyWork';
 
 const REQUEST_TIMEOUT_MS = 15_000;
@@ -94,8 +95,8 @@ export function createBrowserHistoryVersions() {
   });
 }
 
-export async function prepareBrowserHistoryDelta(thread: Thread, known?: HistoryVersion) {
-  const result = await runHistoryWork({ action: 'delta', thread, known });
+export async function prepareBrowserHistoryDelta(thread: Thread, known?: HistoryVersion, window?: HistoryWindow) {
+  const result = await runHistoryWork({ action: 'delta', thread, known, window });
   if (result.action !== 'delta') throw processingError();
   return result;
 }

@@ -1,21 +1,29 @@
 import { contentHash, historyDelta, historyFields, type HistoryDelta, type HistoryVersion } from './historySync';
 import { historyImageReference, replaceInlineImages, type HistoryImageReference } from './historyImages';
 import type { Thread } from './client/types';
+import { residentHistory, residentPage } from './client/residentHistory';
+import type { HistoryPage, HistoryWindow } from './historyPage';
 
 export type HistoryWork = { action: 'fields'; values: object[] }
-  | { action: 'delta'; thread: Thread; known?: HistoryVersion };
+  | { action: 'delta'; thread: Thread; known?: HistoryVersion; window?: HistoryWindow };
 export type HistoryWorkResult = { action: 'fields'; fields: HistoryVersion['fields'][] }
-  | { action: 'delta'; delta: HistoryDelta; images: HistoryImageReference[] };
+  | { action: 'delta'; delta: HistoryDelta; images: HistoryImageReference[]; page: HistoryPage; cut: boolean };
 
 export function processHistoryWork(work: HistoryWork, hash = contentHash): HistoryWorkResult {
-  if (work.action === 'fields') return { action: 'fields', fields: work.values.map(value => historyFields(value, '', hash)) };
+  if (work.action === 'fields') {
+    return { action: 'fields', fields: work.values.map(value => historyFields(value, '', hash)) };
+  }
   const images: HistoryImageReference[] = [];
   const snapshot = replaceInlineImages(work.thread, source => {
     const reference = historyImageReference(hash(source));
     images.push({ reference, source });
     return reference;
   });
-  return { action: 'delta', delta: historyDelta(snapshot, work.known, hash), images };
+  // Budget the wire representation: image bytes live on the host and never occupy the client's history window.
+  const { thread, cut } = work.window?.bounded ? residentHistory(snapshot, work.window.older)
+    : { thread: snapshot, cut: false };
+  return { action: 'delta', delta: historyDelta(thread, work.known, hash), images,
+    page: residentPage(thread, false), cut };
 }
 
 const CACHE_MIN_CHARACTERS = 16 * 1024;
