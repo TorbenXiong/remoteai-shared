@@ -16,7 +16,7 @@
 .lounge-history-screen .lounge-history-search-field input:focus { outline: none; }
 .lounge-history-viewport { position: relative; flex: 1; min-height: 0; overflow: hidden;
   margin-bottom: env(safe-area-inset-bottom); }
-.lounge-history-row { padding: 0 16px; display: flow-root; }
+.lounge-history-row { padding: 0 16px; }
 .lounge-history-date { display: flex; justify-content: center; padding: 6px 0 18px; }
 .lounge-history-date span { padding: 3px 12px; border-radius: 14px; font-size: 12px; line-height: 22px;
   background: var(--lounge-bg); color: var(--lounge-muted); }

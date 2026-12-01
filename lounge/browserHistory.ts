@@ -5,6 +5,8 @@ import { parseMessage, type LoungeMessage } from './types';
 import { mergeContact, parseContact, type LoungeContact } from './contacts';
 import { mergeDelivery, needsDeliveryWork } from './delivery';
 import type { GroupAttempt, GroupAttemptStore } from './groupAttempts';
+import { HISTORY_REMOVALS_STORE, applyHistoryRemovals, readHistoryRemovals,
+  saveUnlessHistoryRemoved } from './browserHistoryRemovals';
 
 const DATABASE = 'remoteai-lounge-history-v1';
 const META = 'metadata';
@@ -18,7 +20,7 @@ let opening: Promise<IDBDatabase> | undefined;
 
 function openDatabase(): Promise<IDBDatabase> {
   return opening ??= new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open(DATABASE, 3);
+    const request = indexedDB.open(DATABASE, 4);
     let blocked = false;
     request.onupgradeneeded = () => {
       if (!request.result.objectStoreNames.contains(META)) {
@@ -29,7 +31,12 @@ function openDatabase(): Promise<IDBDatabase> {
       if (!request.result.objectStoreNames.contains(CONTACTS)) {
         request.result.createObjectStore(CONTACTS, { keyPath: ['scope', 'id'] });
       }
-      request.result.createObjectStore(DELETIONS, { keyPath: ['scope', 'peer'] });
+      if (!request.result.objectStoreNames.contains(DELETIONS)) {
+        request.result.createObjectStore(DELETIONS, { keyPath: ['scope', 'peer'] });
+      }
+      if (!request.result.objectStoreNames.contains(HISTORY_REMOVALS_STORE)) {
+        request.result.createObjectStore(HISTORY_REMOVALS_STORE, { keyPath: ['scope', 'key'] });
+      }
     };
     request.onsuccess = () => {
       const database = request.result;
@@ -52,7 +59,7 @@ function complete(transaction: IDBTransaction) {
 
 async function save(scope: string, message: LoungeMessage) {
   const database = await openDatabase();
-  const transaction = database.transaction([META, CONTENT, DELETIONS], 'readwrite');
+  const transaction = database.transaction([META, CONTENT, DELETIONS, HISTORY_REMOVALS_STORE], 'readwrite');
   const finished = complete(transaction);
   const key = historyKey(message);
   const content = transaction.objectStore(CONTENT);
@@ -64,9 +71,11 @@ async function save(scope: string, message: LoungeMessage) {
   const deletion = transaction.objectStore(DELETIONS).get([scope, message.conversation ?? '']);
   deletion.onsuccess = () => {
     if (Date.parse(message.sentAt) <= (deletion.result?.deletedAt ?? 0)) return;
-    if (!message.delivery) { write(); return; }
-    const previous = content.get([scope, key]);
-    previous.onsuccess = () => write(mergeDelivery(parseMessage(previous.result)?.delivery, message.delivery));
+    saveUnlessHistoryRemoved({ tx: transaction, scope, message, save: () => {
+      if (!message.delivery) { write(); return; }
+      const previous = content.get([scope, key]);
+      previous.onsuccess = () => write(mergeDelivery(parseMessage(previous.result)?.delivery, message.delivery));
+    } });
   };
   await finished;
 }
@@ -106,6 +115,20 @@ async function search(scope: string, query: HistoryQuery) {
 export function browserLoungeHistory(baseUrl: string, account: string): LoungeHistoryStore {
   const scope = historyScope(baseUrl, account);
   return { save: message => save(scope, message), page: query => search(scope, query),
+    removals: {
+      load: async () => {
+        const db = await openDatabase(), tx = db.transaction(HISTORY_REMOVALS_STORE), done = complete(tx);
+        let entries: Record<string, number> = {};
+        readHistoryRemovals(tx, scope, value => { entries = value; });
+        await done; return entries;
+      },
+      apply: async entries => {
+        const db = await openDatabase();
+        const tx = db.transaction([HISTORY_REMOVALS_STORE, META, CONTENT], 'readwrite'), done = complete(tx);
+        applyHistoryRemovals(tx, scope, entries);
+        await done;
+      },
+    },
     groupAttempts: groupAttempts(scope), contacts: () => contacts(scope), saveContact: contact => saveContact(scope, contact),
     get: key => get(scope, key), deleteConversation: (peer, generation) => deleteConversation(scope, peer, generation),
     deletions: () => deletions(scope), deleteBefore: (peer, time) => deleteBefore(scope, peer, time) };

@@ -16,7 +16,7 @@
 .lounge-desktop-history .lounge-history-search p { max-width: 400px; margin: 10px 0 0; color: var(--lounge-muted); }
 .lounge-desktop-history .lounge-history-list { flex: 1; min-height: 0; overflow: hidden; }
 .lounge-desktop-history .rc-virtual-list-scrollbar-vertical { right: 1px !important; }
-.lounge-desktop-history-row { padding: 0 24px; display: flow-root; }
+.lounge-desktop-history-row { padding: 0 24px; }
 .lounge-desktop-history .lounge-history-message { margin: 24px 0 8px; }
 .lounge-history-message-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px;
   margin-bottom: 6px; }
