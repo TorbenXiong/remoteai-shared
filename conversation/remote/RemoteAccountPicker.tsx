@@ -4,12 +4,11 @@ import { guiAccountSelectionForEngine, isGuiAccountSelected } from '../../remote
 import { uiText } from "../../localization/uiText";
 import { remoteErrorText } from "../../localization/errors";
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
-import { Orbit, RefreshCw, Settings } from 'lucide-react';
+import { RefreshCw, Settings } from 'lucide-react';
 import type { GuiAccountsClient, SelectableGuiAccount } from '../../remote-chat/guiAccounts';
 import { useGuiAccounts } from '../../remote-chat/client/useGuiAccounts';
 import { maskAccountEmail } from '../../accounts/privacy';
 import { antigravityDisplayName } from '../../accounts/antigravityAccounts';
-import { AntigravityRemoteAccounts } from '../../accounts/AntigravityRemoteAccounts';
 import { GuiAccountMenu } from '../GuiAccountMenu';
 import { GuiAccountList } from '../GuiAccountList';
 import { RemoteAccountSummary } from './RemoteAccountSummary';
@@ -34,13 +33,12 @@ function StandaloneAccountPicker(props: Props) {
   return <AccountPicker {...props} accounts={accounts} />;
 }
 
-function AccountPicker({ active, ready, computers, privacyMode, renderSettings, accounts, client }:
+function AccountPicker({ active, ready, computers, privacyMode, renderSettings, accounts }:
   Props & { accounts: ReturnType<typeof useGuiAccounts> }) {
   const [open, setOpen] = useState(false);
   const cli = useCliGui();
   const [notice, noticeContext] = message.useMessage();
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const [antigravityOpen, setAntigravityOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const selection = guiAccountSelectionForEngine(accounts.snapshot?.selection,
     accounts.snapshot?.choices ?? [], cli?.state.engine);
@@ -50,7 +48,7 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
     : uiText("client.conversation.chooseGuiAccount");
   const disabled = !ready || accounts.loading || Boolean(accounts.saving) || !accounts.snapshot?.running;
   useEffect(() => {
-    if (!active) { setOpen(false); setSettingsOpen(false); setAntigravityOpen(false); }
+    if (!active) { setOpen(false); setSettingsOpen(false); }
   }, [active]);
   const select = async (kind: SelectableGuiAccount['kind'], id: string) => {
     const claude = accounts.snapshot?.choices.some(choice => choice.id === id && choice.kind === kind
@@ -78,9 +76,6 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
       {ready && accounts.snapshot && !accounts.snapshot.running
         && <p className={styles.hint}>{uiText("client.workspaceActions.startTheLocalProxyOnThisComputerFirst")}</p>}
       {accounts.error && <p className={styles.error} role="alert">{remoteErrorText(accounts.error)}</p>}
-      {client.antigravity && <button type="button" className={styles.settings} disabled={disabled}
-        aria-haspopup="dialog" onClick={() => { setOpen(false); setAntigravityOpen(true); }}>
-        <Orbit size={17} />{uiText('client.antigravity.title')}</button>}
       {renderSettings ? <button type="button" className={styles.settings}
         aria-label={uiText('client.workspaceSettings.codexGuiSettings')} aria-haspopup="dialog"
         disabled={!ready || accounts.loading || Boolean(accounts.saving)}
@@ -96,9 +91,6 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
     summary={<RemoteAccountSummary name={name} current={current} ready={ready}
       running={accounts.snapshot?.running} />} />
     {noticeContext}
-    {antigravityOpen && active && client.antigravity && <AntigravityRemoteAccounts
-      transport={client.antigravity} ready={ready} privacyMode={privacyMode}
-      onClosed={() => { setAntigravityOpen(false); accounts.refresh(); trigger.current?.focus(); }} />}
     {settingsOpen && active && renderSettings?.(() => { setSettingsOpen(false); trigger.current?.focus(); })}
   </>;
 }
