@@ -1,0 +1,6 @@
+.list, .quota, .details section { display: grid; gap: .25em; min-width: 0; }
+.list { gap: .65em; }
+.line { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 .65em; align-items: baseline; }
+.line strong { overflow-wrap: anywhere; }
+.details { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14em), 1fr)); gap: 1em; }
+.details section { align-content: start; gap: .6em; }
