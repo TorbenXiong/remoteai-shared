@@ -25,15 +25,19 @@ import { ChatFileContext } from './ChatFileLink';
 import { filePreviewError } from '../fileErrors';
 import { filePreviewKind } from '../../file-preview/kinds';
 import { ChatPdfBrowser } from './ChatPdfBrowser';
+import type { fileApi } from '../../conversation/fileApi';
+import { ChatWorkspaceTextPreview } from './ChatWorkspaceTextPreview';
 import './filePreview.css';
 
 export interface FilePreviewContext {
   client: FileClient; threadId: string | null; ready: boolean;
   basePath?: string;
+  actions?: typeof fileApi;
   load?: (threadId: string, path: string, options?: PreviewLoadOptions) => Promise<TextPreview>;
 }
-function TextFile({ path, context, line, source }: {
+export function TextFile({ path, context, line, source, workspace }: {
   path: string; context: FilePreviewContext; line?: number; source?: boolean;
+  workspace?: { active: boolean; column?: number };
 }) {
   useLanguage();
   const [result, setResult] = useState<TextPreview>();
@@ -51,8 +55,11 @@ function TextFile({ path, context, line, source }: {
       });
     return () => { observer.abort(); };
   }, [context.load, context.threadId, context.ready, path]);
-  if (error) return <p className="chat-file-preview-note" role="status">{displayError(error)}</p>;
+  if (error) return <><p className="chat-file-preview-note" role="status">{displayError(error)}</p>
+    {workspace && <FileDownloadButton path={path} context={context} />}</>;
   if (!result) return <PreviewTransferProgress progress={progress} label={t("client.chat.loadingFile")} />;
+  if (workspace) return <ChatWorkspaceTextPreview result={result} line={line} column={workspace.column}
+    context={context} active={workspace.active} />;
   return <>{line && <p className="chat-muted">{t("client.shared.referencedLine", { line })}</p>}
     {isHtmlPath(path) ? <ChatHtmlPreview text={result.text} path={result.path} source={source}
       client={context.client} threadId={context.threadId!} />

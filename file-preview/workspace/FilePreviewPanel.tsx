@@ -8,10 +8,13 @@ import { PreviewContent } from "./PreviewContent";
 import { PreviewNavigation, type PreviewNavigationState } from "./PreviewNavigation";
 import styles from "./preview.module.less";
 import { BrowserImagePreview } from '../BrowserImagePreview';
+import type { fileApi } from '../../conversation/fileApi';
 
-export function FilePreviewPanel({ data, active, navigation, embedded = false, fileActions }: {
+export function FilePreviewPanel({
+  data, active, navigation, embedded = false, fileActions, remoteActions, documentPreview,
+}: {
   data: FilePreviewData; active: boolean; navigation?: PreviewNavigationState; embedded?: boolean;
-  fileActions?: ReactNode;
+  fileActions?: ReactNode; remoteActions?: typeof fileApi; documentPreview?: ReactNode;
 }) {
   const [source, setSource] = useState(Boolean(data.line));
   const host = useRef<HTMLElement>(null);
@@ -30,11 +33,12 @@ export function FilePreviewPanel({ data, active, navigation, embedded = false, f
         <button type="button" aria-pressed={source} onClick={() => setSource(true)}>{uiText("client.downloads.source")}</button>
       </div>}
       {data.text !== null && <CopyButton text={data.text} label={uiText("client.chat.copyFileContents")} />}
-      {fileActions ?? <FileMenu path={data.path} line={data.line} column={data.column} className={styles.menu}>
-        <MoreHorizontal size={18} aria-hidden="true" /><span>{uiText("client.workspaceActions.fileMenu")}</span>
+      {fileActions ?? <FileMenu path={data.path} line={data.line} column={data.column} className={styles.menu}
+        toolbar remoteActions={remoteActions}>
+        <MoreHorizontal size={18} aria-hidden="true" />
       </FileMenu>}
     </header>
     {embedded && data.kind === 'image' ? <BrowserImagePreview src={data.url} name={data.name} />
-      : <PreviewContent data={data} source={source} />}
+      : !source && documentPreview ? documentPreview : <PreviewContent data={data} source={source} />}
   </section>;
 }

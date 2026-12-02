@@ -14,14 +14,15 @@ import { downloadBrowserResource } from '../file-preview/workspace/downloadResou
 
 const FEEDBACK_STYLE = { maxWidth: 400, marginInline: "auto" };
 
-export function useFileMenu(target: FileReference) {
+export function useFileMenu(target: FileReference, remoteActions?: typeof fileApi) {
   const threadId = useContext(FileThreadContext);
   const panel = useContext(DetailsContext);
   const environment = useContext(FileEnvironmentContext);
-  const api = environment?.actions ?? fileApi;
-  const hostedLocal = isHostedWebApp && !environment;
-  const desktop = Boolean(environment) || isTauri() || isHostedWebApp;
-  const downloadOnly = Boolean(environment) && isDownloadOnlyFile(target.path, { mediaPreview: true });
+  const remoteApi = environment?.actions ?? remoteActions;
+  const api = remoteApi ?? fileApi;
+  const hostedLocal = isHostedWebApp && !remoteApi;
+  const desktop = Boolean(remoteApi) || isTauri() || isHostedWebApp;
+  const downloadOnly = Boolean(remoteApi) && isDownloadOnlyFile(target.path, { mediaPreview: true });
   const [open, setOpen] = useState(false);
   const [applications, setApplications] = useState<FileApplication[]>([]);
   const [loading, setLoading] = useState(false);
@@ -48,7 +49,7 @@ export function useFileMenu(target: FileReference) {
       const result = desktop ? await api.perform({ ...target, threadId }, action)
         : { path: target.path, text: undefined, saved: false };
       if (action.type === "copyFile" && desktop) {
-        void message.success({ content: uiText(environment ? "client.composer.fileCopiedToTheRemoteComputerSClipboard"
+        void message.success({ content: uiText(remoteApi ? "client.composer.fileCopiedToTheRemoteComputerSClipboard"
           : "client.composer.fileCopiedYouCanPasteItIntoAFolder"), style: FEEDBACK_STYLE });
       }
       if (action.type === "copyPath" || action.type === "copyContents") {
@@ -59,7 +60,7 @@ export function useFileMenu(target: FileReference) {
         void message.success({ content: uiText(hostedLocal ? 'client.desktopMisc.browserDownloadStarted'
           : 'client.workspaceActions.fileSaved'), style: FEEDBACK_STYLE });
       }
-      if (action.type === "saveAs" && environment) animateDownloadToNavigation(origin);
+      if (action.type === "saveAs" && remoteApi) animateDownloadToNavigation(origin);
     } catch (error) {
       // Native errors are intentionally limited to friendly messages at the IPC boundary.
       void message.error({ content: typeof error === "string" ? error : uiText("client.errors.theOperationFailedPleaseTryAgain"),
@@ -89,7 +90,7 @@ export function useFileMenu(target: FileReference) {
         style: FEEDBACK_STYLE });
     } finally { flight.current = false; setBusy(false); }
   };
-  return { open, setOpen, applications, desktop, hostedLocal, remote: Boolean(environment), downloadOnly,
+  return { open, setOpen, applications, desktop, hostedLocal, remote: Boolean(remoteApi), downloadOnly,
     canPreview: (!downloadOnly || Boolean(panel?.openResource)) && (desktop || isHostedWebApp),
     loading, failed, busy, perform, preview };
 }

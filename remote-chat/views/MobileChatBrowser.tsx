@@ -40,7 +40,7 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
     </FileEnvironmentContext.Provider>,
   });
   const openFile = async (target: FilePreviewTarget) => {
-    openResource(chatBrowserResource(target.path, { ...files, threadId: target.threadId }, target.line));
+    openResource(chatBrowserResource(target, { ...files, threadId: target.threadId }));
     return true;
   };
   const close = () => setReview(null);
