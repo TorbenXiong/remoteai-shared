@@ -2,7 +2,7 @@ import { remoteErrorText } from '../localization/errors';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Modal, theme } from 'antd';
 import { editedImageMessage, imageEditorHtml, type ImageEditorOutputLimits } from './imageEditorHtml';
-import { IMAGE_EDITOR_ASSET } from './imageEditorAsset';
+import { imageEditorScriptUrl } from './imageEditorAsset';
 import type { ConnectionMode } from '../remote-chat/protocol';
 import { darkColors, type ThemeMode } from '../theme/mode';
 import { useDocumentThemeMode } from '../theme/useDocumentThemeMode';
@@ -21,7 +21,7 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
   const frame = useRef<HTMLIFrameElement>(null);
   const initialTheme = useRef(themeMode);
   const html = useMemo(() => imageEditorHtml(dataUrl, t, language, {
-    scriptUrl: new URL(`${import.meta.env.BASE_URL}${IMAGE_EDITOR_ASSET}`, document.baseURI).href, mode,
+    scriptUrl: imageEditorScriptUrl(document.baseURI), mode,
     themeMode: initialTheme.current, outputLimits,
   }), [dataUrl, t, language, mode, outputLimits]);
   const [error, setError] = useState('');
