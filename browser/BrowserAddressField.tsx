@@ -15,7 +15,7 @@ export function BrowserAddressField({ address, context, active, invalid, change,
   const input = useBrowserAddressInput(address), listId = useId();
   const selected = useRef<HTMLDivElement>(null);
   const choose = (url: string) => { input.ref.current?.blur(); submit(url); };
-  const menu = useAddressSuggestions({ address, context, active, choose });
+  const menu = useAddressSuggestions({ address, context, active, change, choose });
   const overlay = useBrowserOverlay();
   const popupStyle = usePopupAnchor(input.ref, Boolean(overlay && menu.open));
   useLayoutEffect(() => {
