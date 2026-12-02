@@ -23,7 +23,8 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   const standalone = useWebsiteTabs();
   const browser = navigation?.browser ?? standalone;
   const client = useContext(BrowserClientContext);
-  const browserClient = browser.tabs.find(tab => tab.id === browser.activeId)?.automationClient ?? client;
+  const activeTab = browser.tabs.find(tab => tab.id === browser.activeId);
+  const browserClient = activeTab?.extensionOptions?.client ?? activeTab?.automationClient ?? client;
   const [expanded, setExpanded] = useState(false);
   const host = useRef<HTMLElement>(null);
   const compact = useCompactBrowser() && !isTauri();

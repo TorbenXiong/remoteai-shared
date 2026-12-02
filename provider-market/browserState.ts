@@ -1,5 +1,6 @@
 import { randomUUID } from '../crypto/randomUUID';
 import type { BrowserFileAddress } from '../file-preview/resourceAddress';
+import { matchesOptionsPage, type ExtensionOptionsPage } from '../browser/extensions/optionsPage';
 import { pageUrl, resolvedPageUrl, type ProviderMarketSource } from './pageLink';
 
 export type BrowserDataPageKind = 'history' | 'passwords';
@@ -14,6 +15,7 @@ export interface BrowserTab {
   history: string[];
   historyIndex: number;
   dataPage?: BrowserDataPage;
+  extensionOptions?: ExtensionOptionsPage;
   /** Only an address-bar submission can register a viewer-local file in a tab. */
   localFiles?: ReadonlyMap<string, BrowserFileAddress>;
   /** Present only for conversation-owned tabs controlled by the built-in browser tools. */
@@ -50,10 +52,26 @@ export function openBrowserDataTab(tabs: BrowserTab[], kind: BrowserDataPageKind
 }
 
 export function navigateTab(tab: BrowserTab, url: string): BrowserTab {
+  if (tab.extensionOptions && matchesOptionsPage(tab.extensionOptions, url)) {
+    return tab.url === url ? tab : { ...appendTabHistory(tab, url), title: tab.extensionOptions.name };
+  }
   const page = pageUrl(url);
   if (!page || tab.url === url) return tab;
   const next = appendTabHistory(tab, url);
-  return tab.localFiles?.has(tab.url) ? { ...next, title: page.hostname } : next;
+  return tab.localFiles?.has(tab.url) || matchesOptionsPage(tab.extensionOptions, tab.url)
+    ? { ...next, title: page.hostname } : next;
+}
+
+export function openExtensionOptionsTab(tabs: BrowserTab[], page: ExtensionOptionsPage, url: string) {
+  const existing = tabs.find(tab => tab.extensionOptions?.client === page.client && tab.extensionOptions.id === page.id
+    && matchesOptionsPage(tab.extensionOptions, tab.url));
+  if (existing) {
+    // Reopening the base settings page focuses the extension's currently selected section.
+    const next = new URL(url).hash ? navigateTab(existing, url) : existing;
+    return { tabs: next === existing ? tabs : tabs.map(tab => tab.id === existing.id ? next : tab), activeId: existing.id };
+  }
+  const tab = { ...createBrowserTab(), extensionOptions: page, title: page.name, url, history: [url], historyIndex: 0 };
+  return { tabs: [...tabs, tab], activeId: tab.id };
 }
 
 function appendTabHistory(tab: BrowserTab, url: string): BrowserTab {
@@ -73,6 +91,7 @@ export function openFileInTab(tab: BrowserTab, address: BrowserFileAddress): Bro
 export function moveTab(tab: BrowserTab, direction: -1 | 1): BrowserTab {
   const historyIndex = Math.max(0, Math.min(tab.history.length - 1, tab.historyIndex + direction));
   const url = tab.history[historyIndex] ?? '';
-  const title = tab.localFiles?.get(url)?.name ?? (tab.localFiles?.has(tab.url) ? pageUrl(url)?.hostname : tab.title);
+  const title = matchesOptionsPage(tab.extensionOptions, url) ? tab.extensionOptions?.name
+    : tab.localFiles?.get(url)?.name ?? (tab.localFiles?.has(tab.url) ? pageUrl(url)?.hostname : tab.title);
   return { ...tab, historyIndex, url, title: title ?? '' };
 }

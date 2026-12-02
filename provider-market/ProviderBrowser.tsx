@@ -36,6 +36,9 @@ import { PasswordCapture } from '../browser/data/PasswordCapture';
 import { passwordFill, useBrowserRecords } from '../browser/data/useBrowserRecords';
 import { BrowserFullscreenControl } from '../browser/BrowserFullscreenControl';
 import { BrowserExtensions } from '../browser/extensions/BrowserExtensions';
+import { useExtensions } from '../browser/extensions/useExtensions';
+import { useExtensionOptions } from '../browser/extensions/useExtensionOptions';
+import type { ExtensionOptionsPage } from '../browser/extensions/optionsPage';
 import { BrowserSidePanel, type BrowserPanelSelection } from '../browser/extensions/BrowserSidePanel';
 import { Settings } from 'lucide-react';
 import { BrowserOverlayProvider, useBrowserOverlay } from '../browser/overlays/BrowserOverlayProvider';
@@ -62,6 +65,7 @@ export interface BrowserWindowProps {
   onCloseTabs: (ids: string[]) => void;
   onReorderTab?: ReorderBrowserTab;
   onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => void;
+  onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => void;
   onNavigate: (id: string, url: string) => void; onAction: (id: string, action: BrowserAction) => void;
   onPopup: (id: string, url: string) => void;
   onOpenFile: (id: string, address: BrowserFileAddress) => void;
@@ -99,6 +103,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [mappingsOpen, setMappingsOpen] = useState(false);
   const [dataPanel, setDataPanel] = useState<BrowserDataPageKind>();
   const [extensionsOpen, setExtensionsOpen] = useState(false);
+  const [popupVisible, setPopupVisible] = useState(false);
+  const extensions = useExtensions(open && !compact);
+  const extensionOptions = useExtensionOptions(props, extensions);
   const [sidePanel, setSidePanel] = useState<BrowserPanelSelection>();
   const closeSidePanel = useCallback(() => setSidePanel(undefined), []);
   const requiresClient = isHostedWebApp && Object.keys(displayTab?.headers ?? {}).length > 0;
@@ -106,6 +113,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const showManager = compact && manager;
   const submitAddress = (value: string) => {
     if (!tab) return null;
+    if (value.trim().toLowerCase().startsWith('chrome-extension:')) return extensionOptions.submit(value);
     const file = browserFileAddress(value);
     if (file) {
       home.leave(tab.id);
@@ -230,7 +238,8 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       fullscreen={props.fullscreen} toggleFullscreen={props.toggleFullscreen}
       submitAddress={submitAddress}
       action={(action) => { if (tab) props.onAction(tab.id, action); }} t={t}
-      actions={<><BrowserExtensions t={t} active={open} onOverlay={setExtensionsOpen} onPanel={setSidePanel}
+      actions={<><BrowserExtensions t={t} active={open} tab={tab} extensions={extensions} options={extensionOptions}
+        onPopupVisible={setPopupVisible} onOverlay={setExtensionsOpen} onPanel={setSidePanel}
         panelId={sidePanel?.id} closePanel={closeSidePanel} />{props.actions}</>}
       zoomAnchor={setZoomAnchor} star={bookmarks.star} settings={bookmarks.settings} />}
     {!mobileFullscreen && !showManager && !(tab && home.isHome(tab.id)) && bookmarks.bar}{bookmarks.overlays}
@@ -248,13 +257,13 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.manage} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!!annotation.editor || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || popupVisible || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
       select={selectTab} annotate={annotate} />
     {sidePanel && !compact && <BrowserSidePanel key={sidePanel.id ?? 'builtin'}
-      selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel}
+      selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel && !popupVisible}
       t={t} close={closeSidePanel} />}</div>
   </>;
 }

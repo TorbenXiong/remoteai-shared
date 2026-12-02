@@ -10,11 +10,13 @@ import { ExtensionDropZone } from './ExtensionDropZone';
 import assistantIcon from './assistant.png';
 import { ExtensionMarket } from './ExtensionMarket';
 import type { BrowserPanelSelection } from './BrowserSidePanel';
+import type { BrowserExtension } from './model';
 export { ExtensionIcon } from './ExtensionCard';
 
 type Extensions = ReturnType<typeof useExtensions>;
-export function ExtensionManager({ extensions, t, close, onPanel }: {
+export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onPopup }: {
   extensions: Extensions; t: MarketText; close: () => void; onPanel: (panel: BrowserPanelSelection) => void;
+  onOptions: (entry: BrowserExtension) => void; onPopup: (entry: BrowserExtension) => void;
 }) {
   const [chrome, setChrome] = useState(false), [picking, setPicking] = useState(false);
   const [query, setQuery] = useState('');
@@ -74,7 +76,7 @@ export function ExtensionManager({ extensions, t, close, onPanel }: {
         </div>
         <div className="browser-extension-cards" aria-busy={extensions.busy}>
           {!chrome && entries.map(entry => <ExtensionCard key={entry.id} entry={entry} extensions={extensions} t={t}
-            onPanel={onPanel} />)}
+            onPanel={onPanel} onOptions={onOptions} onPopup={onPopup} />)}
           {chrome && candidates.map(entry => <div className="browser-extension-card" key={entry.path}>
             <span className="browser-extension-avatar"><ExtensionIcon icon={entry.icon} /></span>
             <div className="browser-extension-details"><strong>{entry.name}</strong>

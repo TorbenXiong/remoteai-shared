@@ -8,7 +8,7 @@ import { downloadMarket, type MarketExtension } from './market';
 
 export function useExtensions(active: boolean) {
   const client = useContext(BrowserClientContext);
-  const [entries, setEntries] = useState<BrowserExtension[]>([]);
+  const [catalog, setCatalog] = useState<{ entries: BrowserExtension[]; client?: typeof client }>({ entries: [] });
   const [candidates, setCandidates] = useState<ChromeExtension[]>([]);
   const [supported, setSupported] = useState<boolean>();
   const [busy, setBusy] = useState(false);
@@ -17,7 +17,7 @@ export function useExtensions(active: boolean) {
   const generation = useRef(0), working = useRef(false);
   useEffect(() => {
     generation.current += 1; working.current = false;
-    setBusy(false); setEntries([]); setCandidates([]); setSupported(undefined); setError(undefined);
+    setBusy(false); setCatalog({ entries: [] }); setCandidates([]); setSupported(undefined); setError(undefined);
     return () => { generation.current += 1; };
   }, [client]);
   const run = useCallback(async (operation: (current: () => boolean) => Promise<BrowserReply>) => {
@@ -28,7 +28,7 @@ export function useExtensions(active: boolean) {
     try {
       const reply = await operation(current);
       if (!current()) return false;
-      if (reply.entries) setEntries(reply.entries);
+      if (reply.entries) setCatalog({ entries: reply.entries, client });
       if (reply.candidates) setCandidates(reply.candidates);
       if (reply.supported !== undefined) setSupported(reply.supported);
       return true;
@@ -43,7 +43,7 @@ export function useExtensions(active: boolean) {
     } finally {
       if (current()) { working.current = false; setBusy(false); setProgress(undefined); }
     }
-  }, []);
+  }, [client]);
   const request = useCallback((request: ExtensionRequest) => run(() => command(client, request)), [client, run]);
   const installMarket = (base: string, item: MarketExtension) => run(async current => {
     const controller = new AbortController();
@@ -84,6 +84,7 @@ export function useExtensions(active: boolean) {
     }
   });
   useEffect(() => { if (active) void request({ action: 'list' }); }, [active, request]);
-  return { entries, candidates, supported, busy, progress, error, request, installDrop, installPaths, installMarket,
+  return { entries: catalog.entries, catalogClient: catalog.client, candidates, supported, busy, progress, error,
+    request, installDrop, installPaths, installMarket,
     native: client.native, browseFiles: client.browseFiles, reportError: setError };
 }

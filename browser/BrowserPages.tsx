@@ -15,6 +15,8 @@ import { useMobileBrowserRenderers } from './useMobileBrowserRenderers';
 import type { BrowserDataPage, BrowserTabPage } from '../provider-market/browserState';
 import { dataPageTitleKeys } from './data/presentation';
 import { LocalFileSurface } from './LocalFileSurface';
+import { matchesOptionsPage } from './extensions/optionsPage';
+import { ExtensionOptionsSurface } from './extensions/ExtensionOptionsSurface';
 
 /** Keep tab cards and navigation available when an older mobile page releases its renderer. */
 export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs, annotate,
@@ -74,6 +76,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
         : entry.title || entry.url || t('market.browserNewTab');
       const mounted = !compact || resident.includes(entry.id);
       const file = entry.localFiles?.get(entry.url);
+      const options = matchesOptionsPage(entry.extensionOptions, entry.url) ? entry.extensionOptions : undefined;
       const command = commands[entry.id];
       return <SwipeableBrowserPage key={entry.id} id={`page-${entry.id}`} role={manager ? 'group' : 'tabpanel'}
         aria-labelledby={compact ? undefined : `tab-${entry.id}`}
@@ -92,7 +95,13 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
           {mounted && file && <LocalFileSurface address={file}
             key={JSON.stringify([entry.url, command?.action === 'reload' ? command.sequence : 0])}
             select={selected => browser.onOpenFile(entry.id, { ...file, file: selected })} />}
-          {mounted && !file && <Surface tab={entry}
+          {mounted && options && <ExtensionOptionsSurface page={options} url={entry.url} t={t}
+            active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)} command={command ?? null}
+            onNavigate={(url, title) => {
+              if (url !== entry.url) (browser.onPageNavigate ?? browser.onNavigate)(entry.id, url);
+              if (title) updatePage(entry.id, { url, title, requested: url });
+            }} />}
+          {mounted && !file && !options && <Surface tab={entry}
             onAnnotate={open && entry.id === activeId && !blocked && !manager && annotate
               ? () => annotate(entry.id) : undefined}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)}

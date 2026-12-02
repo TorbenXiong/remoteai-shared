@@ -7,8 +7,8 @@ import { usePanelPlacement } from './usePanelPlacement';
 const keys = new Set(['Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'ArrowUp', 'ArrowDown',
   'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
-export function PanelSurface({ transport, active, title, t }: {
-  transport: ReturnType<typeof usePanelTransport>; active: boolean; title: string; t: MarketText;
+export function PanelSurface({ transport, active, title, t, extensionDocument }: {
+  transport: ReturnType<typeof usePanelTransport>; active: boolean; title: string; t: MarketText; extensionDocument?: boolean;
 }) {
   const host = useRef<HTMLDivElement>(null), keyboard = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
@@ -16,7 +16,7 @@ export function PanelSurface({ transport, active, title, t }: {
   const failed = transport.failed || preview.failed;
   return <div ref={host} className="browser-panel-surface" aria-label={title} data-session={transport.session}>
     {!transport.ready && !failed && <Spin />}
-    {failed && <Alert type="error" showIcon message={t('market.assistantPanelFailed')} />}
+    {failed && <Alert type="error" showIcon message={t(extensionDocument ? 'market.extensionsFailed' : 'market.assistantPanelFailed')} />}
     {preview.image && !failed && <img src={preview.image} alt={title} draggable={false}
       onClick={event => {
         if (transport.native || !active) return;
@@ -29,7 +29,8 @@ export function PanelSurface({ transport, active, title, t }: {
         transport.send({ action: 'scroll', x: event.clientX - bounds.x, y: event.clientY - bounds.y,
           delta: Math.max(-10000, Math.min(10000, event.deltaY)) });
       }} />}
-    {!transport.native && <textarea ref={keyboard} className="browser-panel-keyboard" aria-label={t('market.assistantInput')}
+    {!transport.native && <textarea ref={keyboard} className="browser-panel-keyboard"
+      aria-label={extensionDocument ? title : t('market.assistantInput')}
       disabled={!active || !transport.ready || failed} autoComplete="off" spellCheck={false}
       onCompositionStart={() => { composing.current = true; }}
       onCompositionEnd={event => {
