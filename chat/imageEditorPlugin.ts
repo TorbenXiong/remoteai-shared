@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Plugin } from 'vite';
 import { IMAGE_EDITOR_ASSET } from './imageEditorAsset';
 import { imageEditorScript } from './imageEditorScript';
@@ -6,9 +7,14 @@ import { imageEditorScript } from './imageEditorScript';
 export function imageEditorPlugin(): Plugin {
   const source = `const config = JSON.parse(document.getElementById('image-editor-config').textContent);\n`
     + imageEditorScript;
+  const digest = createHash('sha256').update(source).digest('hex').slice(0, 16);
+  const builtAsset = `assets/image-editor-${digest}.js`;
   let base = '/';
   return {
     name: 'chat-image-editor',
+    config(_, { command }) {
+      if (command === 'build') return { define: { 'import.meta.env.IMAGE_EDITOR_ASSET': JSON.stringify(builtAsset) } };
+    },
     configResolved(config) { base = config.base; },
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
@@ -19,7 +25,7 @@ export function imageEditorPlugin(): Plugin {
       });
     },
     generateBundle() {
-      this.emitFile({ type: 'asset', fileName: IMAGE_EDITOR_ASSET, source });
+      this.emitFile({ type: 'asset', fileName: builtAsset, source });
     },
   };
 }
