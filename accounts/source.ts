@@ -13,6 +13,7 @@ export function accountSourceLabel(account: AccountSource): string {
   const source = accountSource(account);
   if (source === 'codex') return 'Codex';
   if (source === 'claudeCode') return 'Claude Code';
+  if (source === 'antigravity') return 'Antigravity';
   return source;
 }
 
