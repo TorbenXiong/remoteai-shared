@@ -63,6 +63,12 @@
 
 .capacityAction:empty { display: none; }
 
+.capacityNotice[data-stream-retry] {
+  flex-wrap: nowrap;
+  .capacityContent { flex: 1 1 0; }
+  .retryButton { gap: 5px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+}
+
 .capacityContent {
   display: flex;
   flex: 1 1 232px;

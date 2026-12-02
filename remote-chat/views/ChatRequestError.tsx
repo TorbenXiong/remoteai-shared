@@ -13,7 +13,9 @@ export function ChatRequestError({ turn, record, onOpen }: {
   const action = !record.willRetry && record.id === visibleTurnRequestErrors(turn).at(-1)?.id
     ? <ChatRetryButton turnId={turn.id} /> : null;
   return <div data-request-error={record.id}>
-    {isModelCapacityError(record.error) ? <CapacityErrorNotice action={action} />
+    {isModelCapacityError(record.error) ? <CapacityErrorNotice action={action}
+      stream={record.willRetry && record.error?.retryAtMs ? { turnId: turn.id, retryAtMs: record.error.retryAtMs }
+        : undefined} />
       : <div className="chat-turn-error">
         <span role="status">{record.willRetry ? t('client.chat.connectionInterruptedCodexIsRetrying')
           : t('client.chat.thisReplyStoppedBecauseOfAProblem')} </span>
