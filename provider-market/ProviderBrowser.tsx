@@ -2,6 +2,8 @@ import { useCallback, useContext, useEffect, useRef, useState, type ComponentTyp
 import { createPortal } from 'react-dom';
 import { Download, ExternalLink, History, KeyRound, Maximize2, Mouse, Plus, X } from 'lucide-react';
 import { Checkbox } from 'antd';
+import { browserFileAddress, type BrowserFileAddress } from '../file-preview/resourceAddress';
+import { browserInput } from '../browser/addressInput';
 import { mousePreference } from '../browser/mouse/mousePreference';
 import { marketText, type MarketText } from './i18n';
 import type { Language } from '@remoteai/i18n';
@@ -62,6 +64,7 @@ export interface BrowserWindowProps {
   onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => void;
   onNavigate: (id: string, url: string) => void; onAction: (id: string, action: BrowserAction) => void;
   onPopup: (id: string, url: string) => void;
+  onOpenFile: (id: string, address: BrowserFileAddress) => void;
   commands: Record<string, BrowserSurfaceProps['command']>; Surface: ComponentType<BrowserSurfaceProps>;
 }
 
@@ -101,6 +104,19 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const requiresClient = isHostedWebApp && Object.keys(displayTab?.headers ?? {}).length > 0;
   const externalUrl = requiresClient ? '' : bookmarkUrl(displayTab?.url ?? '');
   const showManager = compact && manager;
+  const submitAddress = (value: string) => {
+    if (!tab) return null;
+    const file = browserFileAddress(value);
+    if (file) {
+      home.leave(tab.id);
+      if (tab.url === file.url.href) props.onAction(tab.id, 'reload');
+      else props.onOpenFile(tab.id, file);
+      return file.url;
+    }
+    const url = browserInput(value, search.engine);
+    if (url) home.navigate(tab.id, url.href);
+    return url;
+  };
   const selectTab = (id: string) => { props.onSelect(id); setManager(false); };
   const tabAnnotation = useTabAnnotationRequest(open && !showManager ? activeId : undefined, selectTab);
   const annotate = annotation.enabled ? tabAnnotation.annotate : undefined;
@@ -203,16 +219,16 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {mobileFullscreen ? <BrowserFullscreenControl t={t} exit={props.toggleFullscreen} />
       : showManager ? <MobileTabManagerToolbar t={t} count={tabs.length} query={query} setQuery={setQuery}
       close={() => setManager(false)} add={add} closeAll={() => closeTabs(tabs.map(tab => tab.id))} /> : compact
-      ? <MobileBrowserToolbar tab={displayTab} t={t} engine={search.engine} count={tabs.length}
+      ? <MobileBrowserToolbar tab={displayTab} t={t} count={tabs.length}
         loading={Boolean(displayTab?.url && loadingTabs.has(activeId))}
         loadingLabel={uiText('client.portForwarding.loadingWebsite', {}, props.language)}
         newTab={add} manage={() => { setQuery(''); setManager(true); }} settings={bookmarks.settings}
-        navigate={url => { if (tab) home.navigate(tab.id, url); }}
+        submitAddress={submitAddress}
         home={() => { if (tab) home.show(tab.id); }} />
       : <BrowserToolbar tab={tab} loading={Boolean(tab && loadingTabs.has(tab.id))}
-      searchEngine={search.engine} active={open} overlayChanged={setAddressOpen}
+      active={open} overlayChanged={setAddressOpen}
       fullscreen={props.fullscreen} toggleFullscreen={props.toggleFullscreen}
-      navigate={(url) => { if (tab) props.onNavigate(tab.id, url); }}
+      submitAddress={submitAddress}
       action={(action) => { if (tab) props.onAction(tab.id, action); }} t={t}
       actions={<><BrowserExtensions t={t} active={open} onOverlay={setExtensionsOpen} onPanel={setSidePanel}
         panelId={sidePanel?.id} closePanel={closeSidePanel} />{props.actions}</>}

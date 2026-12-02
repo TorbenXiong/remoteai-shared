@@ -3,13 +3,12 @@ import { ArrowLeft, Home, MoreVertical, Plus, X } from 'lucide-react';
 import { Dropdown } from 'antd';
 import type { BrowserTab } from '../provider-market/browserState';
 import type { MarketText } from '../provider-market/i18n';
-import { browserInput } from './addressInput';
+import { uiText } from '../localization/uiText';
 import { useBrowserAddressInput } from './useBrowserAddressInput';
-import type { SearchEngine } from './searchEngine';
 
-export function MobileBrowserToolbar({ tab, t, engine, navigate, home, count, newTab, manage, settings,
+export function MobileBrowserToolbar({ tab, t, submitAddress, home, count, newTab, manage, settings,
   loading, loadingLabel }: {
-  tab?: BrowserTab; t: MarketText; engine: SearchEngine; navigate: (url: string) => void;
+  tab?: BrowserTab; t: MarketText; submitAddress: (value: string) => URL | null;
   home: () => void; count: number; newTab: () => void; manage: () => void;
   settings: ReactNode; loading: boolean; loadingLabel: string;
 }) {
@@ -21,9 +20,9 @@ export function MobileBrowserToolbar({ tab, t, engine, navigate, home, count, ne
     <button aria-label={t('market.browserHome')} onClick={home}><Home size={20} /></button>
     <form onSubmit={event => {
       event.preventDefault();
-      const url = browserInput(address, engine);
+      const url = submitAddress(address);
       setInvalid(!url);
-      if (url) { navigate(url.href); addressInput.ref.current?.blur(); }
+      if (url) { setAddress(url.href); addressInput.ref.current?.blur(); }
     }}>
       <input {...addressInput} dir="ltr" aria-label={t('market.browserAddress')} aria-invalid={invalid}
         placeholder={t('market.browserSearchOrAddress')}
@@ -36,7 +35,8 @@ export function MobileBrowserToolbar({ tab, t, engine, navigate, home, count, ne
     {settings}
     <span key={tab?.id} className="browser-mobile-load-line" role="progressbar"
       aria-label={loadingLabel} aria-hidden={!loading} />
-    {invalid && <span className="pm-browser-address-error" role="alert">{t('market.browserInvalidUrl')}</span>}
+    {invalid && <span className="pm-browser-address-error" role="alert">{/^file:/i.test(address.trim())
+      ? uiText('client.errorsCodexGui.invalidFilePathChooseTheFileAgain') : t('market.browserInvalidUrl')}</span>}
   </div>;
 }
 

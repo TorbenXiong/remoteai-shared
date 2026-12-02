@@ -31,5 +31,5 @@ export function useMobileBrowserHome(browser: BrowserWindowProps, compact: boole
     if (action === 'back' && tab && tab.historyIndex <= 0) { show(id, 'forward'); return; }
     browser.onAction(id, action);
   };
-  return { isHome, show, navigate, action };
+  return { isHome, show, leave, navigate, action };
 }

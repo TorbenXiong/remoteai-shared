@@ -14,6 +14,7 @@ import { BrowserMousePanel } from './mouse/BrowserMousePanel';
 import { useMobileBrowserRenderers } from './useMobileBrowserRenderers';
 import type { BrowserDataPage, BrowserTabPage } from '../provider-market/browserState';
 import { dataPageTitleKeys } from './data/presentation';
+import { LocalFileSurface } from './LocalFileSurface';
 
 /** Keep tab cards and navigation available when an older mobile page releases its renderer. */
 export function BrowserPages({ browser, t, manager, compact, query, blocked, select, loadingChanged, desktopTabs, annotate,
@@ -72,6 +73,8 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
       const title = entry.dataPage ? t(dataPageTitleKeys[entry.dataPage.kind])
         : entry.title || entry.url || t('market.browserNewTab');
       const mounted = !compact || resident.includes(entry.id);
+      const file = entry.localFiles?.get(entry.url);
+      const command = commands[entry.id];
       return <SwipeableBrowserPage key={entry.id} id={`page-${entry.id}`} role={manager ? 'group' : 'tabpanel'}
         aria-labelledby={compact ? undefined : `tab-${entry.id}`}
         enabled={manager} dismiss={() => browser.onCloseTab(entry.id)}
@@ -86,7 +89,10 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
           : <BrowserTabCanvas key="surface" id={entry.id} language={browser.language} desktop={!compact}
           anchor={!compact && open && entry.id === activeId && !blocked ? zoomAnchor : null}
           manager={manager} covered={home(entry.id)}>
-          {mounted && <Surface tab={entry}
+          {mounted && file && <LocalFileSurface address={file}
+            key={JSON.stringify([entry.url, command?.action === 'reload' ? command.sequence : 0])}
+            select={selected => browser.onOpenFile(entry.id, { ...file, file: selected })} />}
+          {mounted && !file && <Surface tab={entry}
             onAnnotate={open && entry.id === activeId && !blocked && !manager && annotate
               ? () => annotate(entry.id) : undefined}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)}

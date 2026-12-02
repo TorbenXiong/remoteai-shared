@@ -1,4 +1,5 @@
 import { randomUUID } from '../crypto/randomUUID';
+import type { BrowserFileAddress } from '../file-preview/resourceAddress';
 import { pageUrl, resolvedPageUrl, type ProviderMarketSource } from './pageLink';
 
 export type BrowserDataPageKind = 'history' | 'passwords';
@@ -13,6 +14,8 @@ export interface BrowserTab {
   history: string[];
   historyIndex: number;
   dataPage?: BrowserDataPage;
+  /** Only an address-bar submission can register a viewer-local file in a tab. */
+  localFiles?: ReadonlyMap<string, BrowserFileAddress>;
   /** Present only for conversation-owned tabs controlled by the built-in browser tools. */
   automationThread?: string;
   /** Preserve the owning computer when a conversation tab moves into the menu browser. */
@@ -47,12 +50,29 @@ export function openBrowserDataTab(tabs: BrowserTab[], kind: BrowserDataPageKind
 }
 
 export function navigateTab(tab: BrowserTab, url: string): BrowserTab {
-  if (!pageUrl(url) || tab.url === url) return tab;
+  const page = pageUrl(url);
+  if (!page || tab.url === url) return tab;
+  const next = appendTabHistory(tab, url);
+  return tab.localFiles?.has(tab.url) ? { ...next, title: page.hostname } : next;
+}
+
+function appendTabHistory(tab: BrowserTab, url: string): BrowserTab {
   const history = [...tab.history.slice(0, tab.historyIndex + 1), url];
-  return { ...tab, url, history, historyIndex: history.length - 1, dataPage: undefined };
+  const localFiles = tab.localFiles && new Map([...tab.localFiles].filter(([address]) => history.includes(address)));
+  return { ...tab, url, history, historyIndex: history.length - 1, dataPage: undefined, localFiles };
+}
+
+export function openFileInTab(tab: BrowserTab, address: BrowserFileAddress): BrowserTab {
+  const url = address.url.href;
+  const next = tab.url === url ? tab : appendTabHistory(tab, url);
+  const localFiles = new Map(next.localFiles);
+  localFiles.set(url, address.file ? address : localFiles.get(url) ?? address);
+  return { ...next, localFiles, title: address.name };
 }
 
 export function moveTab(tab: BrowserTab, direction: -1 | 1): BrowserTab {
   const historyIndex = Math.max(0, Math.min(tab.history.length - 1, tab.historyIndex + direction));
-  return { ...tab, historyIndex, url: tab.history[historyIndex] ?? '' };
+  const url = tab.history[historyIndex] ?? '';
+  const title = tab.localFiles?.get(url)?.name ?? (tab.localFiles?.has(tab.url) ? pageUrl(url)?.hostname : tab.title);
+  return { ...tab, historyIndex, url, title: title ?? '' };
 }

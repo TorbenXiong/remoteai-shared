@@ -2,19 +2,17 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, ArrowRight, Maximize2, Minimize2, RotateCw, X } from 'lucide-react';
 import type { BrowserAction, BrowserTab } from '../provider-market/browserState';
 import type { MarketText } from '../provider-market/i18n';
-import { browserInput } from './addressInput';
-import type { SearchEngine } from './searchEngine';
+import { uiText } from '../localization/uiText';
 import { BrowserWebsiteIcon } from './icons/BrowserWebsiteIcon';
 import { BrowserAddressField } from './BrowserAddressField';
 
-export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, navigate, action, t, actions, star, settings,
-  searchEngine, active, overlayChanged, zoomAnchor }: {
+export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, submitAddress, action, t, actions, star,
+  settings, active, overlayChanged, zoomAnchor }: {
   zoomAnchor?: (element: HTMLSpanElement | null) => void;
   loading: boolean; active: boolean; overlayChanged: (open: boolean) => void;
   tab?: BrowserTab; fullscreen: boolean; toggleFullscreen: () => void;
-  navigate: (url: string) => void; action: (action: BrowserAction) => void; t: MarketText; actions?: ReactNode;
+  submitAddress: (value: string) => URL | null; action: (action: BrowserAction) => void; t: MarketText; actions?: ReactNode;
   star?: ReactNode; settings?: ReactNode;
-  searchEngine: SearchEngine;
 }) {
   const toolbar = useRef<HTMLDivElement>(null);
   const blurAddress = () => toolbar.current?.querySelector('input')?.blur();
@@ -22,12 +20,9 @@ export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, nav
   const [invalid, setInvalid] = useState(false);
   useEffect(() => { setAddress(tab?.url ?? ''); setInvalid(false); }, [tab?.id, tab?.url]);
   const submit = (value: string) => {
-    if (tab?.url.startsWith('file:') && value.trim() === tab.url) {
-      setInvalid(false); blurAddress(); action('reload'); return;
-    }
-    const url = browserInput(value, searchEngine);
+    const url = submitAddress(value);
     setInvalid(!url);
-    if (url) { setAddress(url.href); blurAddress(); navigate(url.href); }
+    if (url) { setAddress(url.href); blurAddress(); }
   };
   return <div ref={toolbar} className="pm-browser-toolbar">
     <button aria-label={t('market.browserBack')} title={t('market.browserBack')}
@@ -51,6 +46,7 @@ export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, nav
       title={t(fullscreen ? 'market.browserRestore' : 'market.browserFullscreen')} onClick={toggleFullscreen}>
       {fullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}</button>
     {settings}
-    {invalid && <span className="pm-browser-address-error" role="alert">{t('market.browserInvalidUrl')}</span>}
+    {invalid && <span className="pm-browser-address-error" role="alert">{/^file:/i.test(address.trim())
+      ? uiText('client.errorsCodexGui.invalidFilePathChooseTheFileAgain') : t('market.browserInvalidUrl')}</span>}
   </div>;
 }
