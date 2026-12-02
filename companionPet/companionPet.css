@@ -74,13 +74,13 @@
   box-shadow: 0 4px 18px #10212d22;
 }
 .companion-pet-panel[data-panel="usage"] {
-  --pet-panel-width: min(23em, 400px);
+  --pet-panel-width: min(18em, 400px);
   --pet-panel-limit: 100vh;
 }
 .companion-pet[data-floating="true"] .companion-pet-panel {
   max-height: calc(100vh - var(--pet-height) - 12px);
   max-width: calc(100vw - 12px);
-  width: 310px;
+  width: min(var(--pet-panel-width, 310px), 310px);
 }
 .companion-pet-panel header {
   position: sticky;
