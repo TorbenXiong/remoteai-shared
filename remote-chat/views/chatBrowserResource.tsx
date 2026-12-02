@@ -32,7 +32,7 @@ function ChatResourceContent({ path, line, column, context, active }: FileRefere
       <ChatBinaryFilePreview path={path} context={context} active={active} actions={actions} />
     </FileThreadContext.Provider>
       : actions ? <TextFile key={path} path={path} line={line} context={context} workspace={{ active, column }} />
-      : <ChatFilePreviewContent path={path} line={line} context={context} />}
+      : <ChatFilePreviewContent path={path} line={line} context={context} mobile={!desktop && !isDesktopApp} />}
   </ChatFileContext.Provider>;
 }
 

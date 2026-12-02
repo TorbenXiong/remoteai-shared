@@ -20,6 +20,13 @@
 .chat-download-file-transfer .file-download-control { max-width: none; }
 .chat-download-file-transfer .file-download-action { flex: 1; }
 .chat-file-preview-note { max-width: 400px; margin: 0; color: var(--muted, #718079); font-size: 13px; line-height: 1.6; }
+.chat-mobile-text-preview {
+  display: flex; flex: 1; flex-direction: column; min-height: 0; min-width: 0; gap: 4px; padding: 4px 12px 8px;
+}
+.chat-file-metadata { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  color: var(--app-muted, #718079); font-size: 13px; }
+.chat-mobile-text-preview > .chat-code-block { display: flex; flex: 1; flex-direction: column; min-height: 0; }
+.chat-mobile-text-preview .chat-code-block > pre { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
 @media (max-width: 767px) {
   .chat-file-preview-sheet .sheet-drag-surface,
   .chat-file-preview-sheet .adaptive-sheet-content,
