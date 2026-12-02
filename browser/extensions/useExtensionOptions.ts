@@ -2,7 +2,7 @@ import { useContext, useEffect, useMemo, useRef } from 'react';
 import { BrowserClientContext } from '../../file-preview/workspace/browserClient';
 import type { BrowserWindowProps } from '../../provider-market/ProviderBrowser';
 import { randomUUID } from '../../crypto/randomUUID';
-import { matchesOptionsPage } from './optionsPage';
+import { matchesOptionsPage, ownsOptionsLocation } from './optionsPage';
 import type { BrowserExtension } from './model';
 import type { useExtensions } from './useExtensions';
 
@@ -38,8 +38,8 @@ export function useExtensionOptions(browser: OptionsBrowser, catalog: OptionsCat
   useEffect(() => {
     if (catalog.catalogClient !== client) return;
     const removed = browser.tabs.filter(tab => tab.extensionOptions?.client === client
-      && matchesOptionsPage(tab.extensionOptions, tab.url)
-      && !catalog.entries.some(entry => entry.enabled && matchesOptionsPage(entry, tab.url)));
+      && ownsOptionsLocation(tab.extensionOptions, tab.url)
+      && !catalog.entries.some(entry => entry.enabled && entry.id === tab.extensionOptions?.id));
     if (removed.length) browser.onCloseTabs(removed.map(tab => tab.id));
   }, [client, browser.tabs, browser.onCloseTabs, catalog.entries, catalog.catalogClient]);
   const submit = (value: string) => {

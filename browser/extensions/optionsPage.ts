@@ -9,14 +9,23 @@ export interface ExtensionOptionsPage {
   client: BrowserClient;
 }
 
-export function matchesOptionsPage(page: { id: string; optionsUrl?: string } | undefined, value: string) {
+type OptionsOwner = { id: string; optionsUrl?: string };
+
+export function ownsOptionsLocation(page: OptionsOwner | undefined, value: string) {
   if (!page?.optionsUrl || !value.startsWith('chrome-extension://')) return false;
   try {
     const url = new URL(value);
-    if (url.host !== page.id || url.username || url.password) return false;
-    const declared = new URL(page.optionsUrl);
+    return url.host === page.id && !url.username && !url.password;
+  } catch { return false; }
+}
+
+/** External requests enter through the manifest's document. That page can then route within its extension. */
+export function matchesOptionsPage(page: OptionsOwner | undefined, value: string) {
+  if (!page?.optionsUrl || !ownsOptionsLocation(page, value)) return false;
+  try {
+    const declared = new URL(page.optionsUrl), target = new URL(value);
     declared.hash = '';
-    url.hash = '';
-    return url.href === declared.href;
+    target.hash = '';
+    return target.href === declared.href;
   } catch { return false; }
 }

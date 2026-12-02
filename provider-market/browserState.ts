@@ -1,6 +1,6 @@
 import { randomUUID } from '../crypto/randomUUID';
 import type { BrowserFileAddress } from '../file-preview/resourceAddress';
-import { matchesOptionsPage, type ExtensionOptionsPage } from '../browser/extensions/optionsPage';
+import { matchesOptionsPage, ownsOptionsLocation, type ExtensionOptionsPage } from '../browser/extensions/optionsPage';
 import { pageUrl, resolvedPageUrl, type ProviderMarketSource } from './pageLink';
 
 export type BrowserDataPageKind = 'history' | 'passwords' | 'bookmarks';
@@ -52,19 +52,20 @@ export function openBrowserDataTab(tabs: BrowserTab[], kind: BrowserDataPageKind
 }
 
 export function navigateTab(tab: BrowserTab, url: string): BrowserTab {
-  if (tab.extensionOptions && matchesOptionsPage(tab.extensionOptions, url)) {
+  if (tab.extensionOptions && ownsOptionsLocation(tab.extensionOptions, url)
+    && (ownsOptionsLocation(tab.extensionOptions, tab.url) || matchesOptionsPage(tab.extensionOptions, url))) {
     return tab.url === url ? tab : { ...appendTabHistory(tab, url), title: tab.extensionOptions.name };
   }
   const page = pageUrl(url);
   if (!page || tab.url === url) return tab;
   const next = appendTabHistory(tab, url);
-  return tab.localFiles?.has(tab.url) || matchesOptionsPage(tab.extensionOptions, tab.url)
+  return tab.localFiles?.has(tab.url) || ownsOptionsLocation(tab.extensionOptions, tab.url)
     ? { ...next, title: page.hostname } : next;
 }
 
 export function openExtensionOptionsTab(tabs: BrowserTab[], page: ExtensionOptionsPage, url: string) {
   const existing = tabs.find(tab => tab.extensionOptions?.client === page.client && tab.extensionOptions.id === page.id
-    && matchesOptionsPage(tab.extensionOptions, tab.url));
+    && ownsOptionsLocation(tab.extensionOptions, tab.url));
   if (existing) {
     // Reopening the base settings page focuses the extension's currently selected section.
     const next = new URL(url).hash ? navigateTab(existing, url) : existing;
@@ -91,7 +92,7 @@ export function openFileInTab(tab: BrowserTab, address: BrowserFileAddress): Bro
 export function moveTab(tab: BrowserTab, direction: -1 | 1): BrowserTab {
   const historyIndex = Math.max(0, Math.min(tab.history.length - 1, tab.historyIndex + direction));
   const url = tab.history[historyIndex] ?? '';
-  const title = matchesOptionsPage(tab.extensionOptions, url) ? tab.extensionOptions?.name
+  const title = ownsOptionsLocation(tab.extensionOptions, url) ? tab.extensionOptions?.name
     : tab.localFiles?.get(url)?.name ?? (tab.localFiles?.has(tab.url) ? pageUrl(url)?.hostname : tab.title);
   return { ...tab, historyIndex, url, title: title ?? '' };
 }

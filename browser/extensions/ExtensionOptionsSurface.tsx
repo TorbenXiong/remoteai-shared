@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import type { BrowserSurfaceProps } from '../../provider-market/ProviderBrowser';
 import { BrowserClientContext } from '../../file-preview/workspace/browserClient';
-import { matchesOptionsPage, type ExtensionOptionsPage } from './optionsPage';
+import { ownsOptionsLocation, type ExtensionOptionsPage } from './optionsPage';
 import { PanelSurface } from './PanelSurface';
 import { usePanelTransport } from './usePanelTransport';
 
@@ -16,7 +16,7 @@ export function ExtensionOptionsSurface(props: Props) {
 
 function OptionsDocument({ page, url, active, t, command, onNavigate }: Props) {
   const transport = usePanelTransport(page.id, { optionsUrl: url }, event => {
-    if (event.type === 'extensionOptionsLocation' && matchesOptionsPage(page, event.url)) onNavigate(event.url, event.title);
+    if (event.type === 'extensionOptionsLocation' && ownsOptionsLocation(page, event.url)) onNavigate(event.url, event.title);
   });
   const lastCommand = useRef(command?.sequence);
   useEffect(() => {

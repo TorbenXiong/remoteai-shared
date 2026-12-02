@@ -14,7 +14,7 @@ import { BrowserClientContext } from './browserClient';
 import { browserResourcePage, useBrowserResources, type BrowserResource } from './browserResources';
 import { remainingBrowserTabs, reorderBrowserTabs } from '../../provider-market/browserTabCommands';
 import type { BrowserFileAddress } from '../resourceAddress';
-import { matchesOptionsPage, type ExtensionOptionsPage } from '../../browser/extensions/optionsPage';
+import { ownsOptionsLocation, type ExtensionOptionsPage } from '../../browser/extensions/optionsPage';
 
 interface BrowserState {
   tabs: BrowserTab[]; activeId: string; commands: Record<string, BrowserSurfaceProps['command']>;
@@ -58,7 +58,7 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     const resource = browserResourcePage(resources.get(id), url);
     setState(current => ({ ...current, tabs: current.tabs.map(tab => {
       if (tab.id !== id) return tab;
-      if (matchesOptionsPage(tab.extensionOptions, url)) return navigateTab(tab, url);
+      if (ownsOptionsLocation(tab.extensionOptions, url)) return navigateTab(tab, url);
       if (!resource && !pageUrl(url)) return tab;
       return resource ? visitResource(tab, resource) : { ...navigateTab(tab, url), title: pageTitle(url) };
     }) }));
@@ -144,7 +144,7 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
         if (tab.id !== id) return tab;
         const next = moveTab(tab, action === 'back' ? -1 : 1);
         const resource = browserResourcePage(resources.get(id), next.url);
-        if (matchesOptionsPage(next.extensionOptions, next.url)) return next;
+        if (ownsOptionsLocation(next.extensionOptions, next.url)) return next;
         return { ...next, title: next.localFiles?.get(next.url)?.name ?? resource?.title ?? pageTitle(next.url) };
       }) }));
       return;

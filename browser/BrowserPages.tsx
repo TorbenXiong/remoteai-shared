@@ -15,7 +15,7 @@ import { useMobileBrowserRenderers } from './useMobileBrowserRenderers';
 import type { BrowserDataPage, BrowserTabPage } from '../provider-market/browserState';
 import { dataPageTitleKeys } from './data/presentation';
 import { LocalFileSurface } from './LocalFileSurface';
-import { matchesOptionsPage } from './extensions/optionsPage';
+import { ownsOptionsLocation } from './extensions/optionsPage';
 import { ExtensionOptionsSurface } from './extensions/ExtensionOptionsSurface';
 
 /** Keep tab cards and navigation available when an older mobile page releases its renderer. */
@@ -76,7 +76,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
         : entry.title || entry.url || t('market.browserNewTab');
       const mounted = !compact || resident.includes(entry.id);
       const file = entry.localFiles?.get(entry.url);
-      const options = matchesOptionsPage(entry.extensionOptions, entry.url) ? entry.extensionOptions : undefined;
+      const options = ownsOptionsLocation(entry.extensionOptions, entry.url) ? entry.extensionOptions : undefined;
       const command = commands[entry.id];
       return <SwipeableBrowserPage key={entry.id} id={`page-${entry.id}`} role={manager ? 'group' : 'tabpanel'}
         aria-labelledby={compact ? undefined : `tab-${entry.id}`}

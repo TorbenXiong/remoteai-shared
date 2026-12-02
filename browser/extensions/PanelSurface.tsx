@@ -1,4 +1,4 @@
-import { useRef } from 'react';
+import { useEffect, useRef } from 'react';
 import { Alert, Spin } from 'antd';
 import type { MarketText } from '../../provider-market/i18n';
 import type { usePanelTransport } from './usePanelTransport';
@@ -7,17 +7,19 @@ import { usePanelPlacement } from './usePanelPlacement';
 const keys = new Set(['Enter', 'Tab', 'Escape', 'Backspace', 'Delete', 'ArrowUp', 'ArrowDown',
   'ArrowLeft', 'ArrowRight', 'Home', 'End']);
 
-export function PanelSurface({ transport, active, title, t, extensionDocument }: {
+export function PanelSurface({ transport, active, title, t, extensionDocument, onPresented }: {
   transport: ReturnType<typeof usePanelTransport>; active: boolean; title: string; t: MarketText; extensionDocument?: boolean;
+  onPresented?: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null), keyboard = useRef<HTMLTextAreaElement>(null);
   const composing = useRef(false);
-  const preview = usePanelPlacement(host, transport, active);
+  const preview = usePanelPlacement(host, transport, active, onPresented);
   const failed = transport.failed || preview.failed;
+  useEffect(() => { if (failed) onPresented?.(); }, [failed, onPresented]);
   return <div ref={host} className="browser-panel-surface" aria-label={title} data-session={transport.session}>
     {!transport.ready && !failed && <Spin />}
     {failed && <Alert type="error" showIcon message={t(extensionDocument ? 'market.extensionsFailed' : 'market.assistantPanelFailed')} />}
-    {preview.image && !failed && <img src={preview.image} alt={title} draggable={false}
+    {preview.image && !failed && <img src={preview.image} alt={title} draggable={false} onLoad={onPresented}
       onClick={event => {
         if (transport.native || !active) return;
         const bounds = event.currentTarget.getBoundingClientRect();

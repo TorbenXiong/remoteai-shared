@@ -8,7 +8,7 @@ import { newDataId, validateLogin } from './crypto';
 import type { DataControls } from './clear';
 import { usePasswordSuggestions } from './usePasswordSuggestions';
 import type { PasswordFill } from './passwordFocus';
-import { matchesOptionsPage } from '../extensions/optionsPage';
+import { ownsOptionsLocation } from '../extensions/optionsPage';
 
 export function useBrowserRecords(options: {
   tabs: BrowserTab[]; activeId: string; active: boolean; closeTabs: (ids: string[]) => void;
@@ -37,7 +37,7 @@ export function useBrowserRecords(options: {
     });
   }, [options.tabs, store, random]);
   const updatePage = useCallback((id: string, page: BrowserTabPage) => {
-    if (!browserUrl(page.url) && !matchesOptionsPage(tabs.current.find(tab => tab.id === id)?.extensionOptions, page.url)) return;
+    if (!browserUrl(page.url) && !ownsOptionsLocation(tabs.current.find(tab => tab.id === id)?.extensionOptions, page.url)) return;
     const title = page.title.trim().slice(0, 512);
     setPages(current => {
       const old = current.get(id);

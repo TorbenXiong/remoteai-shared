@@ -18,13 +18,15 @@ function samePlacement(last: Placement, next: Placement) {
 }
 
 function nativePanel(element: HTMLElement, transport: ReturnType<typeof usePanelTransport>,
-  preview: ReturnType<typeof useNativeBrowserPreview>['preview'], failed: () => void) {
+  preview: ReturnType<typeof useNativeBrowserPreview>['preview'], events: { failed: () => void; placed?: () => void }) {
   let unwatch: (() => void) | undefined;
   let bounds = { x: 0, y: 0, width: 380, height: 700 };
   const session = nativeSurfaceSession<Placement>({
-    apply: ({ visible, bounds }) => invoke('browser_extension_panel_place',
-      { request: { session: transport.session, visible, bounds } }),
-    same: samePlacement, preview, failed,
+    apply: async ({ visible, bounds }) => {
+      await invoke('browser_extension_panel_place', { request: { session: transport.session, visible, bounds } });
+      if (visible) events.placed?.();
+    },
+    same: samePlacement, preview, failed: events.failed,
     capture: async () => {
       const { result } = await transport.request({ action: 'capture' });
       if (!result?.image) throw new Error('Browser panel preview unavailable');
@@ -50,7 +52,7 @@ function nativePanel(element: HTMLElement, transport: ReturnType<typeof usePanel
 }
 
 export function usePanelPlacement(host: RefObject<HTMLDivElement>, transport: ReturnType<typeof usePanelTransport>,
-  active: boolean) {
+  active: boolean, onPresented?: () => void) {
   const state = useRef({ transport, active }); state.current = { transport, active };
   const refresh = useRef<() => void>();
   const [image, setImage] = useState(''), [failed, setFailed] = useState(false);
@@ -59,7 +61,7 @@ export function usePanelPlacement(host: RefObject<HTMLDivElement>, transport: Re
     if (!transport.ready || !host.current) return;
     const current = state.current.transport;
     const failure = () => setFailed(true);
-    const panel = current.native ? nativePanel(host.current, current, preview, failure)
+    const panel = current.native ? nativePanel(host.current, current, preview, { failed: failure, placed: onPresented })
       : remotePanelPreview(host.current, current, value => { setImage(value); setFailed(false); }, failure);
     setFailed(false); setImage('');
     const sync = () => panel.active(state.current.active && !document.hidden);
@@ -68,7 +70,7 @@ export function usePanelPlacement(host: RefObject<HTMLDivElement>, transport: Re
     return () => {
       refresh.current = undefined; document.removeEventListener('visibilitychange', sync); panel.close();
     };
-  }, [transport.session, transport.ready, transport.native, preview, host]);
+  }, [transport.session, transport.ready, transport.native, preview, host, onPresented]);
   useEffect(() => { refresh.current?.(); }, [active]);
   return { image: transport.native ? nativeImage : image, failed };
 }

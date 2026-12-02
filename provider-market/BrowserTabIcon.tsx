@@ -1,7 +1,7 @@
 import { BookMarked, History, KeyRound } from 'lucide-react';
 import type { BrowserTab } from './browserState';
 import { BrowserWebsiteIcon } from '../browser/icons/BrowserWebsiteIcon';
-import { matchesOptionsPage } from '../browser/extensions/optionsPage';
+import { ownsOptionsLocation } from '../browser/extensions/optionsPage';
 import { ExtensionIcon } from '../browser/extensions/ExtensionCard';
 
 const dataPageIcons = { bookmarks: BookMarked, history: History, passwords: KeyRound };
@@ -9,7 +9,7 @@ const dataPageIcons = { bookmarks: BookMarked, history: History, passwords: KeyR
 export function BrowserTabIcon({ tab, loading }: { tab: BrowserTab; loading: boolean }) {
   const DataIcon = tab.dataPage && dataPageIcons[tab.dataPage.kind];
   return <span className="pm-browser-tab-icon" aria-hidden="true" data-loading={loading}>
-    {DataIcon ? <DataIcon size={14} /> : matchesOptionsPage(tab.extensionOptions, tab.url)
+    {DataIcon ? <DataIcon size={14} /> : ownsOptionsLocation(tab.extensionOptions, tab.url)
       ? <ExtensionIcon icon={tab.extensionOptions?.icon} /> : tab.automationThread
       ? <svg className="pm-browser-controlled-icon" width={14} height={14} viewBox="0 0 32 32">
       <path d="M7 3v24l7-7 5 10 5-2-5-10h9L7 3Z" fill="white" stroke="#16a34a"

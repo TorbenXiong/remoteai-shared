@@ -1,44 +1,18 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { theme } from 'antd';
 import type { MarketText } from '../../provider-market/i18n';
 import { PanelSurface } from './PanelSurface';
 import { usePanelTransport } from './usePanelTransport';
+import { initialPopupSize, usePopupSize } from './usePopupSize';
 import { watchPanelLayout } from './watchPanelLayout';
 
 export interface PopupSelection {
   id: string; name: string; popupUrl: string; tabId: string; viewerSession: string; anchor: HTMLElement;
 }
 
-const initialSize = { width: 320, height: 100 };
 const maxSize = { width: 800, height: 600 };
 const inset = 4;
-const measureInterval = 500;
-const maxRetryInterval = 4000;
-
-function usePopupSize(transport: ReturnType<typeof usePanelTransport>) {
-  const [size, setSize] = useState(initialSize);
-  const request = useRef(transport.request); request.current = transport.request;
-  useEffect(() => {
-    if (!transport.ready) return;
-    let stopped = false, timer: ReturnType<typeof setTimeout>, delay = measureInterval;
-    const measure = async () => {
-      try {
-        const { popupSize } = await request.current({ action: 'measure' });
-        delay = measureInterval;
-        if (!stopped && popupSize && Number.isFinite(popupSize.width) && Number.isFinite(popupSize.height)
-          && popupSize.width > 0 && popupSize.height > 0) {
-          setSize(previous => previous.width === popupSize.width && previous.height === popupSize.height
-            ? previous : popupSize);
-        }
-      } catch { delay = Math.min(maxRetryInterval, delay * 2); }
-      if (!stopped) timer = setTimeout(() => void measure(), delay);
-    };
-    void measure();
-    return () => { stopped = true; clearTimeout(timer); };
-  }, [transport.ready, transport.session]);
-  return size;
-}
 
 function usePopupAnchor(anchor: HTMLElement, close: () => void, native: boolean) {
   const root = useRef<HTMLDivElement>(null);
@@ -80,7 +54,11 @@ export function ExtensionPopup({ popup, t, close }: { popup: PopupSelection; t: 
   const transport = usePanelTransport(popup.id, { popupUrl: popup.popupUrl, tabId: popup.tabId,
     viewerSession: popup.viewerSession }, event => { if (event.type === 'extensionPopupClosed') close(); });
   const { root, bounds: anchor } = usePopupAnchor(popup.anchor, close, transport.native);
-  const size = usePopupSize(transport);
+  const measured = usePopupSize(transport);
+  const [presented, setPresented] = useState(false);
+  const present = useCallback(() => setPresented(true), []);
+  if (!measured && !transport.failed) return null;
+  const size = measured ?? initialPopupSize;
   const width = Math.min(size.width, maxSize.width, window.innerWidth - inset * 2);
   const desiredHeight = Math.min(size.height, maxSize.height);
   const below = window.innerHeight - anchor.bottom - inset * 2, above = anchor.top - inset * 2;
@@ -89,8 +67,8 @@ export function ExtensionPopup({ popup, t, close }: { popup: PopupSelection; t: 
   const top = flip ? anchor.top - height - inset : anchor.bottom + inset;
   return createPortal(<div ref={root} className="browser-extension-popup" role="dialog" aria-label={popup.name}
     style={{ top, left: Math.max(inset, Math.min(anchor.right - width, window.innerWidth - width - inset)), width,
-      height,
+      height, visibility: presented || transport.failed ? 'visible' : 'hidden',
       background: token.colorBgElevated, borderColor: token.colorBorderSecondary, boxShadow: token.boxShadowSecondary }}>
-    <PanelSurface transport={transport} active title={popup.name} t={t} extensionDocument />
+    <PanelSurface transport={transport} active title={popup.name} t={t} extensionDocument onPresented={present} />
   </div>, popup.anchor.closest('[aria-modal="true"]') ?? document.body);
 }
