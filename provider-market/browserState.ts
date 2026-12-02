@@ -3,7 +3,7 @@ import type { BrowserFileAddress } from '../file-preview/resourceAddress';
 import { matchesOptionsPage, type ExtensionOptionsPage } from '../browser/extensions/optionsPage';
 import { pageUrl, resolvedPageUrl, type ProviderMarketSource } from './pageLink';
 
-export type BrowserDataPageKind = 'history' | 'passwords';
+export type BrowserDataPageKind = 'history' | 'passwords' | 'bookmarks';
 export interface BrowserDataPage { kind: BrowserDataPageKind; sourceId?: string }
 
 export interface BrowserTab {

@@ -1,14 +1,15 @@
 import { useState, type CSSProperties } from 'react';
-import { Button, Empty, Input, Modal, Popconfirm, theme } from 'antd';
+import { Button, Empty, Input, Popconfirm, theme } from 'antd';
 import { ArrowDown, ArrowUp, Folder, Pencil, Trash2 } from 'lucide-react';
 import type { MarketText } from '../../provider-market/i18n';
 import { BrowserWebsiteIcon } from '../icons/BrowserWebsiteIcon';
+import { BrowserDataView } from '../data/BrowserDataView';
 import type { Bookmark } from './model';
 import { useBookmarks } from './context';
 import { useBookmarkDrag } from './useBookmarkDrag';
 
-export function BookmarkManager({ t, close, edit, create, visit }: {
-  t: MarketText; close: () => void; edit: (entry: Bookmark) => void;
+export function BookmarkManager({ t, edit, create, visit }: {
+  t: MarketText; edit: (entry: Bookmark) => void;
   create: (kind: Bookmark['kind']) => void; visit: (entry: Bookmark) => void;
 }) {
   const { entries, store } = useBookmarks();
@@ -25,15 +26,14 @@ export function BookmarkManager({ t, close, edit, create, visit }: {
   };
   const colors = { '--border': token.colorBorderSecondary,
     '--text-secondary': token.colorTextSecondary } as CSSProperties;
-  return <Modal open title={t('market.bookmarkManage')} onCancel={close} footer={null} width={680} zIndex={1750}
-    className="browser-chrome" styles={{ body: colors }}>
+  return <BrowserDataView title={t('market.bookmarkManage')}>
     <div className="browser-bookmark-manager-tools">
       <Input value={query} aria-label={t('market.bookmarkSearch')} placeholder={t('market.bookmarkSearch')}
         onChange={event => setQuery(event.target.value)} />
       <Button onClick={() => create('link')}>{t('market.bookmarkAdd')}</Button>
       <Button onClick={() => create('folder')}>{t('market.bookmarkFolder')}</Button>
     </div>
-    <div {...drag.handlers} className="browser-bookmark-list">
+    <div {...drag.handlers} className="browser-bookmark-list" style={colors}>
       {!filtered.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={t('market.bookmarkEmpty')} />}
       {filtered.map(entry => <div className={`browser-bookmark-row ${drag.className(entry.id)}`}
         data-bookmark-id={entry.id} key={entry.id}>
@@ -49,11 +49,11 @@ export function BookmarkManager({ t, close, edit, create, visit }: {
           onClick={() => move(entry, 1)} />
         <Button type="text" aria-label={t('market.bookmarkEdit')} icon={<Pencil size={15} />} onClick={() => edit(entry)} />
         <Popconfirm title={t('market.bookmarkDeleteConfirm')} overlayStyle={{ maxWidth: 400 }} zIndex={1900}
-          overlayClassName="browser-chrome"
+          overlayClassName="browser-chrome" getPopupContainer={trigger => trigger.parentElement!}
           onConfirm={() => store.remove(entry.id)} okText={t('market.bookmarkDelete')} cancelText={t('market.cancel')}>
           <Button type="text" danger aria-label={t('market.bookmarkDelete')} icon={<Trash2 size={15} />} />
         </Popconfirm>
       </div>)}
     </div>
-  </Modal>;
+  </BrowserDataView>;
 }

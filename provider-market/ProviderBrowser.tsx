@@ -15,6 +15,7 @@ import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTi
 import { BrowserTabs } from './BrowserTabs';
 import { BrowserToolbar } from '../browser/BrowserToolbar';
 import { useBrowserBookmarks } from '../browser/bookmarks/useBrowserBookmarks';
+import { BookmarkManager } from '../browser/bookmarks/BookmarkManager';
 import './providerBrowser.css';
 import '../browser/browserChrome.css';
 import { isTauri } from '@tauri-apps/api/core';
@@ -101,7 +102,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [desktopTabs, setDesktopTabs] = useState<Record<string, boolean>>({});
   const [mouseEnabled, setMouseEnabled] = useMousePreference();
   const [mappingsOpen, setMappingsOpen] = useState(false);
-  const [dataPanel, setDataPanel] = useState<BrowserDataPageKind>();
+  const [dataPanel, setDataPanel] = useState<Exclude<BrowserDataPageKind, 'bookmarks'>>();
   const [extensionsOpen, setExtensionsOpen] = useState(false);
   const [popupVisible, setPopupVisible] = useState(false);
   const extensions = useExtensions(open && !compact);
@@ -134,11 +135,13 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     props.onCloseTabs(ids);
   };
   const records = useBrowserRecords({ tabs, activeId, active: open, closeTabs });
-  const openDataPage = (kind: BrowserDataPageKind) => {
+  const openDataPage = (kind: Exclude<BrowserDataPageKind, 'bookmarks'>) => {
     if (compact) setDataPanel(kind);
     else props.onOpenDataPage(kind, activeId);
   };
   const renderDataPage = (page: BrowserDataPage, id: string) => {
+    if (page.kind === 'bookmarks') return <BookmarkManager t={t} create={bookmarks.create} edit={bookmarks.edit}
+      visit={entry => props.onPopup(id, entry.url)} />;
     if (page.kind === 'history') return <BrowserHistory language={props.language} controls={records.controls}
       visit={url => props.onPopup(id, url)} />;
     const source = tabs.find(entry => entry.id === page.sourceId && !entry.dataPage);
@@ -154,6 +157,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     return () => { document.documentElement.style.overscrollBehaviorX = previous; };
   }, [compact, open]);
   const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation,
+    openManager: () => props.onOpenDataPage('bookmarks', activeId),
     newFolderLabel: uiText('client.projectBrowser.newFolder', {}, props.language),
     settingsContent: dismiss => <>
       {(compact || props.mainBrowser) && <BrowserSiteModeSetting desktop={!compact || !!desktopTabs[activeId]} t={t}
@@ -255,7 +259,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     {open && annotation.editor}
     <div ref={annotation.pages} className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
       onCloseTab: id => closeTabs([id]) }}
-      home={home.isHome} bookmarks={bookmarks.manage} t={t} manager={showManager} compact={compact} query={query}
+      home={home.isHome} bookmarks={bookmarks.showAll} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
       blocked={!!annotation.editor || popupVisible || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
