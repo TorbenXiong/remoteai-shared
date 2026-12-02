@@ -73,7 +73,7 @@ export function ActiveDownloadCard(props: DownloadItemProps) {
   const preparation = task.status === 'preparing' ? task.preparation : undefined;
   return <article className={`dw-active-card${selected ? ' is-selected' : ''}${retry ? ' is-warning' : ''}`}
     aria-label={task.name}>
-    <DownloadFileIcon name={task.name} />
+    <DownloadFileIcon task={task} />
     <div className="dw-active-main">
       <div className="dw-active-heading">
         {selecting && <TaskSelection {...props} />}
@@ -115,7 +115,7 @@ export function ReadyDownloadRow(props: DownloadItemProps) {
   const { task, busy, selected, toggle, run, text, allowReveal } = props;
   const completion = downloadCompletionDetails(task, text);
   return <article className={`dw-ready-row${selected ? ' is-selected' : ''}`} aria-label={task.name}>
-    <TaskSelection {...props} /><DownloadFileIcon name={task.name} />
+    <TaskSelection {...props} /><DownloadFileIcon task={task} />
     <div className="dw-file-details" onClick={!busy ? toggle : undefined}>
       <strong>{task.name}</strong>
       <p className="dw-source"><span>{task.source.deviceName}</span>
