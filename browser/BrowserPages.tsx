@@ -87,6 +87,8 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
           anchor={!compact && open && entry.id === activeId && !blocked ? zoomAnchor : null}
           manager={manager} covered={home(entry.id)}>
           {mounted && <Surface tab={entry}
+            onAnnotate={open && entry.id === activeId && !blocked && !manager && annotate
+              ? () => annotate(entry.id) : undefined}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)}
             command={commands[entry.id] ?? null} hideForModal={browser.embedded} obscured={blocked}
             onNavigate={url => (browser.onPageNavigate ?? browser.onNavigate)(entry.id, url)}

@@ -4,6 +4,9 @@
   --pf-border: var(--git-border); --pf-subtle: var(--git-subtle); --pf-hover: var(--git-hover);
   --pf-accent: var(--git-action); --pf-on-accent: var(--git-on-action); --pf-selection: var(--git-accent-bg);
 }
+.project-browser-drawer .resource-download-page {
+  --panel: var(--pf-surface); --ink: var(--pf-ink); --line: var(--pf-border); --muted: var(--pf-muted);
+}
 .project-browser-loading { padding: 16px; text-align: center; color: var(--git-muted); }
 @media (prefers-color-scheme: dark) {
   .project-browser-drawer .pf-editor-host .cm-editor { color-scheme: dark; }

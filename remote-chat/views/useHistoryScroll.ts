@@ -85,7 +85,7 @@ export function useHistoryScroll(
   }, [thread, loadingMore, updateScrollButton, movement, windowed]);
   const onScroll = useCommittedCallback(() => {
     const node = list.current;
-    if (!node) return;
+    if (!node?.clientHeight) return;
     const offsetChange = movement.read(node);
     // Layout and resize effects already remember their restored position before the scroll event arrives.
     if (offsetChange === 0) return;
@@ -98,6 +98,7 @@ export function useHistoryScroll(
   });
   useLayoutEffect(() => {
     const follow = () => {
+      if (!list.current?.clientHeight) return;
       // Follow content size changes after layout instead of measuring on every streamed text commit.
       // Lazy measurements can arrive before the browser dispatches a pending reader scroll.
       if (windowed) onScroll();

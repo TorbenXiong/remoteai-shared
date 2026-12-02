@@ -139,6 +139,7 @@ export function useComposerState(props: ComposerProps) {
     setError('');
     const text = replyWithQuotes(action === 'continue' ? CONTINUE_MESSAGE : draft.text, submittedQuotes);
     if (await draft.submit({ text, attachments: submitted, goalMode: goalMode.enabled,
+      continueInterrupted: action === 'continue',
       onAccepted: () => { attachments.clearSubmitted(submitted); quotes?.clear(submittedQuotes); } })) {
       goalMode.exit();
     }

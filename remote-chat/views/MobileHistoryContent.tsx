@@ -20,7 +20,10 @@ export function MobileHistoryContent({ children, estimate = MESSAGE_ESTIMATE }: 
         if (slot.openDetails[index]) detail.open = true;
       });
       const measure = () => {
-        slot.height = element.getBoundingClientRect().height;
+        const height = element.getBoundingClientRect().height;
+        // Hidden pages have no layout; keep the last measured height for their resident rows.
+        if (!height) return;
+        slot.height = height;
         // Preserve compact continuation spacing when the preceding action bar is recycled.
         element.parentElement?.toggleAttribute('data-history-actions',
           Boolean(element.querySelector('.chat-message-actions')));
