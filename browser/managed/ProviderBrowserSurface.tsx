@@ -53,12 +53,14 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
   state.current = latest;
   const refresh = useRef<() => void>();
   const nativeNavigation = useRef('');
-  const lastCommand = useRef(0);
+  const lastCommand = useRef(command?.sequence ?? 0);
   const needsDesktop = !desktop && Object.keys(tab.headers).length > 0;
   const zoom = useNativeZoom('provider', desktop && !!tab.url && !failed && !unsupported);
   useEffect(() => {
     if (!desktop || !host.current) return;
     const element = host.current;
+    const doc = element.ownerDocument;
+    const view = doc.defaultView ?? window;
     const session = nativeBrowserSession(tab.id, (reason) => {
       setUnsupported(String(reason).includes('market.browserHeadersUnsupported')); setFailed(true);
       state.current.onLoadingChange?.(false);
@@ -66,16 +68,16 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
     let frame = 0;
     let modalVisible = false;
     const sync = () => {
-      cancelAnimationFrame(frame);
-      frame = requestAnimationFrame(() => {
+      view.cancelAnimationFrame(frame);
+      frame = view.requestAnimationFrame(() => {
         const current = state.current;
         const bounds = element.getBoundingClientRect();
-        const visible = current.active && !modalVisible && !document.hidden && bounds.width > 0 && bounds.height > 0;
+        const visible = current.active && !modalVisible && !doc.hidden && bounds.width > 0 && bounds.height > 0;
         if (!current.tab.url) return;
-        session.update({ url: current.tab.url, headers: current.tab.headers,
+        session.update({ url: current.tab.url, headers: current.tab.headers, windowId: doc.documentElement.dataset.browserWindow,
           headerOrigin: current.tab.headerOrigin, visible, preservePreview: current.obscured || modalVisible,
           navigate: nativeNavigation.current !== current.tab.url,
-          bounds: nativeSurfaceBounds(bounds, current.pageFullscreen && visible) });
+          bounds: nativeSurfaceBounds(bounds, current.pageFullscreen && visible, view) });
       });
     };
     refresh.current = sync;
@@ -87,16 +89,17 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
         if (typeof payload.pageFullscreen === 'boolean') setPageFullscreen(payload.pageFullscreen);
         if (payload.popup && payload.url) { state.current.onPopup(payload.url); return; }
         if (typeof payload.loading === 'boolean') state.current.onLoadingChange?.(payload.loading);
+        if (payload.url) {
+          rememberWebsiteIcons(payload.url, payload.icons);
+          nativeNavigation.current = payload.url;
+          state.current.onNavigate(payload.url);
+        }
         if (payload.pageTitle) state.current.onPageTitle?.(payload.pageTitle);
         if (payload.visited && payload.url) {
           const page = { url: payload.url, title: payload.title ?? '' };
           state.current.onVisit?.(page);
           state.current.onPageTitle?.(page);
         }
-        if (!payload.url) return;
-        rememberWebsiteIcons(payload.url, payload.icons);
-        nativeNavigation.current = payload.url;
-        state.current.onNavigate(payload.url);
       });
     void unlisten.catch(() => setFailed(true));
     const observer = new ResizeObserver(sync); observer.observe(element);
@@ -107,18 +110,18 @@ function PlatformBrowserSurface(props: BrowserSurfaceProps) {
       if (visible !== modalVisible) { modalVisible = visible; sync(); }
     };
     const overlays = new MutationObserver(checkModal);
-    overlays.observe(document.body, { childList: true, subtree: true, attributes: true,
+    overlays.observe(doc.body, { childList: true, subtree: true, attributes: true,
       attributeFilter: browserOverlayAttributes });
     checkModal();
-    window.addEventListener('resize', sync);
-    window.addEventListener('scroll', sync, true);
-    document.addEventListener('animationend', sync, true);
-    document.addEventListener('visibilitychange', sync);
+    view.addEventListener('resize', sync);
+    view.addEventListener('scroll', sync, true);
+    doc.addEventListener('animationend', sync, true);
+    doc.addEventListener('visibilitychange', sync);
     sync();
     return () => {
-      stopMappings(); refresh.current = undefined; cancelAnimationFrame(frame); observer.disconnect(); overlays.disconnect();
-      window.removeEventListener('resize', sync); document.removeEventListener('visibilitychange', sync);
-      window.removeEventListener('scroll', sync, true); document.removeEventListener('animationend', sync, true);
+      stopMappings(); refresh.current = undefined; view.cancelAnimationFrame(frame); observer.disconnect(); overlays.disconnect();
+      view.removeEventListener('resize', sync); doc.removeEventListener('visibilitychange', sync);
+      view.removeEventListener('scroll', sync, true); doc.removeEventListener('animationend', sync, true);
       // Listener registration failure is already surfaced above; cleanup has nothing to remove then.
       void unlisten.then((stop) => stop()).catch(() => {});
       void session.close().catch((error) => console.error('Provider browser close failed', error));

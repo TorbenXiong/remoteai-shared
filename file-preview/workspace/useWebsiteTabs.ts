@@ -2,7 +2,7 @@ import { useCallback, useContext, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { message } from 'antd';
 import { createBrowserTab, moveTab, navigateTab, openFileInTab, openBrowserDataTab, openExtensionOptionsTab,
-  type BrowserAction, type BrowserDataPageKind, type BrowserTab }
+  type BrowserAction, type BrowserDataPageKind, type BrowserPageTitle, type BrowserTab }
   from '../../provider-market/browserState';
 import { pageUrl } from '../../provider-market/pageLink';
 import { browserMappings } from '../../port-mapping/browserMappings';
@@ -58,11 +58,24 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     const resource = browserResourcePage(resources.get(id), url);
     setState(current => ({ ...current, tabs: current.tabs.map(tab => {
       if (tab.id !== id) return tab;
+      if (tab.url === url) return tab;
       if (ownsOptionsLocation(tab.extensionOptions, url)) return navigateTab(tab, url);
       if (!resource && !pageUrl(url)) return tab;
       return resource ? visitResource(tab, resource) : { ...navigateTab(tab, url), title: pageTitle(url) };
     }) }));
   }, [resources]);
+  const onTabTitle = useCallback((id: string, page: BrowserPageTitle, requested: string) => {
+    const title = page.title.trim().slice(0, 512);
+    if (!title) return;
+    setState(current => {
+      const index = current.tabs.findIndex(tab => tab.id === id && tab.title !== title
+        && (tab.url === requested || tab.url === page.url));
+      if (index < 0) return current;
+      const tabs = [...current.tabs];
+      tabs[index] = { ...tabs[index], title };
+      return { ...current, tabs };
+    });
+  }, []);
   const navigate = useCallback(async (id: string, url: string, options: {
     resolved?: boolean; resolve?: (url: string) => Promise<string>;
   } = {}) => {
@@ -169,7 +182,10 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
       ? current.tabs : [...current.tabs, { ...createBrowserTab(), ...tab,
         title: pageTitle(tab.url), automationThread: tab.threadId, automationClient: owner }] }));
   }, [client]);
-  return { ...state, open, reset, adopt, remove, resources, openResource, selectResource, onOpenFile: openFile,
+  const showTab = (tab: BrowserTab) => setState(current => ({ ...current, activeId: tab.id,
+    tabs: current.tabs.some(entry => entry.id === tab.id)
+      ? current.tabs.map(entry => entry.id === tab.id ? tab : entry) : [...current.tabs, tab] }));
+  return { ...state, open, reset, adopt, remove, resources, openResource, selectResource, onTabTitle, showTab, onOpenFile: openFile,
     onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) =>
       setState(current => ({ ...current, ...openExtensionOptionsTab(current.tabs, page, url) })),
     onCloseTab: close, onCloseTabs: closeTabs, onNewTab: add,
@@ -179,5 +195,5 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
       setState(current => ({ ...current, ...openBrowserDataTab(current.tabs, kind, opener) })),
     onSelect: (activeId: string) => setState(current => ({ ...current, activeId })),
     onNavigate: (id: string, url: string) => { void navigate(id, url); }, onPageNavigate: pageNavigate,
-    onPopup: (_id: string, url: string) => { if (pageUrl(url)) add(url, true); }, onAction: action };
+    onPopup: (_id: string, url: string) => pageUrl(url) ? add(url, true) : undefined, onAction: action };
 }

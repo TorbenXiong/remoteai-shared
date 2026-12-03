@@ -102,14 +102,16 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
               if (url !== entry.url) (browser.onPageNavigate ?? browser.onNavigate)(entry.id, url);
               if (title) updatePage(entry.id, { url, title, requested: url });
             }} />}
-          {mounted && !file && !options && <Surface tab={entry}
+          {mounted && !file && !options && <Surface tab={entry} ownerDocument={browser.popupDocument}
             onAnnotate={open && entry.id === activeId && !blocked && !manager && annotate
               ? () => annotate(entry.id) : undefined}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)}
             command={commands[entry.id] ?? null} hideForModal={browser.embedded} obscured={blocked}
             onNavigate={url => (browser.onPageNavigate ?? browser.onNavigate)(entry.id, url)}
             onPopup={url => browser.onPopup(entry.id, url)}
-            onPageTitle={(page, requested = page.url) => updatePage(entry.id, { ...page, requested })}
+            onPageTitle={(page, requested = page.url) => {
+              updatePage(entry.id, { ...page, requested }); browser.onTabTitle?.(entry.id, page, requested);
+            }}
             onVisit={page => {
               if (compact && page.url !== entry.url && /^https?:\/\//i.test(page.url)) {
                 observed.current.set(entry.id, { requested: entry.url, url: page.url });

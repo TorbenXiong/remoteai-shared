@@ -54,5 +54,5 @@ export function BrowserTabHoverCard({ anchor, tab, visit, language, t, stay, lea
     {site && <div className="pm-tab-hover-memory" style={{ background: token.colorFillQuaternary,
       color: token.colorTextSecondary }}><Gauge aria-hidden size="1.2em" />
       {memoryLabel(measurable ? bytes : null, language, t)}</div>}
-  </div>, overlay ?? document.body);
+  </div>, overlay ?? anchor.ownerDocument.body);
 }

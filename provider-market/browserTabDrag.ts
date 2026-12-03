@@ -1,10 +1,17 @@
 import { browserTabDragLayout } from './browserTabDragLayout';
+import type { FindTabDrop, TabDrop } from '../browser/tabWindows/geometry';
+import { tabWindowDragPreview } from '../browser/tabWindows/dragPreview';
 
 export type ReorderBrowserTab = (id: string, targetId: string, after: boolean) => void;
-export interface BrowserTabDragActions { reorder: ReorderBrowserTab; select: (id: string) => void }
+export interface BrowserTabDragActions {
+  reorder: ReorderBrowserTab; select: (id: string) => void;
+  dropOutside?: (drop: TabDrop) => void;
+  findDrop?: FindTabDrop;
+}
 
 const SCROLL_EDGE = 32;
 const SCROLL_SPEED = 600;
+const DETACH_MARGIN = 8;
 
 /** Share one captured pointer with bookmark drops; only horizontal movement engages tab sorting. */
 export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDragActions, start: {
@@ -15,13 +22,16 @@ export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDr
   if (!strip || !source?.dataset.path) return;
   const id = source.dataset.path;
   const layout = browserTabDragLayout(strip, source);
+  const preview = actions.dropOutside && tabWindowDragPreview(source);
   const initialScroll = strip.scrollLeft;
   let point = start, frame = 0, previousTime = 0;
   let sorting = false, ended = false, inside = false;
+  let outside = false;
+  let marker: HTMLElement | null = null;
   let destination: { id: string; after: boolean } | undefined;
   const render = () => {
     const bounds = strip.getBoundingClientRect();
-    inside = point.y >= bounds.top && point.y <= bounds.bottom;
+    inside = !outside && point.y >= bounds.top && point.y <= bounds.bottom;
     const delta = point.x - start.x + strip.scrollLeft - initialScroll;
     destination = layout.preview(inside ? delta : 0);
   };
@@ -38,9 +48,25 @@ export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDr
     frame = requestAnimationFrame(scroll);
   };
   return {
-    update(x: number, y: number) {
+    update(event: PointerEvent) {
       if (ended) return;
+      const { clientX: x, clientY: y } = event;
       point = { x, y };
+      const bar = (strip.closest('.pm-browser-titlebar') ?? strip).getBoundingClientRect();
+      const width = strip.ownerDocument.defaultView?.innerWidth ?? bar.right;
+      const scrollAtEdge = strip.scrollWidth > strip.clientWidth && x >= 0 && x <= width;
+      const horizontal = scrollAtEdge ? 0 : Math.max(bar.left - x, x - bar.right);
+      outside = !!preview && Math.max(bar.top - y, y - bar.bottom, horizontal) > DETACH_MARGIN;
+      marker?.removeAttribute('data-tab-insert'); marker = null;
+      if (outside) {
+        preview?.show(point);
+        const hit = actions.findDrop?.({ id, strip, point: { x: event.screenX, y: event.screenY } });
+        if (hit?.insertion) {
+          marker = hit.strip.querySelector<HTMLElement>(`[data-path="${CSS.escape(hit.insertion.id)}"]`);
+          if (marker) marker.dataset.tabInsert = hit.insertion.after ? 'after' : 'before';
+        }
+      }
+      else preview?.hide();
       if (!sorting && Math.abs(x - start.x) <= Math.abs(y - start.y)) return;
       if (!sorting) {
         sorting = true; actions.select(id);
@@ -49,13 +75,18 @@ export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDr
       render();
       if (!frame) frame = requestAnimationFrame(scroll);
     },
-    finish(commit: boolean) {
+    finish(commit: boolean, event?: PointerEvent) {
       if (ended) return;
       ended = true; cancelAnimationFrame(frame);
+      preview?.hide();
+      marker?.removeAttribute('data-tab-insert');
       const target = commit && inside && source.isConnected ? destination : undefined;
       source.removeAttribute('data-tab-dragging'); strip.removeAttribute('data-tab-dragging');
       layout.finish(target);
       if (target) actions.reorder(id, target.id, target.after);
+      if (commit && event && outside && source.isConnected) {
+        actions.dropOutside?.({ id, strip, point: { x: event.screenX, y: event.screenY } });
+      }
     },
   };
 }

@@ -20,6 +20,7 @@ import './bookmarks.css';
 
 
 export function useBrowserBookmarks(options: {
+  owner?: Document;
   tab?: BrowserTab; t: MarketText; navigate: (url: string) => void; newTab: (url: string) => void;
   annotation?: { enabled: boolean; open: () => void };
   reload?: () => void; newFolderLabel: string; openManager: () => void;
@@ -35,7 +36,7 @@ export function useBrowserBookmarks(options: {
   const [drawer, setDrawer] = useState(false);
   const [editor, setEditor] = useState<{ entry: Bookmark; creatingInFolder?: boolean }>();
   const [deleting, setDeleting] = useState<Bookmark>();
-  const drag = useBookmarkDrag(store, 'x');
+  const drag = useBookmarkDrag(store, 'x', options.owner);
   const address = tab && bookmarkUrl(tab.url);
   const saved = address && entries.find(entry => entry.kind === 'link' && entry.url === address);
   const current = useCurrentBookmark({ url: tab?.url ?? '', title: tab?.title ?? '', newId: () => randomUUID() });

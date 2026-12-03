@@ -1,4 +1,5 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import type { Language } from '@remoteai/i18n';
 import { isTauri } from '@tauri-apps/api/core';
 import { BrowserContents } from '../provider-market/ProviderBrowser';
@@ -11,6 +12,26 @@ import { marketText } from '../provider-market/i18n';
 import { useCompactBrowser } from './bookmarks/useCompactBrowser';
 import './browserPage.css';
 import { BrowserClientContext } from '../file-preview/workspace/browserClient';
+import { useBrowserTabWindows } from './tabWindows/useBrowserTabWindows';
+import type { BrowserPopup } from './tabWindows/popup';
+
+function DetachedWindow({ popup, children }: {
+  popup: BrowserPopup; children: (fullscreen: boolean, toggle: () => void) => ReactNode;
+}) {
+  const doc = popup.container.ownerDocument;
+  const [fullscreen, setFullscreen] = useState(!!doc.fullscreenElement);
+  useEffect(() => {
+    const changed = () => setFullscreen(!!doc.fullscreenElement);
+    doc.addEventListener('fullscreenchange', changed);
+    return () => doc.removeEventListener('fullscreenchange', changed);
+  }, [doc]);
+  const toggle = () => {
+    const change = doc.fullscreenElement ? doc.exitFullscreen() : popup.container.requestFullscreen();
+    void change.catch(error => console.debug('Browser fullscreen unavailable', error));
+  };
+  return createPortal(<section className="pm-browser browser-main-page">{children(fullscreen, toggle)}</section>,
+    popup.container);
+}
 
 /** Reuse the established engine and tabs without tying the main browser to a conversation. */
 export function BrowserPage({ language, active = true, onClose, onReferenced, homeBaseUrl, homeTransport, sidebarToggle,
@@ -23,12 +44,11 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   const standalone = useWebsiteTabs();
   const browser = navigation?.browser ?? standalone;
   const client = useContext(BrowserClientContext);
-  const activeTab = browser.tabs.find(tab => tab.id === browser.activeId);
-  const browserClient = activeTab?.extensionOptions?.client ?? activeTab?.automationClient ?? client;
   const [expanded, setExpanded] = useState(false);
   const host = useRef<HTMLElement>(null);
+  const windows = useBrowserTabWindows(browser, () => (!expanded && tabBarHost) || host.current, marketText(language));
   const compact = useCompactBrowser() && !isTauri();
-  const homeUrl = useNavigationBrowserHome(homeBaseUrl, active && !compact, homeTransport);
+  const homeUrl = useNavigationBrowserHome(homeBaseUrl, (active || windows.popups.length > 0) && !compact, homeTransport);
   useEffect(() => { if (!active) setExpanded(false); }, [active]);
   useLayoutEffect(() => {
     const element = host.current;
@@ -50,20 +70,25 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
     initialized.current = true;
     if (!browser.tabs.length) browser.onNewTab();
   }, [browser.onNewTab]);
-  const closeTabs = (ids: string[]) => {
-    browser.onCloseTabs(ids);
-    if (browser.tabs.every(tab => ids.includes(tab.id))) browser.onNewTab();
+  const contents = (fullscreen: boolean, toggle: () => void, popup?: BrowserPopup) => {
+    const model = windows.forWindow(popup?.id);
+    const tab = model.tabs.find(entry => entry.id === model.activeId);
+    const owner = tab?.extensionOptions?.client ?? tab?.automationClient ?? client;
+    return <BrowserClientContext.Provider value={owner}>
+      <BrowserContents {...model} embedded mainBrowser onReferenced={onReferenced} language={language}
+        open={!!popup || active} Surface={NavigationBrowserSurface} popupDocument={popup?.container.ownerDocument}
+        tabBarStart={!popup && sidebarToggle} tabBarHost={popup || expanded ? null : tabBarHost}
+        windowControls={!popup && windowControls} onClose={() => { setExpanded(false); onClose?.(); }}
+        fullscreen={fullscreen} toggleFullscreen={toggle} />
+    </BrowserClientContext.Provider>;
   };
   return <BrowserResourcesContext.Provider value={browser.resources}>
     <NavigationBrowserHomeContext.Provider value={compact ? '' : homeUrl}>
     <section ref={host} hidden={!active} className={`pm-browser browser-main-page${expanded ? ' browser-main-expanded' : ''}`}
     aria-label={marketText(language)('market.browserNavigation')}>
-    <BrowserClientContext.Provider value={browserClient}>
-    <BrowserContents {...browser} embedded mainBrowser onReferenced={onReferenced} language={language} open={active} Surface={NavigationBrowserSurface}
-      tabBarStart={sidebarToggle} tabBarHost={expanded ? null : tabBarHost} windowControls={windowControls}
-      onCloseTab={id => closeTabs([id])} onCloseTabs={closeTabs}
-      onClose={() => { setExpanded(false); onClose?.(); }}
-      fullscreen={expanded} toggleFullscreen={() => setExpanded(value => !value)} />
-    </BrowserClientContext.Provider>
-  </section></NavigationBrowserHomeContext.Provider></BrowserResourcesContext.Provider>;
+    {contents(expanded, () => setExpanded(value => !value))}
+  </section>
+  {windows.popups.map(popup => <DetachedWindow key={popup.id} popup={popup}>
+    {(fullscreen, toggle) => contents(fullscreen, toggle, popup)}</DetachedWindow>)}
+  </NavigationBrowserHomeContext.Provider></BrowserResourcesContext.Provider>;
 }

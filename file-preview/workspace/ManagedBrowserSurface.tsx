@@ -15,6 +15,8 @@ import { useNativeZoom, type NativeZoomEvent } from '../../browser/zoom/nativeZo
 import { rememberWebsiteIcons } from '../../browser/icons/websiteIcons';
 import { BrowserPreviewMenu } from '../../browser/BrowserPreviewMenu';
 
+const placements = new Map<string, HTMLElement>();
+
 export function WebsiteBrowserSurface(props: BrowserSurfaceProps) {
   if (!props.tab.automationThread) return <ProviderBrowserSurface {...props} />;
   return props.tab.automationClient
@@ -66,6 +68,8 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
   useEffect(() => {
     if (!client.native || !host.current) return;
     const element = host.current;
+    const doc = element.ownerDocument, view = doc.defaultView ?? window;
+    placements.set(tab.id, element);
     let stopped = false;
     const session = nativeSurfaceSession<Parameters<typeof placeBrowser>[0] & { preservePreview: boolean }>({
       apply: async ({ preservePreview: _preview, ...request }) => {
@@ -84,19 +88,19 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
     const sync = () => {
       const bounds = element.getBoundingClientRect();
       const modal = hasBrowserOverlay(element);
-      const visible = current.current.active && !document.hidden && !modal && bounds.width > 0 && bounds.height > 0;
+      const visible = current.current.active && !doc.hidden && !modal && bounds.width > 0 && bounds.height > 0;
       session.update({ threadId: tab.automationThread, tabId: tab.id,
         visible, preservePreview: Boolean(current.current.obscured || modal),
-        bounds: nativeSurfaceBounds(bounds, current.current.pageFullscreen && visible) });
+        bounds: nativeSurfaceBounds(bounds, current.current.pageFullscreen && visible, view) });
     };
     refresh.current = sync;
     const observer = new ResizeObserver(sync); observer.observe(element);
     if (element.parentElement) observer.observe(element.parentElement);
     const overlays = new MutationObserver(sync);
-    overlays.observe(document.body, { childList: true, subtree: true, attributes: true,
+    overlays.observe(doc.body, { childList: true, subtree: true, attributes: true,
       attributeFilter: browserOverlayAttributes });
-    window.addEventListener('resize', sync); window.addEventListener('scroll', sync, true);
-    document.addEventListener('visibilitychange', sync);
+    view.addEventListener('resize', sync); view.addEventListener('scroll', sync, true);
+    doc.addEventListener('visibilitychange', sync);
     type PageEvent = { url?: string; popup?: boolean; icons?: string[] } & NativeZoomEvent & NativePageFullscreenEvent;
     const listener = listen<PageEvent>(
       `conversation-browser-${tab.id}`, ({ payload }) => {
@@ -108,12 +112,16 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
     void listener.catch(() => setFailed(true)); sync();
     return () => {
       stopped = true; refresh.current = undefined; observer.disconnect(); overlays.disconnect();
-      window.removeEventListener('resize', sync); window.removeEventListener('scroll', sync, true);
-      document.removeEventListener('visibilitychange', sync);
+      view.removeEventListener('resize', sync); view.removeEventListener('scroll', sync, true);
+      doc.removeEventListener('visibilitychange', sync);
       void listener.then(stop => stop()).catch(() => {});
       // Preserve the model's tab when the user switches conversations; only release its screen placement.
-      void session.close().then(() => placeBrowser({ threadId: tab.automationThread, tabId: tab.id,
-        visible: false, bounds: { x: 0, y: 0, width: 1, height: 1 } }))
+      void session.close().then(() => {
+        if (placements.get(tab.id) !== element) return;
+        placements.delete(tab.id);
+        return placeBrowser({ threadId: tab.automationThread, tabId: tab.id,
+          visible: false, bounds: { x: 0, y: 0, width: 1, height: 1 } });
+      })
         .catch(error => console.debug('Browser preview already closed', error));
     };
   }, [client, tab.id, tab.automationThread, preview]);

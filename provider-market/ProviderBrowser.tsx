@@ -45,10 +45,12 @@ import { Settings } from 'lucide-react';
 import { BrowserOverlayProvider, useBrowserOverlay } from '../browser/overlays/BrowserOverlayProvider';
 import { WebsiteDownloadsContext } from '../browser/downloads/context';
 import type { ReorderBrowserTab } from './browserTabDrag';
+import type { FindTabDrop, TabDrop } from '../browser/tabWindows/geometry';
 
 const useMousePreference = mousePreference(() => localStorage);
 
 export interface BrowserSurfaceProps {
+  ownerDocument?: Document;
   onAnnotate?: () => void;
   tab: BrowserTab; active: boolean; command: { sequence: number; action: BrowserAction } | null;
   onNavigate: (url: string) => void; t: MarketText;
@@ -65,6 +67,10 @@ export interface BrowserWindowProps {
   onSelect: (id: string) => void; onCloseTab: (id: string) => void; onNewTab: () => void; onClose: () => void;
   onCloseTabs: (ids: string[]) => void;
   onReorderTab?: ReorderBrowserTab;
+  onTabTitle?: (id: string, page: BrowserPageTitle, requested: string) => void;
+  onDropTabOutside?: (drop: TabDrop) => void;
+  findTabDrop?: FindTabDrop;
+  popupDocument?: Document;
   onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => void;
   onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => void;
   onNavigate: (id: string, url: string) => void; onAction: (id: string, action: BrowserAction) => void;
@@ -80,7 +86,7 @@ export function BrowserContents(props: BrowserWindowProps & {
   mainBrowser?: boolean; windowControls?: ReactNode; tabBarHost?: HTMLElement | null;
   onPageNavigate?: (id: string, url: string) => void; tabBarStart?: ReactNode;
 }) {
-  return <BrowserOverlayProvider><BrowserContentsView {...props} /></BrowserOverlayProvider>;
+  return <BrowserOverlayProvider popupDocument={props.popupDocument}><BrowserContentsView {...props} /></BrowserOverlayProvider>;
 }
 
 function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
@@ -135,6 +141,10 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     props.onCloseTabs(ids);
   };
   const records = useBrowserRecords({ tabs, activeId, active: open, closeTabs });
+  const windowTitle = tab?.title || t('market.browserNewTab');
+  useEffect(() => {
+    if (props.popupDocument) props.popupDocument.title = windowTitle;
+  }, [props.popupDocument, windowTitle]);
   const openDataPage = (kind: Exclude<BrowserDataPageKind, 'bookmarks'>) => {
     if (compact) setDataPanel(kind);
     else props.onOpenDataPage(kind, activeId);
@@ -156,7 +166,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     document.documentElement.style.overscrollBehaviorX = 'none';
     return () => { document.documentElement.style.overscrollBehaviorX = previous; };
   }, [compact, open]);
-  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation,
+  const bookmarks = useBrowserBookmarks({ tab: displayTab, t, annotation, owner: props.popupDocument,
     openManager: () => props.onOpenDataPage('bookmarks', activeId),
     newFolderLabel: uiText('client.projectBrowser.newFolder', {}, props.language),
     settingsContent: dismiss => <>
@@ -212,7 +222,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     });
   }, [tabs]);
   const tabBar = !compact && <div className="pm-browser-titlebar"
-    {...bookmarks.tabDragHandlers(tabs, props.onReorderTab && { reorder: props.onReorderTab, select: props.onSelect })}
+    {...bookmarks.tabDragHandlers(tabs, props.onReorderTab && {
+      reorder: props.onReorderTab, select: props.onSelect, dropOutside: props.onDropTabOutside,
+      findDrop: props.findTabDrop })}
     data-tauri-drag-region={props.windowControls ? true : undefined}>
     {props.tabBarStart}
     <div className="pm-browser-tab-controls">
@@ -261,7 +273,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.showAll} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!!annotation.editor || popupVisible || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}

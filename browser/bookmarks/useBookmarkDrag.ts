@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 
 import { bookmarkInFolder, pageBookmark, type Bookmark, type BookmarkDragSource } from './model';
 import type { BookmarkStore } from './store';
 import { createBrowserTabDrag, type BrowserTabDragActions } from '../../provider-market/browserTabDrag';
+import { rememberClientOrigin } from '../tabWindows/geometry';
 
 const DRAG_THRESHOLD = 6;
 const FOLDER_EDGE = 0.25;
@@ -37,13 +38,13 @@ function dropTarget(drag: Drag, event: globalThis.PointerEvent, root: HTMLElemen
 }
 
 /** Pointer sorting also works in Windows WebViews where native file drag handlers own HTML drops. */
-export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
+export function useBookmarkDrag(store: BookmarkStore, axis: Axis, owner?: Document) {
   const root = useRef<HTMLDivElement>(null);
   const drag = useRef<Drag>();
   const suppressClick = useRef(false);
   const [preview, setPreview] = useState<{ source?: BookmarkDragSource; target?: Target }>();
   useEffect(() => {
-    const view = root.current?.ownerDocument.defaultView ?? window;
+    const view = owner?.defaultView ?? root.current?.ownerDocument.defaultView ?? window;
     const resolve = (current: Drag, event: globalThis.PointerEvent) => root.current
       ? dropTarget(current, event, root.current, { axis, entries: store.snapshot().entries }) : undefined;
     const cancel = () => {
@@ -59,7 +60,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
       if (!current.moved && Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD) return;
       current.moved = true; suppressClick.current = true; event.preventDefault();
       current.element.setPointerCapture(current.pointer);
-      current.tab?.update(event.clientX, event.clientY);
+      current.tab?.update(event);
       setPreview({ source: current.source, target: resolve(current, event) });
     };
     const up = (event: globalThis.PointerEvent) => {
@@ -67,8 +68,8 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
       if (!current || current.pointer !== event.pointerId) return;
       const target = current.moved && resolve(current, event);
       if (current.moved) {
-        current.tab?.update(event.clientX, event.clientY);
-        current.tab?.finish(true);
+        current.tab?.update(event);
+        current.tab?.finish(!target, event);
       }
       cancel();
       if (!target) return;
@@ -91,7 +92,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
       view.removeEventListener('keydown', key, true); view.removeEventListener('contextmenu', cancel, true);
       cancel();
     };
-  }, [axis, store]);
+  }, [axis, store, owner]);
   const start = (event: PointerEvent, tabs?: Page[], sorting?: BrowserTabDragActions) => {
     suppressClick.current = false;
     if ((!root.current && !sorting) || event.button !== 0 || !event.isPrimary) return;
@@ -99,6 +100,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
     const element = tabs ? hit.closest<HTMLElement>('[role=tab]')
       : hit.closest('[data-bookmark-drag]')?.closest<HTMLElement>('[data-bookmark-id]');
     if (!element) return;
+    if (element.ownerDocument.defaultView) rememberClientOrigin(element.ownerDocument.defaultView, event.nativeEvent);
     let source: BookmarkDragSource | undefined;
     if (tabs) {
       const id = element.closest<HTMLElement>('[data-path]')?.dataset.path;
@@ -112,6 +114,7 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis) {
     }
     drag.current = { source, x: event.clientX, y: event.clientY, pointer: event.pointerId, element, moved: false,
       tab: tabs && sorting ? createBrowserTabDrag(element, sorting, { x: event.clientX, y: event.clientY }) : undefined };
+    if (sorting && event.pointerType === 'mouse') element.setPointerCapture(event.pointerId);
   };
   const click = (event: MouseEvent) => {
     if (suppressClick.current && event.detail) { event.preventDefault(); event.stopPropagation(); }

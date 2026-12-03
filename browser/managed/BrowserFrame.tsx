@@ -6,6 +6,7 @@ import { WebsiteDownloadsContext } from '../downloads/context';
 import { observeFrameDownloads } from '../downloads/frameDownloads';
 import { isHostedWebApp } from '../../platform/localBackend';
 import { HostedBrowserSurface } from './HostedBrowserSurface';
+import { restoreBrowserFrame, takeBrowserFrame, transferredAddress } from '../tabWindows/frameTransfer';
 
 export function BrowserFrame(props: BrowserSurfaceProps & { onError: () => void }) {
   if (isHostedWebApp) return <HostedBrowserSurface {...props} key={props.tab.url} />;
@@ -13,7 +14,7 @@ export function BrowserFrame(props: BrowserSurfaceProps & { onError: () => void 
 }
 
 /** Browser-hosted previews cannot retain a cross-origin document when cancelling its navigation. */
-function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, t, onError }:
+function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPageTitle, t, onError, ownerDocument }:
   BrowserSurfaceProps & { onError: () => void }) {
   const frame = useRef<HTMLIFrameElement>(null);
   const titleObserver = useRef<MutationObserver>();
@@ -28,6 +29,11 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
   }, []);
   const lastCommand = useRef(command?.sequence ?? 0);
   const [attempt, setAttempt] = useState(0);
+  const owner = ownerDocument ?? document;
+  const arrival = useRef<{ requested: string; url?: string }>();
+  if (!arrival.current || arrival.current.requested !== tab.url) {
+    arrival.current = { requested: tab.url, url: transferredAddress(owner, tab.id, tab.url) };
+  }
   const managed = Boolean(downloads);
   useEffect(() => {
     observeDownloads();
@@ -49,7 +55,8 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
     }
     current.current.onLoadingChange?.(false);
   }, [command]);
-  return <iframe ref={frame} key={attempt} src={tab.url} title={tab.title || t('market.browserNewTab')}
+  return <iframe ref={frame} key={attempt} src={arrival.current.url ?? tab.url}
+    data-browser-frame={tab.url} title={tab.title || t('market.browserNewTab')}
     allow="microphone; camera; geolocation; fullscreen"
     sandbox={`allow-scripts allow-forms allow-same-origin${managed ? ' allow-downloads' : ''}`}
     referrerPolicy="no-referrer"
@@ -61,6 +68,8 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
         const page = frame.current?.contentWindow;
         if (!page || page.location.href === 'about:blank') return;
         const doc = page.document;
+        const saved = takeBrowserFrame(owner, tab.id, tab.url);
+        if (saved) restoreBrowserFrame(doc, saved);
         const reportTitle = () => onPageTitle?.({ url: doc.URL, title: doc.title }, tab.url);
         reportTitle();
         titleObserver.current = new MutationObserver(reportTitle);

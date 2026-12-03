@@ -3,7 +3,7 @@ import { expect, type Locator, type Page, type TestInfo } from '@playwright/test
 const TITLES = ['使用指南', '项目概览 · Remote AI', '帮助中心与常见问题'];
 
 async function prepare(page: Page, entry: string) {
-  await page.route('**/tab-sorting/*', route => {
+  await page.context().route('**/tab-sorting/*', route => {
     const title = TITLES[Number(new URL(route.request().url()).pathname.split('/').at(-1))];
     return route.fulfill({ contentType: 'text/html; charset=utf-8', body:
       `<title>${title}</title><main style="padding:32px;font:16px system-ui"><h1>${title}</h1>
@@ -31,6 +31,58 @@ async function startDrag(page: Page, source: Locator, target: Locator, after = f
   await page.mouse.move(to.x + (after ? to.width - 2 : 2), to.y + to.height / 2, { steps: 8 });
 }
 
+export async function dockTabAtEnd(page: Page, popup: Page, titlebar: Locator) {
+  const target = await titlebar.boundingBox();
+  const source = await popup.getByRole('tab').boundingBox();
+  if (!target || !source) throw new Error('Missing cross-window tabs');
+  const sample = async (view: Page, x: number, y: number) => {
+    const origin = view.evaluate(() => new Promise<{ x: number; y: number }>(resolve =>
+      window.addEventListener('pointermove', event => resolve({
+        x: event.screenX - event.clientX, y: event.screenY - event.clientY,
+      }), { once: true })));
+    await view.mouse.move(x, y); return origin;
+  };
+  // The exposed right edge is accessible even in headless Chromium where both windows start at (0, 0).
+  const end = target.x + target.width - 4;
+  const parentOrigin = await sample(page, end, target.y + 12);
+  const childOrigin = await sample(popup, source.x + 30, source.y + 14);
+  await popup.mouse.down();
+  await popup.mouse.move(source.x + 32, source.y + 48, { steps: 4 });
+  await popup.mouse.move(end + parentOrigin.x - childOrigin.x,
+    target.y + 12 + parentOrigin.y - childOrigin.y, { steps: 8 });
+  await expect(titlebar.locator('[data-tab-insert="after"]')).toHaveCount(1);
+  await popup.mouse.up();
+}
+
+async function verifyWindowTransfer(page: Page, info: TestInfo, browser: Locator) {
+  const tabs = browser.getByRole('tab');
+  await tabs.first().evaluate(node => Promise.all(node.parentElement!.parentElement!.getAnimations({ subtree: true })
+    .map(animation => animation.finished.catch(() => {}))));
+  const from = await tabs.first().boundingBox();
+  if (!from) throw new Error('Missing source tab');
+  await page.mouse.move(from.x + 25, from.y + from.height / 2); await page.mouse.down();
+  await page.mouse.move(from.x + 25, 140, { steps: 8 });
+  await page.mouse.move(400, 400);
+  const popupOpened = page.waitForEvent('popup');
+  await page.mouse.up();
+  const popup = await popupOpened;
+  await expect(popup.getByRole('tab')).toHaveText(TITLES[0]);
+  await expect(popup.frameLocator('iframe[data-browser-frame]').getByRole('textbox')).toHaveValue('draft-0');
+  await expect(tabs).toHaveText(TITLES.slice(1));
+  await popup.screenshot({ path: info.outputPath('detached.png'), animations: 'disabled' });
+  await popup.getByRole('button', { name: '新标签页', exact: true }).click();
+  await expect(popup.getByRole('tab')).toHaveText([TITLES[0], '新标签页']);
+  await popup.getByRole('button', { name: '关闭 新标签页', exact: true }).click();
+  await expect(popup.getByRole('tab', { selected: true })).toHaveText(TITLES[0]);
+  await dockTabAtEnd(page, popup, browser.locator('.pm-browser-titlebar'));
+  await expect(tabs).toHaveText([TITLES[1], TITLES[2], TITLES[0]]);
+  await expect(browser.locator('.pm-browser-page:visible iframe').contentFrame().getByRole('textbox'))
+    .toHaveValue('draft-0');
+  await expect.poll(() => popup.isClosed()).toBe(true);
+  await page.screenshot({ path: info.outputPath('reattached.png'), animations: 'disabled' });
+  await startDrag(page, tabs.last(), tabs.first()); await page.mouse.up(); await expect(tabs).toHaveText(TITLES);
+}
+
 export async function verifyBrowserTabSorting(page: Page, info: TestInfo, entry: string) {
   const { browser, tabs, add } = await prepare(page, entry);
   const order = (names: string[]) => expect(tabs).toHaveText(names);
@@ -53,9 +105,7 @@ export async function verifyBrowserTabSorting(page: Page, info: TestInfo, entry:
   await page.keyboard.press('Escape'); await page.mouse.up();
   await order(TITLES); await expect(browser).toBeVisible();
   await expect(browser.locator('[data-tab-displaced], [data-tab-dragging]')).toHaveCount(0);
-  await startDrag(page, tabs.first(), tabs.last(), true);
-  await page.mouse.move(400, 400); await page.mouse.up();
-  await order(TITLES);
+  await verifyWindowTransfer(page, info, browser);
   // Empty tabs and a hidden bookmark bar must support the same sorting gesture.
   await browser.getByRole('button', { name: '浏览器设置', exact: true }).click();
   await page.getByRole('switch', { name: '显示书签栏' }).click();
