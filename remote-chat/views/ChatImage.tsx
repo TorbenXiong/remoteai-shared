@@ -42,7 +42,7 @@ function VisibleChatImage({ source, description = t("client.chat.image"), compac
   const openBrowser = () => {
     if (!panel?.openResource || !source) return;
     if (file && environment) { void menu.preview(); return; }
-    if (file && files) { panel.openResource(chatBrowserResource(file.path, files)); return; }
+    if (file && files) { panel.openResource(chatBrowserResource(file, files)); return; }
     panel.openResource(imageBrowserResource({ key: JSON.stringify([files?.threadId, source]),
       title: description, source, load: image.original }));
   };

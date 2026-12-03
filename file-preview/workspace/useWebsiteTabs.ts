@@ -1,8 +1,8 @@
 import { useCallback, useContext, useRef, useState } from 'react';
 import { isTauri } from '@tauri-apps/api/core';
 import { message } from 'antd';
-import { createBrowserTab, moveTab, navigateTab, openBrowserDataTab, type BrowserAction, type BrowserDataPageKind,
-  type BrowserTab }
+import { createBrowserTab, moveTab, navigateTab, openFileInTab, openBrowserDataTab, openExtensionOptionsTab,
+  type BrowserAction, type BrowserDataPageKind, type BrowserTab }
   from '../../provider-market/browserState';
 import { pageUrl } from '../../provider-market/pageLink';
 import { browserMappings } from '../../port-mapping/browserMappings';
@@ -13,6 +13,8 @@ import type { ManagedBrowserTab } from '../../browser/automation';
 import { BrowserClientContext } from './browserClient';
 import { browserResourcePage, useBrowserResources, type BrowserResource } from './browserResources';
 import { remainingBrowserTabs, reorderBrowserTabs } from '../../provider-market/browserTabCommands';
+import type { BrowserFileAddress } from '../resourceAddress';
+import { ownsOptionsLocation, type ExtensionOptionsPage } from '../../browser/extensions/optionsPage';
 
 interface BrowserState {
   tabs: BrowserTab[]; activeId: string; commands: Record<string, BrowserSurfaceProps['command']>;
@@ -54,9 +56,10 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   }, [clearResources]);
   const pageNavigate = useCallback((id: string, url: string) => {
     const resource = browserResourcePage(resources.get(id), url);
-    if (!resource && !pageUrl(url)) return;
     setState(current => ({ ...current, tabs: current.tabs.map(tab => {
       if (tab.id !== id) return tab;
+      if (ownsOptionsLocation(tab.extensionOptions, url)) return navigateTab(tab, url);
+      if (!resource && !pageUrl(url)) return tab;
       return resource ? visitResource(tab, resource) : { ...navigateTab(tab, url), title: pageTitle(url) };
     }) }));
   }, [resources]);
@@ -133,24 +136,42 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   const close = useCallback((id: string) => closeTabs([id]), [closeTabs]);
   const action = useCallback((id: string, action: BrowserAction) => {
     if (managedCommand(id, { action })) return;
-    if ((!isTauri() || resources.has(id)) && (action === 'back' || action === 'forward')) {
+    const entry = currentTabs.current.find(tab => tab.id === id);
+    if ((!isTauri() || resources.has(id) || entry?.localFiles?.size || entry?.extensionOptions)
+      && (action === 'back' || action === 'forward')) {
+      requests.current.delete(id);
       setState(current => ({ ...current, tabs: current.tabs.map(tab => {
         if (tab.id !== id) return tab;
         const next = moveTab(tab, action === 'back' ? -1 : 1);
         const resource = browserResourcePage(resources.get(id), next.url);
-        return { ...next, title: resource?.title ?? pageTitle(next.url) };
+        if (ownsOptionsLocation(next.extensionOptions, next.url)) return next;
+        return { ...next, title: next.localFiles?.get(next.url)?.name ?? resource?.title ?? pageTitle(next.url) };
       }) }));
       return;
     }
     const command = { action, sequence: ++sequence.current };
     setState(current => ({ ...current, commands: { ...current.commands, [id]: command } }));
   }, [managedCommand, resources]);
+  const openFile = (id: string, address: BrowserFileAddress) => {
+    requests.current.delete(id);
+    setState(current => {
+      const tab = current.tabs.find(entry => entry.id === id);
+      if (!tab) return current;
+      if (tab.automationThread) {
+        const local = openFileInTab(createBrowserTab(), address);
+        return { ...current, tabs: [...current.tabs, local], activeId: local.id };
+      }
+      return { ...current, tabs: current.tabs.map(entry => entry.id === id ? openFileInTab(entry, address) : entry) };
+    });
+  };
   const adopt = useCallback((tab: ManagedBrowserTab, owner = client) => {
     setState(current => ({ ...current, activeId: tab.id, tabs: current.tabs.some(entry => entry.id === tab.id)
       ? current.tabs : [...current.tabs, { ...createBrowserTab(), ...tab,
         title: pageTitle(tab.url), automationThread: tab.threadId, automationClient: owner }] }));
   }, [client]);
-  return { ...state, open, reset, adopt, remove, resources, openResource, selectResource,
+  return { ...state, open, reset, adopt, remove, resources, openResource, selectResource, onOpenFile: openFile,
+    onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) =>
+      setState(current => ({ ...current, ...openExtensionOptionsTab(current.tabs, page, url) })),
     onCloseTab: close, onCloseTabs: closeTabs, onNewTab: add,
     onReorderTab: (id: string, targetId: string, after: boolean) =>
       setState(current => ({ ...current, tabs: reorderBrowserTabs(current.tabs, id, targetId, after) })),

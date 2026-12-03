@@ -5,7 +5,9 @@ import { ChatCopyButton } from './ChatCopyButton';
 import { ChatMarkdown } from './ChatMarkdown';
 import './markdownPreview.css';
 
-export function ChatMarkdownPreview({ text, source: controlledSource }: { text: string; source?: boolean }) {
+export function ChatMarkdownPreview({ text, source: controlledSource, desktop }: {
+  text: string; source?: boolean; desktop?: boolean;
+}) {
   useLanguage();
   const [localSource, setSource] = useState(false);
   const source = controlledSource ?? localSource;
@@ -18,6 +20,7 @@ export function ChatMarkdownPreview({ text, source: controlledSource }: { text: 
       <ChatCopyButton text={text} label={t("client.chat.copySource")} />
     </div>}
     {source && <ChatCodeBlock text={text} language="markdown" label={t("client.chat.source")} copyLabel={t("client.chat.copySource")} />}
-    {!source && (text.trim() ? <ChatMarkdown text={text} /> : <p className="chat-muted">{t("client.chat.emptyFile")}</p>)}
+    {!source && (text.trim() ? <ChatMarkdown text={text} desktop={desktop} />
+      : <p className="chat-muted">{t("client.chat.emptyFile")}</p>)}
   </section>;
 }

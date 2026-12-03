@@ -10,7 +10,7 @@ function NicknameValue({ nickname, desktop }: { nickname?: string; desktop: bool
     {desktop ? <Popover trigger="click" title={t('client.lounge.nickname')}
       rootClassName="lounge-nickname-popover" content={<span>{value}</span>}>
       <button type="button" className="lounge-nickname-value"><span>{value}</span>
-        <ChevronRight size={20} aria-hidden="true" /></button>
+        <ChevronRight size="1em" aria-hidden="true" /></button>
     </Popover> : <strong>{value}</strong>}
   </div>;
 }
@@ -30,7 +30,8 @@ export function LoungeNameFields({ desktop = false, ...props }: LoungeNameEditor
           className="lounge-name-clear" aria-label={t(editor.own
             ? 'client.lounge.clearNickname' : 'client.lounge.clearRemark')}
           onMouseDown={event => event.preventDefault()}
-          onClick={() => { editor.change(''); void editor.save(); }}><X size={14} aria-hidden="true" /></button>}</span>}
+          onClick={() => { editor.change(''); void editor.save(); }}>
+          <X size=".85em" aria-hidden="true" /></button>}</span>}
         placeholder={t('client.lounge.nameNotSet')} />
       {editor.own && <>
         {desktop && <p className="lounge-name-hint">{t('client.lounge.nicknameHint')}</p>}

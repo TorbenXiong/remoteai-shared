@@ -13,7 +13,8 @@ import { imageAiSender } from '../client/imageAiSender';
 import { prepareImageEdit } from './prepareImageEdit';
 import { remotePromptSuggestion } from '../client/promptSuggestion';
 import { t, useLanguage } from '../../localization/browserClient';
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { remoteFileActions } from '../remoteFileActions';
 import { PanelLeftClose, PanelLeftOpen, Plus } from 'lucide-react';
 import type { ChatComputer } from '../devices';
 import type { ComputerListRefresh } from '../ComputerSearchBar';
@@ -122,6 +123,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   const external = Boolean(cli && cli.state.engine !== 'codex' && !workspacePage);
   const conversationActive = active && !workspacePage && !external;
   const { state, controller, foreground } = chat;
+  const fileActions = useMemo(() => remoteFileActions(controller), [controller]);
   const [drawer, setDrawer] = useState(false);
   const desktop = useDesktopLayout();
   const [sidebar, setSidebar] = usePanelVisibility('chat-list');
@@ -248,7 +250,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       load: controller.imagePreview, save: controller.managedPreviews ? controller.savePreviewImage : undefined }}>
     <ChatAttachmentMetadata controller={controller} ready={ready} threadId={state.selected?.id ?? null}>
     <ChatFileContext.Provider value={{ threadId: state.selected?.id ?? null, ready, client: controller.files,
-      load: controller.textPreview }}>
+      load: controller.textPreview, actions: fileActions }}>
     <ChatBrowserProvider controller={controller}>
     <ImageAnnotationsProvider shareWithParent={acceptBrowserAnnotation}>
     <ChatDetailsWorkspace readSavedReview={controller.guiTools.git.savedReview}

@@ -1,4 +1,9 @@
 import { File, FileArchive, FileCode2, FileImage, FileText, Package } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { downloadBackend } from '../backend';
+import { downloadIconUrl } from '../fileIcon';
+import type { DownloadTask } from '../types';
+import { isDownloadReady } from './downloadPresentation';
 
 function fileAppearance(name: string) {
   const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
@@ -14,7 +19,31 @@ function fileAppearance(name: string) {
   return { Icon: File, tone: 'generic' };
 }
 
-export function DownloadFileIcon({ name }: { name: string }) {
-  const { Icon, tone } = fileAppearance(name);
-  return <span className={`dw-file-icon dw-file-icon-${tone}`} aria-hidden><Icon size={29} strokeWidth={1.8} /></span>;
+export function DownloadFileIcon({ task }: { task: DownloadTask }) {
+  const { Icon, tone } = fileAppearance(task.name);
+  const ref = useRef<HTMLSpanElement>(null);
+  const [local, setLocal] = useState<string>();
+  const [brokenSource, setBrokenSource] = useState<string>();
+  const source = downloadIconUrl(task.icon);
+  const fromSource = source && source !== brokenSource ? source : undefined;
+  const read = !fromSource && !task.sync && isDownloadReady(task) ? downloadBackend()?.icon : undefined;
+  useEffect(() => {
+    setLocal(undefined);
+    const element = ref.current;
+    if (!read || !element) return;
+    let active = true;
+    const observer = new IntersectionObserver(entries => {
+      if (!entries.some(entry => entry.isIntersecting)) return;
+      observer.disconnect();
+      void read(task.id).then(value => { if (active) setLocal(downloadIconUrl(value)); },
+        () => { /* A removed file or an older host can have no artwork. */ });
+    });
+    observer.observe(element);
+    return () => { active = false; observer.disconnect(); };
+  }, [read, task.id, task.revision]);
+  const icon = fromSource ?? local;
+  return <span ref={ref} className={`dw-file-icon dw-file-icon-${tone}`} aria-hidden>
+    {icon ? <img src={icon} alt="" onError={() => fromSource ? setBrokenSource(fromSource) : setLocal(undefined)} />
+      : <Icon size={29} strokeWidth={1.8} />}
+  </span>;
 }

@@ -8,12 +8,14 @@ import { newDataId, validateLogin } from './crypto';
 import type { DataControls } from './clear';
 import { usePasswordSuggestions } from './usePasswordSuggestions';
 import type { PasswordFill } from './passwordFocus';
+import { ownsOptionsLocation } from '../extensions/optionsPage';
 
 export function useBrowserRecords(options: {
   tabs: BrowserTab[]; activeId: string; active: boolean; closeTabs: (ids: string[]) => void;
 }) {
   const { store, vault, random } = useBrowserData(), observed = useRef(new Map<string, { url: string; at: number }>());
   const recorded = useRef(new Map<string, string>());
+  const tabs = useRef(options.tabs); tabs.current = options.tabs;
   const [pages, setPages] = useState(() => new Map<string, BrowserTabPage>());
   const [candidate, setCandidate] = useState<Login>();
   const desktop = isTauri(), closeCapture = useCallback(() => setCandidate(undefined), []);
@@ -35,8 +37,8 @@ export function useBrowserRecords(options: {
     });
   }, [options.tabs, store, random]);
   const updatePage = useCallback((id: string, page: BrowserTabPage) => {
-    if (!browserUrl(page.url)) return;
-    const title = page.title.trim();
+    if (!browserUrl(page.url) && !ownsOptionsLocation(tabs.current.find(tab => tab.id === id)?.extensionOptions, page.url)) return;
+    const title = page.title.trim().slice(0, 512);
     setPages(current => {
       const old = current.get(id);
       if (old?.requested === page.requested && old.url === page.url && old.title === title) return current;

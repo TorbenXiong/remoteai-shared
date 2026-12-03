@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Popover, Space, Switch, Tag } from 'antd';
-import { ExternalLink, Info, Pin, PinOff, Puzzle, Trash2 } from 'lucide-react';
+import { ExternalLink, Info, Pin, PinOff, Puzzle, Settings, Trash2 } from 'lucide-react';
+import { uiText } from '../../localization/uiText';
 import type { MarketText } from '../../provider-market/i18n';
 import type { BrowserExtension } from './model';
 import type { useExtensions } from './useExtensions';
@@ -21,9 +22,10 @@ export function ExtensionPermissions({ permissions, t }: { permissions?: string[
   </Popover>;
 }
 
-export function ExtensionCard({ entry, extensions, t, onPanel }: {
+export function ExtensionCard({ entry, extensions, t, onPanel, onOptions, onPopup }: {
   entry: BrowserExtension; extensions: ReturnType<typeof useExtensions>; t: MarketText;
   onPanel: (panel: BrowserPanelSelection) => void;
+  onOptions: (entry: BrowserExtension) => void; onPopup: (entry: BrowserExtension) => void;
 }) {
   return <div className="browser-extension-card" data-disabled={!entry.enabled || undefined}>
     <span className="browser-extension-avatar"><ExtensionIcon icon={entry.icon} /></span>
@@ -36,8 +38,10 @@ export function ExtensionCard({ entry, extensions, t, onPanel }: {
         {entry.sidePanel && <Button type="text" size="small" disabled={extensions.busy || !entry.enabled}
           onClick={() => onPanel({ id: entry.id, name: entry.name })}>{t('market.assistantOpenPanel')}</Button>}
         {entry.popup && <Button type="text" size="small" disabled={extensions.busy || !entry.enabled}
-          icon={<ExternalLink size="1em" />} onClick={() => void extensions.request({ action: 'open', id: entry.id })}>
-          {t(extensions.native ? 'market.extensionsOpen' : 'market.extensionsRemoteOpen')}</Button>}
+          icon={<ExternalLink size="1em" />} onClick={() => onPopup(entry)}>
+          {t(extensions.native || entry.popupUrl ? 'market.extensionsOpen' : 'market.extensionsRemoteOpen')}</Button>}
+        {entry.optionsUrl && <Button type="text" size="small" disabled={extensions.busy || !entry.enabled}
+          icon={<Settings size="1em" />} onClick={() => onOptions(entry)}>{uiText('client.app.settings')}</Button>}
         <ExtensionPermissions permissions={entry.permissions} t={t} />
       </Space>
     </div>

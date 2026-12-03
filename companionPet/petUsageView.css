@@ -39,6 +39,18 @@
 .companion-pet-usage-heading small { display: flex; align-items: center; gap: 3px; font-size: .75em; }
 .companion-pet-usage-heading small:last-child { margin-inline-start: auto; }
 .companion-pet-usage-heading .companion-pet-reset-credits { flex: none; font-size: .85em; line-height: 1; }
+.companion-pet-usage-heading[data-device="true"] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25em .5em;
+}
+.companion-pet-usage-heading[data-device="true"] .companion-pet-usage-title { display: contents; }
+.companion-pet-usage-heading[data-device="true"] strong {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.companion-pet-usage-heading[data-device="true"] .companion-pet-reset-credits { margin-inline-start: 0; }
 .companion-pet-usage-heading small, .companion-pet-usage-metric strong { font-variant-numeric: tabular-nums; }
 .companion-pet-usage-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .companion-pet-usage-tray[data-kind="provider"] .companion-pet-usage-metrics {

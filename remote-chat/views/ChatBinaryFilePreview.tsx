@@ -9,8 +9,8 @@ import { t } from '../../localization/browserClient';
 import { subscribeChatPolicy, textPreviewByteLimit } from '../policy';
 
 /** PDF and other binary files must never fall back to the text preview transport. */
-export function ChatBinaryFilePreview({ path, context, active = true }: {
-  path: string; context: FilePreviewContext; active?: boolean;
+export function ChatBinaryFilePreview({ path, context, active = true, actions }: {
+  path: string; context: FilePreviewContext; active?: boolean; actions?: FilePreviewContext['actions'];
 }) {
   const [data, setData] = useState<FilePreviewData>();
   const [failed, setFailed] = useState(false);
@@ -37,6 +37,6 @@ export function ChatBinaryFilePreview({ path, context, active = true }: {
   if (failed) return <p role="status" className="chat-file-preview-note">{t('client.filePreview.unavailable')}</p>;
   if (!data) return <p role="status" className="chat-file-preview-note">
     {t('client.chat.loadingFile')} {Math.round(progress)}%</p>;
-  return <FilePreviewPanel data={data} active={active} embedded
-    fileActions={<FileDownloadButton path={path} context={context} />} />;
+  return <FilePreviewPanel data={data} active={active} embedded remoteActions={actions}
+    fileActions={actions ? undefined : <FileDownloadButton path={path} context={context} />} />;
 }

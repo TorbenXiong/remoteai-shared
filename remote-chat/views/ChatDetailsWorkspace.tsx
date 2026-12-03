@@ -19,7 +19,7 @@ export function ChatDetailsWorkspace({ selected, active, enabled, readSavedRevie
   const language = useLanguage();
   const files = useContext(ChatFileContext);
   const resource = useMemo(() => files ? (target: FilePreviewTarget) =>
-    chatBrowserResource(target.path, { ...files, threadId: target.threadId }, target.line) : null, [files]);
+    chatBrowserResource(target, { ...files, threadId: target.threadId }) : null, [files]);
   // Refresh memoized diff content when the language changes without resetting the review state.
   const translate = useMemo<DiffTranslate>(() => (source, values) => displayText(source, values), [language]);
   return <DiffTextContext.Provider value={translate}>

@@ -1,5 +1,5 @@
 import { displayText } from "../../localization/uiText";
-import { useCallback, useContext, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
+import { useCallback, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import { ChevronDown, FolderSearch, Plus, X } from "lucide-react";
 import { Drawer, Tooltip } from "antd";
 import { MAX_TERMINAL_TABS, type TerminalPanelState, type TerminalTab } from "./useTerminalPanel";
@@ -76,7 +76,7 @@ export default function TerminalPanel({ panel, active, api, fill = false, transl
     </div>
     {notice && <div className={styles.status} role="alert">{translate(notice)}</div>}
     {!panel.tabs.length && empty}
-    {panel.tabs.map((tab) => <TerminalPane key={tab.id} tab={tab} api={api} translate={translate} shortcuts={fill}
+    {panel.tabs.map((tab) => <ProjectTerminalPane key={tab.id} tab={tab} api={api} translate={translate} shortcuts={fill}
       nativeDrop={nativeDrop}
       onExit={() => panel.exited?.(tab.id)}
       upload={async batch => {
@@ -99,6 +99,14 @@ export default function TerminalPanel({ panel, active, api, fill = false, transl
         pendingUpload={uploads.pending.find(value => value.id === tab.session!.id)} />
     </Drawer>)}
   </section>;
+}
+
+function ProjectTerminalPane(props: Parameters<typeof TerminalPane>[0]) {
+  const [visited, setVisited] = useState(props.visible);
+  useEffect(() => { if (props.visible) setVisited(true); }, [props.visible]);
+  // Discovering a host session must not resize it to the dimensions of a hidden xterm.
+  if (props.tab.session && !visited && !props.visible) return null;
+  return <TerminalPane {...props} />;
 }
 
 export function TerminalPane({ tab, visible, api, translate, shortcuts, upload, uploadPending,

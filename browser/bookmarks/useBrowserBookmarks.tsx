@@ -9,7 +9,6 @@ import { bookmarkUrl, pageBookmark, type Bookmark } from './model';
 import { useBookmarks } from './context';
 import { BookmarkBar } from './BookmarkBar';
 import { BookmarkEditor } from './BookmarkEditor';
-import { BookmarkManager } from './BookmarkManager';
 import { BookmarkSettingsSubmenu } from './BookmarkSettingsSubmenu';
 import { bookmarkStatusKeys } from './status';
 import { BookmarkDrawer } from './BookmarkDrawer';
@@ -23,7 +22,7 @@ import './bookmarks.css';
 export function useBrowserBookmarks(options: {
   tab?: BrowserTab; t: MarketText; navigate: (url: string) => void; newTab: (url: string) => void;
   annotation?: { enabled: boolean; open: () => void };
-  reload?: () => void; newFolderLabel: string;
+  reload?: () => void; newFolderLabel: string; openManager: () => void;
   settingsContent?: (dismiss: () => void) => ReactNode;
 }) {
   const { tab, t } = options;
@@ -33,7 +32,7 @@ export function useBrowserBookmarks(options: {
   const { entries, showBar, status, store } = useBookmarks();
   const [settings, setSettings] = useState(false);
   const [menu, setMenu] = useState(false);
-  const [manager, setManager] = useState(false);
+  const [drawer, setDrawer] = useState(false);
   const [editor, setEditor] = useState<{ entry: Bookmark; creatingInFolder?: boolean }>();
   const [deleting, setDeleting] = useState<Bookmark>();
   const drag = useBookmarkDrag(store, 'x');
@@ -48,17 +47,18 @@ export function useBrowserBookmarks(options: {
       parentId: folder?.id ?? '', position: Math.max(-1, ...entries.map(entry => entry.position)) + 1 } });
   };
   const visit = (entry: Bookmark, newTab = false) => {
-    setMenu(false); setSettings(false); setManager(false);
+    setMenu(false); setSettings(false); setDrawer(false);
     if (newTab || !tab) options.newTab(entry.url); else options.navigate(entry.url);
   };
-  const manage = () => { setMenu(false); setSettings(false); setManager(true); };
+  const manage = () => { setMenu(false); setSettings(false); options.openManager(); };
+  const showAll = () => { setSettings(false); setDrawer(true); };
   const edit = (entry: Bookmark) => { setMenu(false); setEditor({ entry }); };
   const remove = (entry: Bookmark) => { setMenu(false); setDeleting(entry); };
   return {
-    manage,
+    showAll, create, edit,
     dragging: drag.dragging,
     tabDragHandlers: drag.tabHandlers,
-    overlayOpen: settings || menu || manager || !!editor || !!deleting || drag.dragging,
+    overlayOpen: settings || menu || drawer || !!editor || !!deleting || drag.dragging,
     star: <button type="button" aria-label={t(saved ? 'market.bookmarkEdit' : 'market.bookmarkAdd')}
       title={t(saved ? 'market.bookmarkEdit' : 'market.bookmarkAdd')} disabled={!address} aria-pressed={!!saved}
       className="browser-bookmark-star" onClick={() => saved ? edit(saved) : create('link', true)}>
@@ -89,7 +89,7 @@ export function useBrowserBookmarks(options: {
           <span className="browser-settings-label">{t('market.bookmarkShowBar')}</span>
           <Switch size="small" checked={showBar} aria-label={t('market.bookmarkShowBar')} onChange={store.setShowBar} />
         </div>
-        {compact ? <BrowserSettingsAction icon={BookMarked} onClick={manage}
+        {compact ? <BrowserSettingsAction icon={BookMarked} onClick={showAll}
           trailing={<ChevronRight size="1.1em" />}>{t('market.bookmarkAll')}</BrowserSettingsAction>
           : <BookmarkSettingsSubmenu entries={entries} t={t} visit={visit} manage={manage} />}
       </BrowserSettingsPanel>}>
@@ -99,9 +99,8 @@ export function useBrowserBookmarks(options: {
     bar: showBar && <BookmarkBar entries={entries} t={t} visit={visit} edit={edit} remove={remove}
       manage={manage} menuChanged={setMenu} drag={drag} newFolderLabel={options.newFolderLabel}
       newFolder={folder => create('folder', false, folder)} addPage={folder => create('link', true, folder)} />,
-    overlays: <>{manager && (compact
-      ? <BookmarkDrawer t={t} close={() => setManager(false)} visit={visit} add={() => create('link', true)} />
-      : <BookmarkManager t={t} close={() => setManager(false)} edit={edit} create={create} visit={visit} />)}
+    overlays: <>{drawer &&
+      <BookmarkDrawer t={t} close={() => setDrawer(false)} visit={visit} add={() => create('link', true)} />}
       {deleting && <Modal open className="browser-chrome" width={400} zIndex={1850} title={t('market.bookmarkDelete')}
         okText={t('market.bookmarkDelete')} cancelText={t('market.cancel')} okButtonProps={{ danger: true }}
         onCancel={() => setDeleting(undefined)} onOk={() => { store.remove(deleting.id); setDeleting(undefined); }}>

@@ -124,8 +124,8 @@ export function PetUsageTray(props: ViewProps & {
     data-kind={usage.snapshot?.kind ?? 'unavailable'}
     aria-label={t('companionPet.dataDetails')} aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
     aria-describedby={`${descriptionId}-heading ${descriptionId}-metrics`}
-    aria-busy={usage.loading} title={title}>
-    <span className="companion-pet-usage-heading" id={`${descriptionId}-heading`}>
+    aria-busy={usage.loading} title={usage.sourceName || title}>
+    <span className="companion-pet-usage-heading" id={`${descriptionId}-heading`} data-device={Boolean(usage.sourceName)}>
       <span className="companion-pet-usage-title"><strong>{usage.sourceName || title}</strong>
         {creditLabel && <small className="companion-pet-reset-credits"
           role="img" aria-label={creditLabel} title={creditLabel}>

@@ -1,5 +1,9 @@
 .browser-extensions-toolbar { display: flex; align-items: center; gap: 2px; flex-shrink: 0; }
 .browser-extensions-toolbar > button { flex-shrink: 0; }
+.browser-extensions-toolbar > button[data-extension-id][aria-expanded=true] {
+  background: var(--hover-bg, rgba(128, 128, 128, .12)); }
+.browser-extension-popup { display: flex; position: fixed; z-index: 1700; box-sizing: content-box;
+  overflow: hidden; border: 1px solid; border-radius: 6px; }
 .browser-extensions-popover { max-width: min(400px, calc(100vw - 24px)); }
 .browser-extensions-menu { width: 340px; max-width: calc(100vw - 48px); color: inherit; font-family: inherit; }
 .browser-extensions-menu button { color: inherit; font: inherit; border: 0; background: transparent;
@@ -15,6 +19,7 @@
 .browser-extension-row > button { flex-shrink: 0; }
 .browser-extension-row .browser-extension-name { flex: 1; min-width: 0; text-align: start; }
 .browser-extension-icon { width: 1.5em; height: 1.5em; object-fit: contain; flex-shrink: 0; }
+.pm-browser-tab-icon .browser-extension-icon { width: 14px; height: 14px; }
 .browser-extension-name svg, .browser-extension-builtin svg, .browser-extension-card > svg { flex-shrink: 0; }
 .browser-extensions-menu .browser-extensions-manage { border-top: 1px solid rgba(128, 128, 128, .2);
   border-radius: 0; width: 100%; margin-top: 8px; padding-top: 12px; }
@@ -54,7 +59,7 @@
 .browser-extension-list-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .browser-extension-list-heading .ant-input-affix-wrapper { width: 220px; max-width: 55%; }
 @media (max-width: 720px) {
-  .browser-extensions-toolbar > button { display: none; }
+  .browser-extensions-toolbar > button:not(.browser-extensions-trigger) { display: none; }
   .browser-extension-card { flex-wrap: wrap; }
   .browser-extension-controls { margin-inline-start: auto; }
   .browser-extension-drop { padding: 14px; }

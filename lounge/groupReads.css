@@ -9,9 +9,15 @@
 }
 .lounge-group-read-count:hover { text-decoration: underline; }
 .lounge-group-read-count:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
-.lounge-group-readers { max-height: min(55vh, 400px); overflow-y: auto; }
-.lounge-group-reader { display: flex; align-items: center; gap: 12px; padding: 10px 0; }
-.lounge-group-reader > div { display: flex; flex-direction: column; min-width: 0; gap: 3px; }
-.lounge-group-reader strong, .lounge-group-reader span { overflow-wrap: anywhere; }
+.lounge-group-read-popover { width: min(240px, calc(100vw - 24px)); }
+.lounge-group-readers-title { padding: 10px 12px 4px; font-weight: 600; }
+.lounge-group-readers { margin: 0; padding: 0 0 4px; list-style: none;
+  max-height: min(38dvh, 280px); overflow-y: auto; overscroll-behavior: contain; }
+.lounge-group-readers:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
+.lounge-group-readers-empty { margin: 0; padding: 6px 12px 12px; }
+.lounge-group-reader { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
+.lounge-group-reader .lounge-avatar { --size: max(32px, 2.5em); width: var(--size); height: var(--size);
+  flex-basis: var(--size); font-size: .9em; white-space: nowrap; }
+.lounge-group-reader > div { display: flex; flex-direction: column; min-width: 0; gap: 3px; overflow-wrap: anywhere; }
 .lounge-group-reader strong { font-weight: 500; }
-.lounge-group-reader span { color: var(--lounge-muted, #8c939d); font-size: .9em; }
+.lounge-group-reader > div > span { font-size: .9em; }

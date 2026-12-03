@@ -1,6 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { ChatFilePreview, type FilePreviewContext } from './ChatFilePreview';
-import { parseFileReference } from '../../chat/fileReference';
+import { parseFileReference, type FileReference } from '../../chat/fileReference';
 import { DetailsContext } from '../../conversation/detailsContext';
 import { previewReference } from '../../file-preview/workspace/references';
 import { isDownloadOnlyFile } from './ChatDownloadFile';
@@ -12,15 +12,15 @@ import { ExternalWebsiteLink } from '../../browser/ExternalWebsiteLink';
 
 export const ChatFileContext = createContext<FilePreviewContext | null>(null);
 
-function FilePreviewLink({ path, line, children }: { path: string; line?: number; children: ReactNode }) {
+function FilePreviewLink({ path, line, column, children }: FileReference & { children: ReactNode }) {
   const context = useContext(ChatFileContext)!;
   const panel = useContext(DetailsContext);
   const [preview, setPreview] = useState(false);
   const open = () => {
     if (panel?.openResource) {
-      panel.openResource(chatBrowserResource(path, context, line));
+      panel.openResource(chatBrowserResource({ path, line, column }, context));
     } else if (panel?.openRemoteFile && !isDownloadOnlyFile(path)) {
-      void panel.openRemoteFile({ path, line, threadId: context.threadId });
+      void panel.openRemoteFile({ path, line, column, threadId: context.threadId });
     } else setPreview(true);
   };
   return <span className="chat-file-link">
@@ -38,7 +38,7 @@ export function ChatFileLink({ href, children }: { href?: string; children?: Rea
   if (environment) return file ? <FileMenu {...file} preview>{children}</FileMenu>
     : <MessageLink href={href}>{children}</MessageLink>;
   if (file && context) return <FilePreviewLink key={`${context.threadId}:${file.path}`}
-    path={file.path} line={file.line}>
+    {...file}>
     {children}</FilePreviewLink>;
   if (!href || !/^https?:\/\//i.test(href)) return <span>{children}</span>;
   if (panel) return <MessageLink href={href}>{children}</MessageLink>;
