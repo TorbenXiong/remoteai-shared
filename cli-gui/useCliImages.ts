@@ -4,7 +4,7 @@ import { IMAGE_TYPES, MAX_IMAGES, MAX_IMAGE_BYTES, readImage, type DraftImage } 
 import { useFileDrop } from '../chat/useFileDrop';
 import { useComposerPaste } from '../remote-chat/views/useComposerPaste';
 import { pickChatImages } from '../remote-chat/views/pickChatImages';
-import { MAX_CHAT_IMAGE_CHARS, validateChatImages } from '../remote-chat/attachments';
+import { validateChatImages } from '../remote-chat/attachments';
 import { uiText } from '../localization/uiText';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { CliController } from './controller';
@@ -36,20 +36,13 @@ export function useCliImages(options: CliImageInput & {
       if (files.length + previous.length > MAX_IMAGES) {
         throw new Error(uiText('client.chat.youCanAddUpToImagesAtATime', { value1: MAX_IMAGES }));
       }
-      let additions = local ? await Promise.all(files.map(async file => {
+      const additions = local ? await Promise.all(files.map(async file => {
         if (!IMAGE_TYPES.includes(file.type) || !file.size || file.size > MAX_IMAGE_BYTES) {
           throw new Error(uiText('client.chat.chooseAValidImage'));
         }
         return { id: randomUUID(), name: file.name, url: await readImage(file) };
       })) : (await pickChatImages(files, MAX_IMAGES - previous.length))
         .map((image, index) => ({ ...image, name: files[index].name }));
-      // CLI RPC shares the bounded control channel. Retain originals when they fit, otherwise
-      // use the same image compression as the remote Codex composer before submitting.
-      if ([...previous, ...additions].reduce((size, image) => size + (image.url?.length ?? 0), 0)
-        > MAX_CHAT_IMAGE_CHARS) {
-        additions = (await pickChatImages(files, MAX_IMAGES - previous.length, 'relay'))
-          .map((image, index) => ({ ...image, name: files[index].name }));
-      }
       if (!current()) return;
       const images = [...controller.getSnapshot().images, ...additions];
       validate(images); controller.editImages(images);

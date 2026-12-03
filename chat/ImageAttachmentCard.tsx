@@ -77,7 +77,7 @@ function AttachmentEditor({ image, save, close }: {
   const original = useFileImage(image.url ? undefined : image.file, 'original');
   const source = image.url ?? original.url;
   if (source) return <ImageEditor dataUrl={source} translate={displayText} language={guiLanguage()}
-    mode="direct" save={save} close={close} />;
+    mode="direct" save={url => { if (url !== source) save(url); }} close={close} />;
   return <div className={styles.editStatus} role="status">{original.error || uiText('client.composer.loading')}
     {original.error && <button type="button" onClick={original.retry}>{uiText('client.terminal.retry')}</button>}
     <button type="button" onClick={close}>{uiText('client.accounts.cancel')}</button>
