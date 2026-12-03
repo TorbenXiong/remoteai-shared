@@ -1,0 +1,44 @@
+.companion-pet-status {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .45em;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 7px;
+  margin: 0 0 5px;
+  border: 1px solid var(--pet-outline);
+  border-radius: .85em;
+  color: var(--pet-ink);
+  background: var(--pet-surface);
+  box-shadow: 0 2px 6px #10212d18;
+  font-size: .95em;
+  line-height: 1.15;
+  font-weight: 600;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.companion-pet-status::after {
+  content: '';
+  position: absolute;
+  top: 100%;
+  left: calc(50% - 4px);
+  width: 7px;
+  height: 7px;
+  background: var(--pet-surface);
+  border-right: 1px solid var(--pet-outline);
+  border-bottom: 1px solid var(--pet-outline);
+  transform: translateY(-4px) rotate(45deg);
+}
+.companion-pet-status-dot {
+  flex: 0 0 .55em;
+  width: .55em;
+  height: .55em;
+  border-radius: 50%;
+  background: #82909b;
+}
+.companion-pet-status[data-status="running"] .companion-pet-status-dot { background: #2989bb; }
+.companion-pet-status[data-status="waiting"] .companion-pet-status-dot { background: #b27b2b; }
+.companion-pet-status[data-status="completed"] .companion-pet-status-dot { background: #2e9971; }
+.companion-pet-status[data-status="error"] .companion-pet-status-dot { background: #cc565b; }
