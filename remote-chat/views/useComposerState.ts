@@ -13,6 +13,7 @@ import { useComposerAttachments } from './useComposerAttachments';
 import { useComposerMenu } from './useComposerMenu';
 import type { ComposerProps } from './composerProps';
 import { pickChatImages } from './pickChatImages';
+import { withImageFileType } from '../../chat/draftImages';
 import { useComposerPaste } from './useComposerPaste';
 import { fileDropError, useFileDrop } from '../../chat/useFileDrop';
 import { useComposerFileReferences } from '../../chat/ChatFileReferences';
@@ -43,7 +44,8 @@ export function useComposerState(props: ComposerProps) {
       menu.setSelection({ start: message.text.length, end: message.text.length });
       requestAnimationFrame(() => menu.input.current?.focus());
     } });
-  const addFiles = async (files: File[]) => {
+  const addFiles = async (selected: File[]) => {
+    const files = selected.map(withImageFileType);
     const images = files.filter(file => file.type.startsWith('image/'));
     const documents = files.filter(file => !file.type.startsWith('image/'));
     await Promise.all([
@@ -149,7 +151,7 @@ export function useComposerState(props: ComposerProps) {
     else goalMode.exit();
   };
   return { draft, attachments, goalMode, menu, queueEditor, busy, compact, action, actionDisabled, pausing,
-    drop, dropTarget, dictationBusy, setDictationBusy,
+    drop, dropTarget, addFiles, dictationBusy, setDictationBusy,
     hasQuotes: Boolean(quotes?.quotes.length),
     error: error || paste.error || attachments.error || draft.error, submit, removeGoal,
     paste: paste.paste, pasteKeyDown: paste.pasteKeyDown, readingClipboard: paste.reading };

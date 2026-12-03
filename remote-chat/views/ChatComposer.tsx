@@ -122,7 +122,7 @@ export function ChatComposer(props: ComposerProps) {
       <input ref={cameraInput} type="file" accept="image/*" capture="environment" hidden aria-label={t("client.chat.takePhoto")}
         onChange={event => { pickPhotos(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
       <input ref={fileInput} type="file" multiple hidden aria-label={t("client.cliImport.chooseFile")} onChange={event => {
-        if (pickerThread.current === threadId) void attachments.pick(Array.from(event.target.files ?? []));
+        if (pickerThread.current === threadId) void state.addFiles(Array.from(event.target.files ?? []));
         event.target.value = '';
       }} />
       {state.error && <p role="alert" className="chat-error">{displayError(state.error)}</p>}
