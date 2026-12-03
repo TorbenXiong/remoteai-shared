@@ -13,6 +13,7 @@ import { TerminalLaunchContext } from '../../terminal/TerminalLaunchContext';
 import { terminalDirectory } from '../terminalDirectory';
 import { t, useLanguage } from '../../localization/browserClient';
 import './projectBrowserDrawer.css';
+import '../workbookScrollbar.less';
 import { browserFileRenderer } from '../../file-preview/BrowserFilePreview';
 import { projectPreviewLoader } from '../../file-preview/projectLoader';
 import { ProjectDownloadCard } from './ProjectDownloadCard';
