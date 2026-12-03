@@ -22,7 +22,9 @@ export function usePasswordPopupPlacement(tabId: string, focus: PasswordFocus, o
       popup.style.width = `${Math.min(fieldWidth, innerWidth - 2 * EDGE)}px`;
       const below = Math.max(0, innerHeight - EDGE - fieldBottom - FIELD_GAP);
       const above = Math.max(0, fieldTop - FIELD_GAP - EDGE);
-      const upwards = popup.scrollHeight + 2 * popup.clientTop > below && above > below;
+      // Measure the list and footer before constraining them to either side of the field.
+      popup.style.maxHeight = '';
+      const upwards = popup.offsetHeight > below && above > below;
       popup.style.left = `${Math.max(EDGE, Math.min(left, innerWidth - popup.offsetWidth - EDGE))}px`;
       popup.style.top = upwards ? 'auto' : `${Math.max(EDGE, fieldBottom + FIELD_GAP)}px`;
       popup.style.bottom = upwards ? `${Math.max(EDGE, innerHeight - fieldTop + FIELD_GAP)}px` : 'auto';

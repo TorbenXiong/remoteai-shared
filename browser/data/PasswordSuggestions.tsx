@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { Button, Empty, theme } from 'antd';
-import { ChevronRight, KeyRound, UserRound, X } from 'lucide-react';
+import { Empty, theme } from 'antd';
+import { KeyRound } from 'lucide-react';
 import type { Language } from '@remoteai/i18n';
 import { marketText, type MarketText } from '../../provider-market/i18n';
 import { useBrowserData } from './context';
@@ -11,11 +11,12 @@ import type { Login } from './model';
 import { VaultUnlock } from './PasswordManager';
 import { useBrowserOverlay } from '../overlays/BrowserOverlayProvider';
 import { usePasswordPopupPlacement } from './usePasswordPopupPlacement';
-import './passwordSuggestions.css';
+import { BrowserWebsiteIcon } from '../icons/BrowserWebsiteIcon';
+import './passwordSuggestions.less';
 
-export function PasswordSuggestions({ language, tabId, focus, focusFirstEntry, fill, close }: {
+export function PasswordSuggestions({ language, tabId, focus, focusFirstEntry, fill, close, manage }: {
   language: Language; tabId: string; focus: PasswordFocus;
-  focusFirstEntry: boolean; fill: PasswordFill; close: () => void;
+  focusFirstEntry: boolean; fill: PasswordFill; close: () => void; manage: () => void;
 }) {
   const t = marketText(language), { token } = theme.useToken(), { passwords } = useBrowserData();
   const overlay = useBrowserOverlay();
@@ -52,28 +53,18 @@ export function PasswordSuggestions({ language, tabId, focus, focusFirstEntry, f
       onPointerDown={event => event.stopPropagation()} style={{ background: token.colorBgElevated,
         color: token.colorText, borderColor: token.colorBorderSecondary, fontSize: token.fontSize,
         boxShadow: token.boxShadowSecondary }}>
-      <div>
-        <SuggestionHeading t={t} origin={focus.origin} close={close} />
+      <div className="password-suggestions-scroll">
         {passwords.unlocked
           ? <AccountList entries={entries} t={t} busy={busy} choose={choose} />
           : <div className="password-suggestions-unlock"><VaultUnlock t={t} /></div>}
         {error && <p role="alert" style={{ color: token.colorError }}>{t('market.browserPasswordFillFailed')}</p>}
       </div>
+      <button type="button" className="password-suggestions-manage" disabled={busy}
+        style={{ borderColor: token.colorSplit }} onClick={manage}>
+        <KeyRound aria-hidden size="1.25em" />{t('market.browserPasswords')}
+      </button>
     </div>
   </div>, overlay ?? document.body);
-}
-
-function SuggestionHeading({ t, origin, close }: { t: MarketText; origin: string; close: () => void }) {
-  const { token } = theme.useToken();
-  return <div className="password-suggestions-heading" style={{ borderColor: token.colorSplit }}>
-    <span className="password-suggestions-key" aria-hidden><KeyRound size="1.3em" /></span>
-    <div className="password-suggestions-label">
-      <strong style={{ fontSize: token.fontSizeHeading5 }}>{t('market.browserPasswordChoose')}</strong>
-      <span dir="ltr" style={{ color: token.colorTextSecondary }}>{origin}</span>
-    </div>
-    <Button type="text" size="small" aria-label={t('market.close')}
-      icon={<X size="1.1em" />} onClick={close} />
-  </div>;
 }
 
 function AccountList({ entries, t, busy, choose }: {
@@ -85,17 +76,13 @@ function AccountList({ entries, t, busy, choose }: {
       description={t('market.browserPasswordEmpty')} />}
     {entries.map(entry => <button type="button" data-browser-password-entry key={entry.id} disabled={busy}
       className="password-suggestions-entry" onClick={() => void choose(entry)}>
-      <span className="password-suggestions-avatar" aria-hidden
-        style={{ color: token.colorTextSecondary, background: token.colorFillTertiary }}>
-        <UserRound size="1.2em" />
-      </span>
+      <BrowserWebsiteIcon url={entry.origin} size={token.fontSizeLG} />
       <span className="password-suggestions-label">
         <strong dir="auto">{entry.username || t('market.browserPasswordUsername')}</strong>
         <span className="password-suggestions-mask" aria-hidden style={{ color: token.colorTextTertiary }}>
           ••••••••
         </span>
       </span>
-      <ChevronRight aria-hidden size="1.1em" style={{ color: token.colorTextTertiary }} />
     </button>)}
   </div>;
 }
