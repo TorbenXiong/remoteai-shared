@@ -191,8 +191,8 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     onCloseTab: close, onCloseTabs: closeTabs, onNewTab: add,
     onReorderTab: (id: string, targetId: string, after: boolean) =>
       setState(current => ({ ...current, tabs: reorderBrowserTabs(current.tabs, id, targetId, after) })),
-    onOpenDataPage: (kind: BrowserDataPageKind, opener: string) =>
-      setState(current => ({ ...current, ...openBrowserDataTab(current.tabs, kind, opener) })),
+    onOpenDataPage: (kind: BrowserDataPageKind, opener: string, owner?: typeof client) =>
+      setState(current => ({ ...current, ...openBrowserDataTab(current.tabs, kind, opener, owner) })),
     onSelect: (activeId: string) => setState(current => ({ ...current, activeId })),
     onNavigate: (id: string, url: string) => { void navigate(id, url); }, onPageNavigate: pageNavigate,
     onPopup: (_id: string, url: string) => pageUrl(url) ? add(url, true) : undefined, onAction: action };

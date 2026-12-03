@@ -1,10 +1,10 @@
-import { BookMarked, History, KeyRound } from 'lucide-react';
+import { BookMarked, History, KeyRound, Puzzle } from 'lucide-react';
 import type { BrowserTab } from './browserState';
 import { BrowserWebsiteIcon } from '../browser/icons/BrowserWebsiteIcon';
 import { ownsOptionsLocation } from '../browser/extensions/optionsPage';
 import { ExtensionIcon } from '../browser/extensions/ExtensionCard';
 
-const dataPageIcons = { bookmarks: BookMarked, history: History, passwords: KeyRound };
+const dataPageIcons = { bookmarks: BookMarked, history: History, passwords: KeyRound, extensions: Puzzle };
 
 export function BrowserTabIcon({ tab, loading }: { tab: BrowserTab; loading: boolean }) {
   const DataIcon = tab.dataPage && dataPageIcons[tab.dataPage.kind];

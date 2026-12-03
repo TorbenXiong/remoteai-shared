@@ -75,7 +75,7 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   const contents = (fullscreen: boolean, toggle: () => void, popup?: BrowserPopup) => {
     const model = windows.forWindow(popup?.id);
     const tab = model.tabs.find(entry => entry.id === model.activeId);
-    const owner = tab?.extensionOptions?.client ?? tab?.automationClient ?? client;
+    const owner = tab?.dataPage?.client ?? tab?.extensionOptions?.client ?? tab?.automationClient ?? client;
     const controls = popup ? popup.nativeWindow && detachedWindowControls?.(popup.nativeWindow) : windowControls;
     return <BrowserClientContext.Provider value={owner}>
       <BrowserContents {...model} embedded mainBrowser onReferenced={onReferenced} language={language}

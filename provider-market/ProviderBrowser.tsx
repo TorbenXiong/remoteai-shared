@@ -37,10 +37,15 @@ import { PasswordCapture } from '../browser/data/PasswordCapture';
 import { passwordFill, useBrowserRecords } from '../browser/data/useBrowserRecords';
 import { BrowserFullscreenControl } from '../browser/BrowserFullscreenControl';
 import { BrowserExtensions } from '../browser/extensions/BrowserExtensions';
+import { ExtensionManager } from '../browser/extensions/ExtensionManager';
+import { useBrowserExtensionControls } from '../browser/extensions/useBrowserExtensionControls';
+import { BrowserClientContext } from '../file-preview/workspace/browserClient';
+import type { BrowserClient } from '../browser/automation';
+import { dataPageTitleKeys } from '../browser/data/presentation';
 import { useExtensions } from '../browser/extensions/useExtensions';
 import { useExtensionOptions } from '../browser/extensions/useExtensionOptions';
 import type { ExtensionOptionsPage } from '../browser/extensions/optionsPage';
-import { BrowserSidePanel, type BrowserPanelSelection } from '../browser/extensions/BrowserSidePanel';
+import { BrowserSidePanel } from '../browser/extensions/BrowserSidePanel';
 import { Settings } from 'lucide-react';
 import { BrowserOverlayProvider, useBrowserOverlay } from '../browser/overlays/BrowserOverlayProvider';
 import { WebsiteDownloadsContext } from '../browser/downloads/context';
@@ -71,7 +76,7 @@ export interface BrowserWindowProps {
   onDropTabOutside?: (drop: TabDrop) => void;
   findTabDrop?: FindTabDrop;
   popupDocument?: Document;
-  onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => void;
+  onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) => void;
   onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => void;
   onNavigate: (id: string, url: string) => void; onAction: (id: string, action: BrowserAction) => void;
   onPopup: (id: string, url: string) => void;
@@ -108,13 +113,15 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const [desktopTabs, setDesktopTabs] = useState<Record<string, boolean>>({});
   const [mouseEnabled, setMouseEnabled] = useMousePreference();
   const [mappingsOpen, setMappingsOpen] = useState(false);
-  const [dataPanel, setDataPanel] = useState<Exclude<BrowserDataPageKind, 'bookmarks'>>();
-  const [extensionsOpen, setExtensionsOpen] = useState(false);
-  const [popupVisible, setPopupVisible] = useState(false);
-  const extensions = useExtensions(open && !compact);
+  const [dataPanel, setDataPanel] = useState<'history' | 'passwords'>();
+  const client = useContext(BrowserClientContext);
+  const managingExtensions = tab?.dataPage?.kind === 'extensions';
+  const extensionSource = managingExtensions ? tabs.find(entry => entry.id === tab.dataPage?.sourceId) : undefined;
+  const extensions = useExtensions(open && (!compact || managingExtensions));
   const extensionOptions = useExtensionOptions(props, extensions);
-  const [sidePanel, setSidePanel] = useState<BrowserPanelSelection>();
-  const closeSidePanel = useCallback(() => setSidePanel(undefined), []);
+  const extensionControls = useBrowserExtensionControls({ active: open && !compact, tab,
+    extensions, options: extensionOptions, openManager: () => props.onOpenDataPage('extensions', activeId, client) });
+  const { open: extensionsOpen, popup: popupVisible, panel: sidePanel } = extensionControls;
   const requiresClient = isHostedWebApp && Object.keys(displayTab?.headers ?? {}).length > 0;
   const externalUrl = requiresClient ? '' : bookmarkUrl(displayTab?.url ?? '');
   const showManager = compact && manager;
@@ -141,15 +148,21 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
     props.onCloseTabs(ids);
   };
   const records = useBrowserRecords({ tabs, activeId, active: open, closeTabs });
-  const windowTitle = tab?.title || t('market.browserNewTab');
+  const windowTitle = tab?.dataPage ? t(dataPageTitleKeys[tab.dataPage.kind]) : tab?.title || t('market.browserNewTab');
   useEffect(() => {
     if (props.popupDocument) props.popupDocument.title = windowTitle;
   }, [props.popupDocument, windowTitle]);
-  const openDataPage = (kind: Exclude<BrowserDataPageKind, 'bookmarks'>) => {
+  const openDataPage = (kind: 'history' | 'passwords') => {
     if (compact) setDataPanel(kind);
     else props.onOpenDataPage(kind, activeId);
   };
   const renderDataPage = (page: BrowserDataPage, id: string) => {
+    if (page.kind === 'extensions') return <ExtensionManager t={t} extensions={extensions} active={id === activeId}
+      onOptions={extensionOptions.open} onPopup={extensionControls.openExtension}
+      onPanel={panel => {
+        if (extensionSource) props.onSelect(extensionSource.id);
+        extensionControls.showPanel(panel);
+      }} />;
     if (page.kind === 'bookmarks') return <BookmarkManager t={t} create={bookmarks.create} edit={bookmarks.edit}
       visit={entry => props.onPopup(id, entry.url)} />;
     if (page.kind === 'history') return <BrowserHistory language={props.language} controls={records.controls}
@@ -193,7 +206,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
         {t('market.browserPasswords')}</BrowserSettingsAction>
       <BrowserSearchSetting t={t} search={search} />
       {!compact && <BrowserSettingsAction icon={Settings} onClick={() => {
-        dismiss(); setSidePanel({ settings: true });
+        dismiss(); extensionControls.showPanel({ settings: true });
       }}>{t('market.assistantSettings')}</BrowserSettingsAction>}
       {props.mainBrowser && <BrowserPortMappingsSetting language={props.language} compact={compact}
         close={dismiss} showDialog={() => setMappingsOpen(true)}
@@ -254,9 +267,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       fullscreen={props.fullscreen} toggleFullscreen={props.toggleFullscreen}
       submitAddress={submitAddress}
       action={(action) => { if (tab) props.onAction(tab.id, action); }} t={t}
-      actions={<><BrowserExtensions t={t} active={open} tab={tab} extensions={extensions} options={extensionOptions}
-        onPopupVisible={setPopupVisible} onOverlay={setExtensionsOpen} onPanel={setSidePanel}
-        panelId={sidePanel?.id} closePanel={closeSidePanel} />{props.actions}</>}
+      actions={<><BrowserExtensions t={t} extensions={extensions} controls={extensionControls} />{props.actions}</>}
       zoomAnchor={setZoomAnchor} star={bookmarks.star} settings={bookmarks.settings} />}
     {!mobileFullscreen && !showManager && !(tab && home.isHome(tab.id)) && bookmarks.bar}{bookmarks.overlays}
     {mappingsOpen && <BrowserPortMappings language={props.language} close={() => setMappingsOpen(false)}
@@ -273,14 +284,14 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.showAll} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!!annotation.editor || popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
+      blocked={!!annotation.editor || !!popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
         || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
       select={selectTab} annotate={annotate} />
     {sidePanel && !compact && <BrowserSidePanel key={sidePanel.id ?? 'builtin'}
       selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel && !popupVisible}
-      t={t} close={closeSidePanel} />}</div>
+      t={t} close={extensionControls.closePanel} />}</div>
   </>;
 }
 

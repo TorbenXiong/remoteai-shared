@@ -12,6 +12,7 @@ import { openBrowserDataTab, openExtensionOptionsTab, type BrowserDataPageKind, 
   from '../../provider-market/browserState';
 import type { ExtensionOptionsPage } from '../extensions/optionsPage';
 import type { MarketText } from '../../provider-market/i18n';
+import type { BrowserClient } from '../automation';
 
 type Browser = ReturnType<typeof useWebsiteTabs>;
 const MAIN = '';
@@ -133,7 +134,8 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
     };
     return { ...browser, tabs, activeId, onSelect: select, onCloseTab: (tab: string) => close([tab]),
       onCloseTabs: close, onDropTabOutside: transfer, findTabDrop: destination, onNewTab: () => claim(browser.onNewTab()),
-      onOpenDataPage: (kind: BrowserDataPageKind, opener: string) => show(openBrowserDataTab(tabs, kind, opener)),
+      onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) =>
+        show(openBrowserDataTab(tabs, kind, opener, client)),
       onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => show(openExtensionOptionsTab(tabs, page, url)),
       onPopup: (tab: string, url: string) => claim(browser.onPopup(tab, url)) };
   };

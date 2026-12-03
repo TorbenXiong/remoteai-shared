@@ -88,7 +88,8 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
         {manager && <div className="browser-tab-card-header"><BrowserWebsiteIcon url={entry.url} size={16} />
           <span>{title}</span><button aria-label={t('market.browserCloseTab', { name: title })}
             onClick={() => browser.onCloseTab(entry.id)}><X size={18} /></button></div>}
-        {entry.dataPage ? open && !manager && (entry.id === activeId || entry.dataPage.kind === 'bookmarks')
+        {entry.dataPage ? open && !manager && (entry.id === activeId
+          || entry.dataPage.kind === 'bookmarks' || entry.dataPage.kind === 'extensions')
           && renderDataPage(entry.dataPage, entry.id)
           : <BrowserTabCanvas key="surface" id={entry.id} language={browser.language} desktop={!compact}
           anchor={!compact && open && entry.id === activeId && !blocked ? zoomAnchor : null}

@@ -10,11 +10,11 @@ import type { useExtensions } from './useExtensions';
 const subscribe: SubscribeFileDrop | undefined = isTauri()
   ? listener => getCurrentWebview().onDragDropEvent(event => listener(event.payload)) : undefined;
 
-export function ExtensionDropZone({ extensions, t, browse }: {
-  extensions: ReturnType<typeof useExtensions>; t: MarketText; browse: () => void;
+export function ExtensionDropZone({ extensions, t, active, browse }: {
+  extensions: ReturnType<typeof useExtensions>; t: MarketText; active: boolean; browse: () => void;
 }) {
   const target = useRef<HTMLDivElement>(null);
-  const drop = useFileDrop({ target, scope: 'browser-extensions', active: true,
+  const drop = useFileDrop({ target, scope: 'browser-extensions', active,
     disabled: extensions.busy || !extensions.supported, subscribe,
     addPaths: async paths => { await extensions.installPaths(paths); },
     // The DOM drop handler below preserves folder entries; the shared hook supplies native hit testing.
@@ -23,7 +23,7 @@ export function ExtensionDropZone({ extensions, t, browse }: {
   return <div ref={target} className="browser-extension-drop" data-dragging={drop.dragging || undefined}
     {...drop.handlers} onDrop={event => {
       event.preventDefault(); event.stopPropagation(); drop.clearDrag();
-      if (!subscribe && !extensions.busy && extensions.supported) void extensions.installDrop(event.dataTransfer);
+      if (active && !subscribe && !extensions.busy && extensions.supported) void extensions.installDrop(event.dataTransfer);
     }}>
     <span className="browser-extension-drop-icon"><Upload size="1.5em" /></span>
     <div className="browser-extension-drop-copy"><strong>{t('market.extensionsDropTitle')}</strong>

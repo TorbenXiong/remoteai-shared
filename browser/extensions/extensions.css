@@ -33,7 +33,6 @@
 .browser-extension-source { color: var(--extension-muted); }
 .browser-extension-subtitle { margin: 4px 0 12px; }
 .browser-extension-note { margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--extension-border); }
-.browser-extension-manager .ant-modal-body { max-height: 75vh; overflow: auto; }
 .browser-extension-card-title { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .browser-extension-card-title .ant-tag { margin: 0; }
 .browser-extension-avatar { display: grid; place-items: center; width: 3em; height: 3em; flex-shrink: 0;

@@ -6,7 +6,9 @@ import type { useExtensions } from './useExtensions';
 import { ExtensionIcon, ExtensionPermissions } from './ExtensionCard';
 import { ExtensionMarketContext, listMarket, type MarketExtension } from './market';
 
-export function ExtensionMarket({ extensions, t }: { extensions: ReturnType<typeof useExtensions>; t: MarketText }) {
+export function ExtensionMarket({ extensions, t, active }: {
+  extensions: ReturnType<typeof useExtensions>; t: MarketText; active: boolean;
+}) {
   const base = useContext(ExtensionMarketContext);
   const [items, setItems] = useState<MarketExtension[]>([]), [query, setQuery] = useState('');
   const [loading, setLoading] = useState(true), [error, setError] = useState(false);
@@ -55,7 +57,7 @@ export function ExtensionMarket({ extensions, t }: { extensions: ReturnType<type
       {!loading && !error && !visible.length && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE}
         description={t('market.extensionsMarketEmpty')} />}
     </div></Spin>
-    {selected && <Modal open title={t('market.extensionsReviewPermissions')} width={400}
+    {active && selected && <Modal open title={t('market.extensionsReviewPermissions')} width={400}
       onCancel={() => setSelected(undefined)} okText={t('market.extensionsInstall')} cancelText={t('market.cancel')}
       onOk={() => { if (base) void extensions.installMarket(base, selected); setSelected(undefined); }}>
       <p>{t('market.extensionsConfirmInstall', { name: selected.name })}</p>

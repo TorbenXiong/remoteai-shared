@@ -1,5 +1,5 @@
 import { useState, type CSSProperties } from 'react';
-import { Alert, Button, Empty, Input, Modal, Progress, Segmented, Tag, theme } from 'antd';
+import { Alert, Button, ConfigProvider, Empty, Input, Progress, Segmented, Tag, theme } from 'antd';
 import { ArrowLeft, Chrome, RefreshCw, Search } from 'lucide-react';
 import { ProjectExplorer } from '../../project-explorer/ProjectExplorer';
 import { t as uiText, getLocale } from '../../localization/browserClient';
@@ -11,11 +11,14 @@ import assistantIcon from './assistant.png';
 import { ExtensionMarket } from './ExtensionMarket';
 import type { BrowserPanelSelection } from './BrowserSidePanel';
 import type { BrowserExtension } from './model';
-export { ExtensionIcon } from './ExtensionCard';
+import { BrowserDataView } from '../data/BrowserDataView';
+import './extensionManager.less';
 
 type Extensions = ReturnType<typeof useExtensions>;
-export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onPopup }: {
-  extensions: Extensions; t: MarketText; close: () => void; onPanel: (panel: BrowserPanelSelection) => void;
+// File selection and permission prompts also open above the Provider browser window.
+const managerTheme = { token: { zIndexPopupBase: 1800 } };
+export function ExtensionManager({ extensions, t, active, onPanel, onOptions, onPopup }: {
+  extensions: Extensions; t: MarketText; active: boolean; onPanel: (panel: BrowserPanelSelection) => void;
   onOptions: (entry: BrowserExtension) => void; onPopup: (entry: BrowserExtension) => void;
 }) {
   const [chrome, setChrome] = useState(false), [picking, setPicking] = useState(false);
@@ -29,9 +32,8 @@ export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onP
     '--extension-accent': token.colorPrimary, '--extension-accent-bg': token.colorPrimaryBg,
     '--extension-muted': token.colorTextSecondary, '--extension-error': token.colorError,
     '--extension-radius': `${token.borderRadiusLG}px` } as CSSProperties;
-  return <>
-    <Modal open title={t('market.extensionsManage')} onCancel={close} footer={null} width={780}
-      className="browser-extension-manager" destroyOnClose>
+  return <ConfigProvider theme={managerTheme}>
+    <BrowserDataView title={t('market.extensionsManage')} className="browser-extension-manager">
       <div className="browser-extension-management" style={styles}>
         <p className="browser-extension-subtitle">
           {t(extensions.native ? 'market.extensionsLocalNotice' : 'market.extensionsRemoteNotice')}</p>
@@ -45,7 +47,7 @@ export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onP
           {extensions.busy && (extensions.progress === undefined
             ? <p className="browser-extension-subtitle" role="status">{t('market.extensionsDownloading')}</p>
             : <Progress percent={extensions.progress} size="small" />)}
-          <ExtensionMarket extensions={extensions} t={t} />
+          <ExtensionMarket extensions={extensions} t={t} active={active} />
         </>}
         <div hidden={tab !== 'installed'}>
         <div className="browser-extension-manager-actions">
@@ -58,7 +60,7 @@ export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onP
             icon={<RefreshCw size="1.2em" />} onClick={() => void extensions.request({ action: chrome ? 'discover' : 'list' })} />
         </div>
         {!chrome && <>
-          <ExtensionDropZone extensions={extensions} t={t} browse={() => setPicking(true)} />
+          <ExtensionDropZone extensions={extensions} t={t} active={active && tab === 'installed'} browse={() => setPicking(true)} />
           <div className="browser-extension-assistant">
             <span className="browser-extension-avatar"><img className="browser-extension-icon" src={assistantIcon} alt="" /></span>
             <div className="browser-extension-details"><div className="browser-extension-card-title">
@@ -94,13 +96,13 @@ export function ExtensionManager({ extensions, t, close, onPanel, onOptions, onP
         <p className="browser-extension-note">{t('market.extensionsCompatibility')}</p>
         </div>
       </div>
-    </Modal>
-    {picking && extensions.browseFiles && <ProjectExplorer mode="selectPath" title={t('market.extensionsBrowseTitle')}
+    </BrowserDataView>
+    {active && picking && extensions.browseFiles && <ProjectExplorer mode="selectPath" title={t('market.extensionsBrowseTitle')}
       load={extensions.browseFiles} t={uiText} locale={getLocale()} close={() => setPicking(false)}
       chooseLabel={t('market.extensionsInstall')} acceptsFile={name => /\.(zip|crx)$/i.test(name) || name === 'manifest.json'}
       choosePath={path => {
         setPicking(false);
         void extensions.request({ action: 'install', path });
       }} />}
-  </>;
+  </ConfigProvider>;
 }
