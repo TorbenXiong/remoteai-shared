@@ -1,3 +1,5 @@
+@import (reference) '../chat/threadScrollbar.less';
+
 .lounge-group-read-count {
   align-self: flex-end;
   padding: 2px 0;
@@ -10,11 +12,13 @@
 .lounge-group-read-count:hover { text-decoration: underline; }
 .lounge-group-read-count:focus-visible { outline: 2px solid currentColor; outline-offset: 3px; }
 .lounge-group-read-popover { width: min(240px, calc(100vw - 24px)); }
-.lounge-group-readers-title { padding: 10px 12px 4px; font-weight: 600; }
-.lounge-group-readers { margin: 0; padding: 0 0 4px; list-style: none;
+.lounge-group-readers { margin: 0; padding: 4px 0; list-style: none;
   max-height: min(38dvh, 280px); overflow-y: auto; overscroll-behavior: contain; }
+:root .lounge-group-read-popover .lounge-group-readers {
+  .thread-scrollbar(var(--app-muted, var(--muted, #838892)));
+}
 .lounge-group-readers:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-.lounge-group-readers-empty { margin: 0; padding: 6px 12px 12px; }
+.lounge-group-readers-empty { margin: 0; padding: 10px 12px; }
 .lounge-group-reader { display: flex; align-items: center; gap: 10px; padding: 6px 12px; }
 .lounge-group-reader .lounge-avatar { --size: max(32px, 2.5em); width: var(--size); height: var(--size);
   flex-basis: var(--size); font-size: .9em; white-space: nowrap; }

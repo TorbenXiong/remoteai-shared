@@ -5,7 +5,7 @@ import { LoungeAvatar } from './LoungeAvatar';
 import { accountName } from './names';
 import type { LoungeController } from './controller';
 import type { LoungeAccount, LoungeMessage } from './types';
-import './groupReads.css';
+import './groupReads.less';
 
 function GroupReaderList({ id, readers, dismiss }: { id: string; readers: LoungeAccount[]; dismiss: () => void }) {
   const { token } = theme.useToken();
@@ -13,7 +13,6 @@ function GroupReaderList({ id, readers, dismiss }: { id: string; readers: Lounge
   return <section id={id} aria-label={title} onKeyDown={event => {
     if (event.key === 'Escape') { event.stopPropagation(); dismiss(); }
   }}>
-    <div className="lounge-group-readers-title">{title}</div>
     {readers.length ? <ul className="lounge-group-readers" tabIndex={0} aria-label={title}>
       {readers.map(reader => <li className="lounge-group-reader" key={reader.id}>
         <LoungeAvatar user={reader} /><div><strong>{accountName(reader)}</strong>
