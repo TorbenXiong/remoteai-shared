@@ -8,11 +8,17 @@ import { BrowserMarkdown } from './BrowserMarkdown';
 import { HtmlPreviewFrame } from './HtmlPreviewFrame';
 import { BrowserImagePreview } from './BrowserImagePreview';
 import './browserFilePreview.css';
+import { officeFormat } from './office/format';
+import { browserOfficeFrame } from './office/browserScript';
 
 const PdfPreview = lazy(() => import('./PdfPreview'));
+const OfficePreview = lazy(() => import('./office/OfficePreview'));
 
 export function browserFileRenderer(load: PreviewLoader, unsupported?: ProjectPreviewRenderer): ProjectPreviewRenderer {
   return props => {
+    const format = officeFormat(props.document.path);
+    if (format && props.active) return <Suspense fallback={<p role="status">{t('client.projectBrowser.loading')}</p>}>
+      <OfficePreview {...props} load={load} format={format} loadFrame={browserOfficeFrame} /></Suspense>;
     if (filePreviewKind(props.document.path)) return <BrowserFilePreview {...props} load={load} />;
     if (props.document.kind === 'binary' || props.document.kind === 'large') return unsupported?.(props);
   };
