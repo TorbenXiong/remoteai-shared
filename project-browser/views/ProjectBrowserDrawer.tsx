@@ -51,10 +51,11 @@ export function ProjectBrowserDrawer({ client, cwd, connected, active, onClose,
       requestAnimationFrame(focus);
     },
   }), [suppliedHost, client, reference, quoteSelection, hide, launchTerminal]);
-  const renderPreview = useMemo(() => browserFileRenderer(projectPreviewLoader(client, cwd),
+  const loadPreview = useMemo(() => projectPreviewLoader(client, cwd), [client, cwd]);
+  const renderPreview = useMemo(() => browserFileRenderer(loadPreview,
     ({ document, connected }) => actionsHost.renderUnsupportedFile?.(document.path)
       ?? <ProjectDownloadCard file={{ cwd, path: document.path }} connected={connected} download={actionsHost.download} />
-  ), [client, cwd, actionsHost]);
+  ), [loadPreview, cwd, actionsHost]);
   return <WorkspaceDrawerTab active={active}
     tab={{ id: tabId ?? workspaceTabId.files(cwd), title: t("client.projectBrowser.browseFiles"),
       icon: FILES_ICON, save, closeOnDismiss }}
