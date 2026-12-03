@@ -1,0 +1,13 @@
+.companion-pet-sprite {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background-repeat: no-repeat;
+  animation-name: companion-pet-frames;
+  animation-iteration-count: infinite;
+}
+@keyframes companion-pet-frames {
+  from { background-position-x: 0; }
+  to { background-position-x: var(--pet-frame-end); }
+}
+@media (prefers-reduced-motion: reduce) { .companion-pet-sprite { animation: none; } }
