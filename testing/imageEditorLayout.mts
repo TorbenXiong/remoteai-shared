@@ -13,7 +13,16 @@ async function measureLayout(editor: FrameLocator) {
     });
     const stage = body.querySelector('#stage')!.getBoundingClientRect();
     const panel = body.querySelector('.editor-panel')!.getBoundingClientRect();
-    return { metrics, stage: { width: stage.width, height: stage.height }, panelWidth: panel.width,
+    const groups = body.querySelectorAll('.editor-panel > section, .viewport-controls, .history, .editor-actions');
+    const rows = new Map<number, { left: number; right: number }>();
+    for (const group of groups) {
+      const box = group.getBoundingClientRect();
+      const centerY = Math.round(box.top + box.height / 2);
+      const row = rows.get(centerY);
+      rows.set(centerY, { left: row?.left ?? box.left, right: box.right });
+    }
+    return { metrics, stage: { width: stage.width, height: stage.height }, gap: panel.top - stage.bottom,
+      rowOffsets: [...rows.values()].map(row => (row.left + row.right - panel.left - panel.right) / 2),
       font: style(body).fontSize };
   }, controls);
 }
@@ -52,18 +61,20 @@ export async function verifyImageEditorLayout(page: Page, info: TestInfo, label:
   await canvas.click();
   const pixels = await canvas.evaluate((element: HTMLCanvasElement) => element.toDataURL());
   let baseline: Array<{ font: string; width: number; height: number }> | undefined;
-  let panelWidth: number | undefined;
   let previousStage: { width: number; height: number } | undefined;
   for (const [width, height] of [[narrowWidth, 700], [1024, 600], [1440, 960], [1920, 1200]]) {
     await page.setViewportSize({ width, height });
     const state = await measureLayout(editor);
+    const modal = (await page.locator('.chat-image-editor.ant-modal').boundingBox())!;
+    expect(Math.abs(modal.width - width * .85)).toBeLessThan(1);
+    expect(Math.abs(modal.height - height * .85)).toBeLessThan(1);
+    expect(state.gap).toBeGreaterThanOrEqual(0);
+    expect(state.rowOffsets.every(offset => Math.abs(offset) < 1)).toBe(true);
+    if (width === narrowWidth) expect(state.rowOffsets.length).toBeGreaterThan(1);
+    if (width === 1920 && label.includes('default-font')) expect(state.rowOffsets).toHaveLength(1);
     expect(state.metrics[0].font).toBe(state.font);
     if (baseline) expect(state.metrics).toEqual(baseline);
     baseline = state.metrics;
-    if (width >= 1024) {
-      if (panelWidth) expect(state.panelWidth).toBe(panelWidth);
-      panelWidth = state.panelWidth;
-    }
     if (previousStage && width >= 1440) {
       expect(state.stage.width).toBeGreaterThan(previousStage.width);
       expect(state.stage.height).toBeGreaterThan(previousStage.height);

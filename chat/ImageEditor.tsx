@@ -59,7 +59,7 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
     const cancelLoading = () => {
       if (frame.current?.contentDocument?.documentElement.dataset.editorInitialized !== 'true') close();
     };
-    // The sidebar must remain dismissible while its external editor script is still loading.
+    // Keep the dialog dismissible while its external editor script is still loading.
     const connect = () => {
       button = frame.current?.contentDocument?.getElementById('cancel') ?? null;
       if (button) button.addEventListener('click', cancelLoading);
@@ -82,7 +82,7 @@ export function ImageEditor({ dataUrl, save, close, translate: t, language, mode
   // message listener in the application window; the browser surface is hidden while it is open.
   return <Modal open centered getContainer={() => document.body} zIndex={zIndex} footer={null} title={null}
     closable={false} maskClosable={false} aria-label={t("client.chat.annotateImage.46176b")}
-    onCancel={close} width="calc(100vw - 40px)" className="chat-image-editor"
+    onCancel={close} width="85vw" className="chat-image-editor"
     wrapClassName="chat-image-editor-wrap" destroyOnClose
     styles={themeMode === 'dark' ? {
       content: { background: darkColors.canvas, color: darkColors.ink },
