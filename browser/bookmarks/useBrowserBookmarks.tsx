@@ -67,7 +67,7 @@ export function useBrowserBookmarks(options: {
     settings: <Popover trigger="click" placement="bottomRight" open={settings} onOpenChange={setSettings} destroyOnHidden
       overlayClassName="browser-bookmark-settings-popup" zIndex={1700} arrow={false}
       styles={{ body: { padding: 6, borderRadius: 12, border: `1px solid ${token.colorBorderSecondary}` } }}
-      content={<BrowserSettingsPanel title={t('market.browserSettings')} footer={<>
+      content={<BrowserSettingsPanel footer={<>
         <Cloud size="1.2em" /><div style={{ fontSize: token.fontSizeSM }}>
           <span role="status">{t(bookmarkStatusKeys[status])}</span>
           {(status === 'offline' || status === 'storage-error') && <Button size="small" onClick={store.refresh}>

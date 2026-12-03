@@ -1,6 +1,6 @@
 import { createContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { theme } from 'antd';
-import { Settings, type LucideIcon } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import './browserSettings.css';
 
 export const BrowserSettingsSubmenuContext = createContext<{
@@ -19,15 +19,14 @@ export function useBrowserSettingsColors() {
   } as CSSProperties;
 }
 
-export function BrowserSettingsPanel({ title, children, footer }: {
-  title: string; children: ReactNode; footer: ReactNode;
+export function BrowserSettingsPanel({ children, footer }: {
+  children: ReactNode; footer: ReactNode;
 }) {
   const colors = useBrowserSettingsColors();
   const [active, setActive] = useState('');
   const change = (id: string, open: boolean) => setActive(current => open ? id : current === id ? '' : current);
   return <BrowserSettingsSubmenuContext.Provider value={{ active, change }}>
     <div className="browser-bookmark-settings" style={colors}>
-      <div className="browser-settings-heading"><Settings size="1.25em" /><strong>{title}</strong></div>
       <div className="browser-settings-list">{children}</div>
       <div className="browser-settings-footer">{footer}</div>
     </div>

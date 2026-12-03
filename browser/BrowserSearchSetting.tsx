@@ -1,19 +1,32 @@
-import { Select, theme } from 'antd';
-import { Search } from 'lucide-react';
+import { useState } from 'react';
+import { Dropdown, theme } from 'antd';
+import { ChevronDown, Search, Settings } from 'lucide-react';
 import type { MarketText } from '../provider-market/i18n';
-import { searchEngines } from './searchEngine';
+import { searchEngineId, searchEngines } from './searchEngine';
 import type { useSearchEngine } from './useSearchEngine';
+import './searchEngines.less';
 
-export function BrowserSearchSetting({ t, search }: { t: MarketText; search: ReturnType<typeof useSearchEngine> }) {
+export function BrowserSearchSetting({ t, search, manage }: {
+  t: MarketText; search: ReturnType<typeof useSearchEngine>; manage: () => void;
+}) {
   const { token } = theme.useToken();
+  const [open, setOpen] = useState(false);
+  const engines = [...searchEngines.map(item => ({ key: item.id, label: t(item.label) })),
+    ...search.custom.map(item => ({ key: item.id, label: item.name }))];
+  const selected = searchEngineId(search.engine);
   return <>
-    <div className="browser-settings-row browser-settings-search"><Search size="1.25em" />
-      <span className="browser-settings-label">{t('market.browserSearchEngine')}</span>
-      <Select aria-label={t('market.browserSearchEngine')} value={search.engine} onChange={search.select}
-        variant="borderless" popupMatchSelectWidth={false}
-        options={searchEngines.map(engine => ({ value: engine.id, label: t(engine.label) }))}
-        getPopupContainer={trigger => trigger.parentElement ?? document.body} />
-    </div>
+    <Dropdown trigger={['click']} placement="bottomRight" autoFocus open={open} onOpenChange={setOpen}
+      getPopupContainer={trigger => trigger.parentElement!} overlayClassName="browser-search-dropdown"
+      menu={{ selectable: true, selectedKeys: [selected], items: [...engines, { type: 'divider' },
+        { key: 'manage', label: t('market.browserSearchManage'), icon: <Settings size="1em" /> }],
+      onClick: ({ key }) => { setOpen(false); if (key === 'manage') manage(); else search.select(key); } }}>
+      <button type="button" className="browser-settings-action browser-search-trigger" aria-haspopup="menu"
+        aria-expanded={open}>
+        <Search size="1.25em" /><span>{t('market.browserSearchEngine')}</span>
+        <span className="browser-search-value">{engines.find(item => item.key === selected)?.label}</span>
+        <ChevronDown size="1em" />
+      </button>
+    </Dropdown>
     {search.saveError && <span role="alert" style={{ color: token.colorError }}>
       {t('market.browserSearchSaveFailed')}</span>}
   </>;

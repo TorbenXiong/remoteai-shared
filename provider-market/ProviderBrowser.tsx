@@ -10,6 +10,7 @@ import type { Language } from '@remoteai/i18n';
 import { useCaptureSelectedTab, useTabAnnotationRequest } from '../browser/useTabAnnotationRequest';
 import { useBrowserAnnotation } from '../browser/useBrowserAnnotation';
 import { useSearchEngine } from '../browser/useSearchEngine';
+import { SearchEngineManager } from '../browser/SearchEngineManager';
 import { BrowserSearchSetting } from '../browser/BrowserSearchSetting';
 import type { BrowserAction, BrowserDataPage, BrowserDataPageKind, BrowserPageTitle, BrowserTab } from './browserState';
 import { BrowserTabs } from './BrowserTabs';
@@ -163,6 +164,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
         if (extensionSource) props.onSelect(extensionSource.id);
         extensionControls.showPanel(panel);
       }} />;
+    if (page.kind === 'searchEngines') return <SearchEngineManager t={t} search={search} />;
     if (page.kind === 'bookmarks') return <BookmarkManager t={t} create={bookmarks.create} edit={bookmarks.edit}
       visit={entry => props.onPopup(id, entry.url)} />;
     if (page.kind === 'history') return <BrowserHistory language={props.language} controls={records.controls}
@@ -204,7 +206,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
         {uiText('client.downloads.downloads', {}, props.language)}</BrowserSettingsAction>}
       <BrowserSettingsAction icon={KeyRound} onClick={() => { dismiss(); openDataPage('passwords'); }}>
         {t('market.browserPasswords')}</BrowserSettingsAction>
-      <BrowserSearchSetting t={t} search={search} />
+      <BrowserSearchSetting t={t} search={search} manage={() => {
+        dismiss(); props.onOpenDataPage('searchEngines', activeId);
+      }} />
       {!compact && <BrowserSettingsAction icon={Settings} onClick={() => {
         dismiss(); extensionControls.showPanel({ settings: true });
       }}>{t('market.assistantSettings')}</BrowserSettingsAction>}

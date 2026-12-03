@@ -8,6 +8,7 @@ export const dataPageTitleKeys = {
   bookmarks: 'market.bookmarkManage',
   history: 'market.browserHistory',
   passwords: 'market.browserPasswords',
+  searchEngines: 'market.browserSearchManage',
 } as const satisfies Record<BrowserDataPageKind, MarketKey>;
 
 export const dataStatusKeys: Record<DataStatus, MarketKey> = {

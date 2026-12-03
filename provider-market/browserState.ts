@@ -4,7 +4,7 @@ import type { BrowserFileAddress } from '../file-preview/resourceAddress';
 import { matchesOptionsPage, ownsOptionsLocation, type ExtensionOptionsPage } from '../browser/extensions/optionsPage';
 import { pageUrl, resolvedPageUrl, type ProviderMarketSource } from './pageLink';
 
-export type BrowserDataPageKind = 'history' | 'passwords' | 'bookmarks' | 'extensions';
+export type BrowserDataPageKind = 'searchEngines' | 'history' | 'passwords' | 'bookmarks' | 'extensions';
 export interface BrowserDataPage { kind: BrowserDataPageKind; sourceId?: string; client?: BrowserClient }
 
 export interface BrowserTab {
