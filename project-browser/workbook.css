@@ -8,7 +8,7 @@
 .pf-cell-bar .pf-address { width: 6em; text-align: center; font-variant-numeric: tabular-nums; }
 .pf-cell-bar textarea { flex: 1; min-width: 2em; resize: vertical; min-height: 2.2em; max-height: 6em; }
 .pf-cell-bar :focus-visible { outline: 2px solid var(--pf-accent); outline-offset: -1px; }
-.pf-sheet-grid { flex: 1; min-height: 0; overflow: auto; scrollbar-color: var(--pf-muted) transparent; }
+.pf-sheet-grid { flex: 1; min-height: 0; overflow: auto; }
 .pf-sheet-grid table { border-spacing: 0; table-layout: fixed; min-width: 100%; color: var(--pf-ink); }
 .pf-sheet-grid th, .pf-sheet-grid td { height: 2.25em; border-right: 1px solid var(--pf-border);
   border-bottom: 1px solid var(--pf-border); padding: 0; }
