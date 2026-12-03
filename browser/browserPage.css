@@ -4,7 +4,12 @@
 .pm-browser.browser-main-expanded[popover] { margin: 0; padding: 0; max-width: none; max-height: none; height: 100dvh; }
 .pm-browser.browser-main-expanded::backdrop { background: transparent; }
 .pm-browser.browser-main-page[hidden] { display: none; }
-.browser-detached-window { display: flex; width: 100vw; height: 100dvh; min-width: 0; overflow: hidden; }
+.browser-detached-window { position: fixed; inset: 0; display: flex; min-width: 0; overflow: hidden; }
+.browser-detached-window .pm-browser-titlebar[data-tauri-drag-region] { min-height: var(--window-titlebar-height, 38px); }
+.browser-detached-window .pm-browser-titlebar[data-tauri-drag-region] > .pm-browser-tab-controls {
+  align-self: end; margin-top: 0;
+}
+.browser-detached-window .pm-browser-tab { padding-block: 0; }
 .pm-browser.browser-dragged-tab { position: fixed; left: 0; top: 0; z-index: 2000; width: max-content;
   height: auto; border: 0; border-radius: 8px; pointer-events: none; box-shadow: 0 4px 16px #10182830; }
 .browser-dragged-tab .pm-browser-tab { border-radius: inherit; }

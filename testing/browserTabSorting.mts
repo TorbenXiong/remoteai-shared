@@ -67,6 +67,11 @@ async function verifyWindowTransfer(page: Page, info: TestInfo, browser: Locator
   await page.mouse.up();
   const popup = await popupOpened;
   await expect(popup.getByRole('tab')).toHaveText(TITLES[0]);
+  const edgeGap = await popup.locator('.pm-browser-page:visible').evaluate(element => {
+    const bounds = element.getBoundingClientRect();
+    return Math.max(Math.abs(bounds.left), Math.abs(innerWidth - bounds.right), Math.abs(innerHeight - bounds.bottom));
+  });
+  expect(edgeGap).toBeLessThan(1);
   await expect(popup.frameLocator('iframe[data-browser-frame]').getByRole('textbox')).toHaveValue('draft-0');
   await expect(tabs).toHaveText(TITLES.slice(1));
   await popup.screenshot({ path: info.outputPath('detached.png'), animations: 'disabled' });

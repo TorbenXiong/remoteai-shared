@@ -2,6 +2,7 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNod
 import { createPortal } from 'react-dom';
 import type { Language } from '@remoteai/i18n';
 import { isTauri } from '@tauri-apps/api/core';
+import type { Window as NativeWindow } from '@tauri-apps/api/window';
 import { BrowserContents } from '../provider-market/ProviderBrowser';
 import { BrowserResourcesContext } from '../file-preview/workspace/browserResources';
 import { NavigationBrowserHomeContext, NavigationBrowserSurface } from './NavigationBrowserSurface';
@@ -35,10 +36,11 @@ function DetachedWindow({ popup, children }: {
 
 /** Reuse the established engine and tabs without tying the main browser to a conversation. */
 export function BrowserPage({ language, active = true, onClose, onReferenced, homeBaseUrl, homeTransport, sidebarToggle,
-  tabBarHost, windowControls }: {
+  tabBarHost, windowControls, detachedWindowControls }: {
   language: Language; active?: boolean; onClose?: () => void; onReferenced?: () => void; homeBaseUrl?: string;
   homeTransport?: BrowserHomeTransport; sidebarToggle?: ReactNode;
   tabBarHost?: HTMLElement | null; windowControls?: ReactNode;
+  detachedWindowControls?: (target: NativeWindow) => ReactNode;
 }) {
   const navigation = useContext(BrowserNavigationContext);
   const standalone = useWebsiteTabs();
@@ -74,11 +76,12 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
     const model = windows.forWindow(popup?.id);
     const tab = model.tabs.find(entry => entry.id === model.activeId);
     const owner = tab?.extensionOptions?.client ?? tab?.automationClient ?? client;
+    const controls = popup ? popup.nativeWindow && detachedWindowControls?.(popup.nativeWindow) : windowControls;
     return <BrowserClientContext.Provider value={owner}>
       <BrowserContents {...model} embedded mainBrowser onReferenced={onReferenced} language={language}
         open={!!popup || active} Surface={NavigationBrowserSurface} popupDocument={popup?.container.ownerDocument}
         tabBarStart={!popup && sidebarToggle} tabBarHost={popup || expanded ? null : tabBarHost}
-        windowControls={!popup && windowControls} onClose={() => { setExpanded(false); onClose?.(); }}
+        windowControls={controls} onClose={() => { setExpanded(false); onClose?.(); }}
         fullscreen={fullscreen} toggleFullscreen={toggle} />
     </BrowserClientContext.Provider>;
   };
