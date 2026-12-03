@@ -27,4 +27,5 @@ export async function verifyBrowserTabTitles(page: Page, info: TestInfo, entry: 
   // An embedded cross-origin page has a title that the host cannot read.
   await address.fill('https://docs.example.test/preview-site/guide'); await address.press('Enter');
   await expect(tabs.nth(1)).toHaveAccessibleName('guide · docs.example.test');
+  await browser.screenshot({ path: info.outputPath(`${label}-fallback-titles.png`) });
 }

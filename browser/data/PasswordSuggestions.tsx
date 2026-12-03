@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Button, Empty, theme } from 'antd';
 import { ChevronRight, KeyRound, UserRound, X } from 'lucide-react';
@@ -10,13 +10,12 @@ import type { SavedLogin } from './vault';
 import type { Login } from './model';
 import { VaultUnlock } from './PasswordManager';
 import { useBrowserOverlay } from '../overlays/BrowserOverlayProvider';
-import { listen } from '@tauri-apps/api/event';
 import { usePasswordPopupPlacement } from './usePasswordPopupPlacement';
 import './passwordSuggestions.css';
 
-export function PasswordSuggestions({ language, tabId, focus, fill, close }: {
+export function PasswordSuggestions({ language, tabId, focus, focusFirstEntry, fill, close }: {
   language: Language; tabId: string; focus: PasswordFocus;
-  fill: PasswordFill; close: () => void;
+  focusFirstEntry: boolean; fill: PasswordFill; close: () => void;
 }) {
   const t = marketText(language), { token } = theme.useToken(), { passwords } = useBrowserData();
   const overlay = useBrowserOverlay();
@@ -41,14 +40,11 @@ export function PasswordSuggestions({ language, tabId, focus, fill, close }: {
       window.removeEventListener('browser-popup-dismiss', close);
     };
   }, [close, overlay, container]);
-  useEffect(() => {
-    if (!overlay) return;
-    const listener = listen(`browser-overlay-focus-${tabId}`, () => {
+  useLayoutEffect(() => {
+    if (overlay && focusFirstEntry) {
       container.current?.querySelector<HTMLElement>('[data-browser-password-entry]')?.focus();
-    });
-    void listener.catch(error => console.debug('Password suggestion keyboard unavailable', error));
-    return () => { void listener.then(stop => stop()).catch(() => {}); };
-  }, [overlay, tabId, container]);
+    }
+  }, [overlay, focusFirstEntry, container]);
   return createPortal(<div style={{ position: 'fixed', inset: 0, zIndex: 1800,
     pointerEvents: overlay ? 'none' : undefined }} onPointerDown={close}>
     <div ref={container} className="password-suggestions" data-browser-popup role="dialog"

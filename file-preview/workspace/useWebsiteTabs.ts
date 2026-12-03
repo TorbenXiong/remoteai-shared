@@ -65,7 +65,7 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     }) }));
   }, [resources]);
   const onTabTitle = useCallback((id: string, page: BrowserPageTitle, requested: string) => {
-    const title = page.title.trim().slice(0, 512);
+    const title = page.title.trim().slice(0, 512) || pageTitle(page.url);
     if (!title) return;
     setState(current => {
       const index = current.tabs.findIndex(tab => tab.id === id && tab.title !== title

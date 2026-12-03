@@ -282,7 +282,8 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       fill={records.fill} close={() => setDataPanel(undefined)} />}
     {open && records.candidate && <PasswordCapture login={records.candidate} t={t} close={records.closeCapture} />}
     {open && records.focus && records.fill && <PasswordSuggestions language={props.language} tabId={activeId}
-      focus={records.focus} fill={records.fill} close={records.closeSuggestions} />}
+      focus={records.focus} focusFirstEntry={records.focusFirstEntry}
+      fill={records.fill} close={records.closeSuggestions} />}
     {open && annotation.editor}
     <div ref={annotation.pages} className="browser-content-row"><BrowserPages key="pages" browser={{ ...props, onAction: home.action, onNavigate: home.navigate,
       onCloseTab: id => closeTabs([id]) }}
