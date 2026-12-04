@@ -18,11 +18,16 @@ export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, sub
   const blurAddress = () => toolbar.current?.querySelector('input')?.blur();
   const [address, setAddress] = useState(tab?.url ?? '');
   const [invalid, setInvalid] = useState(false);
-  useEffect(() => { setAddress(tab?.url ?? ''); setInvalid(false); }, [tab?.id, tab?.url]);
+  const editingTab = useRef<string>();
+  useEffect(() => {
+    if (tab && editingTab.current === tab.id) return;
+    editingTab.current = undefined;
+    setAddress(tab?.url ?? ''); setInvalid(false);
+  }, [tab?.id, tab?.url]);
   const submit = (value: string) => {
     const url = submitAddress(value);
     setInvalid(!url);
-    if (url) { setAddress(url.href); blurAddress(); }
+    if (url) { editingTab.current = undefined; setAddress(url.href); blurAddress(); }
   };
   return <div ref={toolbar} className="pm-browser-toolbar">
     <button aria-label={t('market.browserBack')} title={t('market.browserBack')}
@@ -35,8 +40,9 @@ export function BrowserToolbar({ tab, loading, fullscreen, toggleFullscreen, sub
       {loading ? <X size={17} /> : <RotateCw size={17} />}</button>
     <form onSubmit={event => { event.preventDefault(); submit(address); }}>
       <BrowserWebsiteIcon url={tab?.url} size={15} />
-      <BrowserAddressField address={address} context={JSON.stringify([tab?.id, tab?.url])} active={active}
-        invalid={invalid} change={value => { setAddress(value); setInvalid(false); }}
+      <BrowserAddressField address={address} context={tab?.id ?? ''} active={active}
+        invalid={invalid} change={value => { editingTab.current = tab?.id; setAddress(value); setInvalid(false); }}
+        blur={() => { editingTab.current = undefined; }}
         submit={submit} overlayChanged={overlayChanged} t={t} />
       {zoomAnchor && <span className="browser-zoom-anchor" ref={zoomAnchor} />}
       {star}<button type="submit" aria-label={t('market.visitPage')}><ArrowRight size={16} /></button>

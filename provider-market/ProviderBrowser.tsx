@@ -257,6 +257,9 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       {props.windowControls}</>}</div>;
   return <>
     {props.tabBarHost ? createPortal(tabBar, props.tabBarHost) : tabBar}
+    {open && tab?.commandError && <div className="pm-browser-command-error" role="alert">
+      <span>{t(tab.commandError)}</span>
+    </div>}
     {mobileFullscreen ? <BrowserFullscreenControl t={t} exit={props.toggleFullscreen} />
       : showManager ? <MobileTabManagerToolbar t={t} count={tabs.length} query={query} setQuery={setQuery}
       close={() => setManager(false)} add={add} closeAll={() => closeTabs(tabs.map(tab => tab.id))} /> : compact

@@ -11,6 +11,8 @@ import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { uiText } from '../../localization/uiText';
 import type { ManagedBrowserTab } from '../../browser/automation';
 import { BrowserClientContext } from './browserClient';
+import { useManagedTabCommands } from './useManagedTabCommands';
+import { browserCommandError } from '../../browser/managed/tabCommands';
 import { browserResourcePage, useBrowserResources, type BrowserResource } from './browserResources';
 import { remainingBrowserTabs, reorderBrowserTabs } from '../../provider-market/browserTabCommands';
 import type { BrowserFileAddress } from '../resourceAddress';
@@ -43,17 +45,15 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   const requests = useRef(new Map<string, symbol>());
   const sequence = useRef(0);
   const currentTabs = useRef(state.tabs); currentTabs.current = state.tabs;
-  const managedCommand = useCallback((id: string, command: import('../../browser/automation').BrowserCommand) => {
-    const tab = currentTabs.current.find(tab => tab.id === id);
-    if (!tab?.automationThread) return false;
-    void (tab.automationClient ?? client).request({ threadId: tab.automationThread, tabId: id, command })
-      .catch(() => { void message.error({ content: uiText('market.browserFailed'),
-        style: { maxWidth: 400, marginInline: 'auto' } }); });
-    return true;
-  }, [client]);
+  const update = useCallback((change: (state: Pick<BrowserState, 'tabs' | 'activeId'>) =>
+    Pick<BrowserState, 'tabs' | 'activeId'>) => setState(state => {
+    const next = change(state);
+    return next === state ? state : { ...state, ...next };
+  }), []);
+  const { run: managedCommand, forget, clear, feedback } = useManagedTabCommands(currentTabs, client, update);
   const reset = useCallback(() => {
-    sources.current.clear(); requests.current.clear(); clearResources(); setState(emptyState());
-  }, [clearResources]);
+    clear(); sources.current.clear(); requests.current.clear(); clearResources(); setState(emptyState());
+  }, [clear, clearResources]);
   const pageNavigate = useCallback((id: string, url: string) => {
     const resource = browserResourcePage(resources.get(id), url);
     setState(current => ({ ...current, tabs: current.tabs.map(tab => {
@@ -134,6 +134,7 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   const removeTabs = useCallback((ids: string[]) => {
     const closed = new Set(ids);
     closed.forEach(id => {
+      forget(id);
       resources.get(id)?.release?.(); resources.delete(id); requests.current.delete(id);
     });
     sources.current.forEach((value, key) => { if (closed.has(value)) sources.current.delete(key); });
@@ -141,11 +142,23 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
       const commands = { ...current.commands }; closed.forEach(id => { delete commands[id]; });
       return { ...remainingBrowserTabs(current.tabs, current.activeId, ids), commands };
     });
-  }, [resources]);
+  }, [forget, resources]);
   const remove = useCallback((id: string) => removeTabs([id]), [removeTabs]);
   const closeTabs = useCallback((ids: string[]) => {
-    new Set(ids).forEach(id => managedCommand(id, { action: 'close' })); removeTabs(ids);
-  }, [managedCommand, removeTabs]);
+    const manual: string[] = [];
+    for (const id of new Set(ids)) {
+      const tab = currentTabs.current.find(entry => entry.id === id);
+      if (!tab?.automationThread) { manual.push(id); continue; }
+      forget(id);
+      const command = { action: 'close' } as const;
+      void (tab.automationClient ?? client).request({ threadId: tab.automationThread, tabId: id, command })
+        .then(() => removeTabs([id])).catch(error => {
+          const key = browserCommandError(error);
+          if (key === 'market.browserTabUnavailable') removeTabs([id]); else feedback(id, key);
+        });
+    }
+    if (manual.length) removeTabs(manual);
+  }, [client, feedback, forget, removeTabs]);
   const close = useCallback((id: string) => closeTabs([id]), [closeTabs]);
   const action = useCallback((id: string, action: BrowserAction) => {
     if (managedCommand(id, { action })) return;
@@ -177,11 +190,16 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
       return { ...current, tabs: current.tabs.map(entry => entry.id === id ? openFileInTab(entry, address) : entry) };
     });
   };
-  const adopt = useCallback((tab: ManagedBrowserTab, owner = client) => {
-    setState(current => ({ ...current, activeId: tab.id, tabs: current.tabs.some(entry => entry.id === tab.id)
-      ? current.tabs : [...current.tabs, { ...createBrowserTab(), ...tab,
-        title: pageTitle(tab.url), automationThread: tab.threadId, automationClient: owner }] }));
-  }, [client]);
+  const adopt = useCallback((tab: ManagedBrowserTab, owner = client, select = true) => {
+    const previous = currentTabs.current.find(entry => entry.id === tab.id);
+    if (previous?.automationClient && previous.automationClient !== owner) forget(tab.id);
+    setState(current => ({ ...current, activeId: select || !current.activeId ? tab.id : current.activeId,
+      tabs: current.tabs.some(entry => entry.id === tab.id)
+      ? current.tabs.map(entry => entry.id === tab.id && entry.automationThread === tab.threadId
+        && entry.automationClient !== owner ? { ...entry, automationClient: owner } : entry)
+      : [...current.tabs, { ...createBrowserTab(), ...tab, title: tab.title || pageTitle(tab.url),
+        automationThread: tab.threadId, automationClient: owner }] }));
+  }, [client, forget]);
   const showTab = (tab: BrowserTab) => setState(current => ({ ...current, activeId: tab.id,
     tabs: current.tabs.some(entry => entry.id === tab.id)
       ? current.tabs.map(entry => entry.id === tab.id ? tab : entry) : [...current.tabs, tab] }));

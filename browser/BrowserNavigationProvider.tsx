@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react';
 import { ImageAnnotationsProvider } from '../chat/ImageAnnotations';
 import { useWebsiteTabs } from '../file-preview/workspace/useWebsiteTabs';
 import type { BrowserResource } from '../file-preview/workspace/browserResources';
@@ -16,23 +16,33 @@ export const BrowserNavigationContext = createContext<{
 export function BrowserNavigationProvider({ children, onOpen }: { children: ReactNode; onOpen: () => void }) {
   const browser = useWebsiteTabs({ reuseTabs: false });
   const client = useContext(BrowserClientContext);
-  const clients = useMemo(() => [...new Set([client, ...browser.tabs
-    .flatMap(tab => tab.automationClient ? [tab.automationClient] : [])])], [client, browser.tabs]);
+  const subscriptions = useRef(new Map<BrowserClient, () => void>()).current;
   useEffect(() => {
-    let disposed = false;
-    const listeners = clients.map(owner => owner.subscribe(event => {
-      if (!disposed && event.type === 'closed') browser.remove(event.tabId);
-    }));
-    listeners.forEach(listener => void listener.catch(error => console.debug('Standalone browser subscription unavailable', error)));
-    return () => { disposed = true; listeners.forEach(listener => void listener.then(stop => stop()).catch(() => {})); };
-  }, [clients, browser.remove]);
+    const owners = new Set([client, ...browser.tabs.flatMap(tab => tab.automationClient ?? [])]);
+    for (const [owner, stop] of subscriptions) {
+      if (!owners.has(owner)) { stop(); subscriptions.delete(owner); }
+    }
+    for (const owner of owners) {
+      if (subscriptions.has(owner)) continue;
+      let disposed = false;
+      const subscription = owner.subscribe(event => {
+        if (!disposed && event.type === 'closed') browser.remove(event.tabId);
+      });
+      subscriptions.set(owner, () => { disposed = true; void subscription.then(stop => stop()).catch(() => {}); });
+      void subscription.catch(error => {
+        if (!disposed) subscriptions.delete(owner);
+        console.debug('Standalone browser subscription unavailable', error);
+      });
+    }
+  }, [client, browser.tabs, browser.remove, subscriptions]);
+  useEffect(() => () => { subscriptions.forEach(stop => stop()); subscriptions.clear(); }, [subscriptions]);
   const value = useMemo(() => ({ browser,
     openWebsite: (url: string, options?: { resolved?: boolean; resolve?: (url: string) => Promise<string> }) => {
       browser.open(url, options?.resolved, options?.resolve); onOpen();
     },
     openResource: (resource: BrowserResource) => { browser.openResource(resource); onOpen(); },
     openManaged: (tab: ManagedBrowserTab, owner: BrowserClient, reveal = true) => {
-      browser.adopt(tab, owner); if (reveal) onOpen();
+      browser.adopt(tab, owner, reveal); if (reveal) onOpen();
     },
   }), [browser, onOpen]);
   return <BrowserNavigationContext.Provider value={value}><ImageAnnotationsProvider>{children}</ImageAnnotationsProvider>

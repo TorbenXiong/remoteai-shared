@@ -14,6 +14,7 @@ import { BrowserInspector } from '../../browser/managed/BrowserInspector';
 import { useNativeZoom, type NativeZoomEvent } from '../../browser/zoom/nativeZoom';
 import { rememberWebsiteIcons } from '../../browser/icons/websiteIcons';
 import { BrowserPreviewMenu } from '../../browser/BrowserPreviewMenu';
+import { browserCommandError } from '../../browser/managed/tabCommands';
 
 const placements = new Map<string, HTMLElement>();
 
@@ -34,7 +35,7 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
   current.current = { active, onNavigate, onLoadingChange, onPageTitle, obscured, pageFullscreen };
   const { image: overlayImage, preview } = useNativeBrowserPreview();
   const [image, setImage] = useState('');
-  const [failed, setFailed] = useState(false);
+  const [failure, setFailure] = useState<ReturnType<typeof browserCommandError>>();
   const zoom = useNativeZoom('conversation', client.native);
   const refresh = useRef<() => void>();
   useEffect(() => {
@@ -74,7 +75,7 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
     const session = nativeSurfaceSession<Parameters<typeof placeBrowser>[0] & { preservePreview: boolean }>({
       apply: async ({ preservePreview: _preview, ...request }) => {
         await placeBrowser(request);
-        if (!stopped) setFailed(false);
+        if (!stopped) setFailure(undefined);
       },
       capture: async () => {
         const reply = await client.request({ threadId: tab.automationThread!, tabId: tab.id,
@@ -83,7 +84,12 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
         if (!image) throw new Error('Browser preview unavailable');
         return `data:${image.mimeType};base64,${image.data}`;
       },
-      preview, failed: () => { if (!stopped) setFailed(true); },
+      preview, failed: error => {
+        if (stopped) return;
+        const key = browserCommandError(error);
+        setFailure(key);
+        if (key === 'market.browserTabUnavailable') current.current.onLoadingChange?.(false);
+      },
     });
     const sync = () => {
       const bounds = element.getBoundingClientRect();
@@ -101,15 +107,17 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
       attributeFilter: browserOverlayAttributes });
     view.addEventListener('resize', sync); view.addEventListener('scroll', sync, true);
     doc.addEventListener('visibilitychange', sync);
-    type PageEvent = { url?: string; popup?: boolean; icons?: string[] } & NativeZoomEvent & NativePageFullscreenEvent;
+    type PageEvent = { url?: string; popup?: boolean; icons?: string[]; loading?: boolean }
+      & NativeZoomEvent & NativePageFullscreenEvent;
     const listener = listen<PageEvent>(
       `conversation-browser-${tab.id}`, ({ payload }) => {
       zoom?.(payload);
+      if (typeof payload.loading === 'boolean') current.current.onLoadingChange?.(payload.loading);
       if (typeof payload.pageFullscreen === 'boolean') setPageFullscreen(payload.pageFullscreen);
       if (!payload.popup && payload.url) rememberWebsiteIcons(payload.url, payload.icons);
       if (!payload.popup && payload.url) current.current.onNavigate(payload.url);
     });
-    void listener.catch(() => setFailed(true)); sync();
+    void listener.catch(error => { if (!stopped) setFailure(browserCommandError(error)); }); sync();
     return () => {
       stopped = true; refresh.current = undefined; observer.disconnect(); overlays.disconnect();
       view.removeEventListener('resize', sync); view.removeEventListener('scroll', sync, true);
@@ -136,15 +144,20 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
           command: { action: 'screenshot' } });
         if (stopped) return;
         const image = reply.result?.image;
-        if (image) { setImage(`data:${image.mimeType};base64,${image.data}`); setFailed(false); }
+        if (image) { setImage(`data:${image.mimeType};base64,${image.data}`); setFailure(undefined); }
         if (reply.result?.url) current.current.onNavigate(reply.result.url);
         if (reply.result?.url) rememberWebsiteIcons(reply.result.url, reply.result.icons);
         if (reply.result?.url && typeof reply.result.title === 'string') {
           current.current.onPageTitle?.({ url: reply.result.url, title: reply.result.title });
         }
         if (typeof reply.result?.loading === 'boolean') current.current.onLoadingChange?.(reply.result.loading);
-      } catch { if (!stopped) setFailed(true); }
-      finally { if (!stopped) timer = setTimeout(() => { void read(); }, 700); }
+      } catch (error) {
+        if (stopped) return;
+        const key = browserCommandError(error);
+        setFailure(key);
+        if (key === 'market.browserTabUnavailable') { current.current.onLoadingChange?.(false); return; }
+      }
+      if (!stopped) timer = setTimeout(() => { void read(); }, 700);
     };
     void read();
     return () => { stopped = true; clearTimeout(timer); };
@@ -152,10 +165,11 @@ function ManagedBrowserSurface({ tab, active, onNavigate, onLoadingChange, onPag
   return <BrowserInspector id={tab.id} kind="conversation" enabled={client.native} active={active && !obscured}
     pageFullscreen={pageFullscreen} t={t}>
     <div ref={host} className="pm-browser-surface" data-page-capture="managed">
-    {client.native && overlayImage && !failed && <img className="native-browser-overlay-preview" src={overlayImage}
+    {client.native && overlayImage && !failure && <img className="native-browser-overlay-preview" src={overlayImage}
       alt="" aria-hidden draggable={false} />}
-    {failed && <div className="pm-browser-feedback" role="status"><Globe size={32} /><p>{t('market.browserFailed')}</p></div>}
-    {!client.native && image && !failed && <BrowserPreviewMenu active={active} source={image} annotate={onAnnotate} t={t}>
+    {failure && !tab.commandError && <div className="pm-browser-feedback" role="status">
+      <Globe size={32} /><p>{t(failure)}</p></div>}
+    {!client.native && image && !failure && <BrowserPreviewMenu active={active} source={image} annotate={onAnnotate} t={t}>
       <img className="website-browser-stream" src={image} alt={tab.title} tabIndex={0} />
     </BrowserPreviewMenu>}
   </div></BrowserInspector>;

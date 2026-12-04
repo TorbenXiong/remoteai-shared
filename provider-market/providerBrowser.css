@@ -82,6 +82,10 @@
 .pm-browser-toolbar form { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0;
   border: 1px solid var(--border, #dce1e8); background: var(--input-bg, #f5f7fa); padding: 0 8px; border-radius: 8px; }
 .pm-browser-toolbar form:focus-within { border-color: var(--accent, #6175db); }
+.pm-browser-command-error { flex: none; padding: 6px 12px; background: var(--panel-bg, #fff);
+  color: var(--text, #182230); border-bottom: 1px solid var(--border, #dce1e8); }
+.pm-browser-command-error > span { display: block; max-width: 400px; overflow-wrap: anywhere;
+  border-inline-start: 3px solid var(--danger, #cf4141); padding-inline-start: 8px; }
 .pm-browser-toolbar input { min-width: 0; flex: 1; border: 0; background: transparent; color: inherit;
   font: inherit; height: 34px; }
 .pm-browser-toolbar input:focus, .pm-browser-toolbar input:focus-visible { outline: none; }

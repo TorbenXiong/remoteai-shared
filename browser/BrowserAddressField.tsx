@@ -8,9 +8,9 @@ import './browserAddress.css';
 import { useBrowserOverlay } from './overlays/BrowserOverlayProvider';
 import { usePopupAnchor } from './overlays/usePopupAnchor';
 
-export function BrowserAddressField({ address, context, active, invalid, change, submit, overlayChanged, t }: {
+export function BrowserAddressField({ address, context, active, invalid, change, submit, blur, overlayChanged, t }: {
   address: string; context: string; active: boolean; invalid: boolean; change: (value: string) => void;
-  submit: (value: string) => void; overlayChanged: (open: boolean) => void; t: MarketText;
+  submit: (value: string) => void; blur: () => void; overlayChanged: (open: boolean) => void; t: MarketText;
 }) {
   const input = useBrowserAddressInput(address), listId = useId();
   const selected = useRef<HTMLDivElement>(null);
@@ -42,7 +42,7 @@ export function BrowserAddressField({ address, context, active, invalid, change,
       aria-activedescendant={menu.index >= 0 ? `${listId}-${menu.index}` : undefined}
       value={address} onChange={event => { change(event.target.value); menu.edit(); }}
       onFocus={() => { input.onFocus(); menu.edit(); }}
-      onBlur={() => { input.onBlur(); menu.close(); }} onKeyDown={menu.onKeyDown}
+      onBlur={() => { input.onBlur(); menu.close(); blur(); }} onKeyDown={menu.onKeyDown}
       onCompositionStart={menu.onCompositionStart} onCompositionEnd={menu.onCompositionEnd}
       placeholder={t('market.browserSearchOrAddress')} spellCheck={false} autoComplete="off" />
     {overlay ? createPortal(suggestions, overlay) : suggestions}

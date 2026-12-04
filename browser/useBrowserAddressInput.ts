@@ -10,7 +10,7 @@ function showAddressStart(input: HTMLInputElement | null) {
 export function useBrowserAddressInput(address: string) {
   const ref = useRef<HTMLInputElement>(null);
   useLayoutEffect(() => {
-    if (document.activeElement !== ref.current) showAddressStart(ref.current);
+    if (ref.current && ref.current.ownerDocument.activeElement !== ref.current) showAddressStart(ref.current);
   }, [address]);
   return { ref, onFocus: () => ref.current?.select(), onBlur: () => showAddressStart(ref.current) };
 }
