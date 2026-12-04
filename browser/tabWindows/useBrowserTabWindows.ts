@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { invoke } from '@tauri-apps/api/core';
+import { moveNativeBrowserTab } from '../managed/providerBrowserSession';
 import { isDesktopApp } from '../../platform/localBackend';
 import { message } from 'antd';
 import type { useWebsiteTabs } from '../../file-preview/workspace/useWebsiteTabs';
@@ -90,7 +90,7 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
       }
       if (!hit) opened = await openBrowserPopup(drop, t('market.browserNavigation'), sourceWindow);
       const target = hit?.id ?? opened!.id;
-      if (isDesktopApp) await invoke('browser_move_tab', { id: drop.id, windowId: target || null });
+      if (isDesktopApp) await moveNativeBrowserTab(drop.id, target || null);
       if (!alive.current || !latest.current.browser.tabs.some(tab => tab.id === drop.id)) { opened?.dispose(); return; }
       const dest = opened;
       const targetView = dest?.view ?? current.popups.find(popup => popup.id === target)?.view ?? window;

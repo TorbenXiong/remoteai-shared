@@ -8,8 +8,31 @@ interface Request {
   preservePreview?: boolean;
 }
 
-interface NativeTab { lastUrl: string; generation: number; released?: Promise<void> }
+interface NativeTab {
+  lastUrl: string;
+  generation: number;
+  released?: Promise<void>;
+  placement?: Promise<void>;
+  windowId?: string | null;
+}
 const nativeTabs = new Map<string, NativeTab>();
+
+function place(tab: NativeTab, operation: () => Promise<void>) {
+  const next = tab.placement ? tab.placement.then(operation, operation) : operation();
+  tab.placement = next;
+  return next;
+}
+
+/** A late resize from the source window must not move a live page back into a closing window. */
+export function moveNativeBrowserTab(id: string, windowId: string | null) {
+  const move = () => invoke<void>('browser_move_tab', { id, windowId });
+  const tab = nativeTabs.get(id);
+  if (!tab) return move();
+  return place(tab, async () => {
+    await move();
+    tab.windowId = windowId;
+  });
+}
 
 /** Serialize resize/navigation work and close only after pending native creation completes. */
 export function nativeBrowserSession(id: string, onError: (reason: unknown) => void,
@@ -21,9 +44,12 @@ export function nativeBrowserSession(id: string, onError: (reason: unknown) => v
   const session = nativeSurfaceSession<Request>({
     apply: async ({ preservePreview: _preview, ...request }) => {
       if (previous) await previous;
-      await invoke('provider_browser_sync', { request: { ...request, id,
-        navigate: request.navigate && request.url !== tab.lastUrl } });
-      if (request.visible) tab.lastUrl = request.url;
+      await place(tab, async () => {
+        if (tab.windowId !== undefined && tab.windowId !== (request.windowId ?? null)) return;
+        await invoke('provider_browser_sync', { request: { ...request, id,
+          navigate: request.navigate && request.url !== tab.lastUrl } });
+        if (request.visible) tab.lastUrl = request.url;
+      });
     },
     capture: async () => {
       const image = await invoke<{ mimeType: string; data: string }>('provider_browser_preview', { id });
