@@ -38,13 +38,27 @@ export async function openBrowserPopup(point: ScreenPoint, title: string, source
   const opener = isDesktopApp ? window : source;
   const view = opener.open(url, '_blank', `popup,width=${width},height=${height},left=${x},top=${y}`);
   if (!view) throw new Error('Browser window unavailable');
+  const label = `browser-tabs-${id}`;
+  let nativeWindow: NativeWindow | null = null;
+  let disposed = false;
+  const close = () => {
+    if (disposed) return;
+    disposed = true;
+    if (isDesktopApp) {
+      // WebView2's window.close() can release the renderer while leaving the Tauri window open.
+      const closing = nativeWindow?.close() ?? NativeWindow.getByLabel(label).then(target => target?.close());
+      void closing.catch(error => console.error('Browser window close failed', error));
+    } else if (!view.closed) {
+      view.close();
+    }
+  };
   try {
     const deadline = performance.now() + 8000;
     while (view.location.href !== url || view.document.readyState !== 'complete') {
       if (view.closed || performance.now() >= deadline) throw new Error('Browser window unavailable');
       await new Promise(resolve => setTimeout(resolve, 20));
     }
-    const nativeWindow = isDesktopApp ? await NativeWindow.getByLabel(`browser-tabs-${id}`) : null;
+    if (isDesktopApp) nativeWindow = await NativeWindow.getByLabel(label);
     if (isDesktopApp && !nativeWindow) throw new Error('Browser window unavailable');
     const stopDrag = nativeWindow && bindWindowDrag(view, nativeWindow);
     const stopStyles = preparePopupDocument(view);
@@ -59,7 +73,7 @@ export async function openBrowserPopup(point: ScreenPoint, title: string, source
     view.document.body.append(container);
     return { id, view, container, nativeWindow: nativeWindow ?? undefined, dispose() {
       stopDrag?.(); stopStyles(); view.removeEventListener('pointermove', track, true);
-      if (!view.closed) view.close();
+      close();
     } };
-  } catch (error) { view.close(); throw error; }
+  } catch (error) { close(); throw error; }
 }
