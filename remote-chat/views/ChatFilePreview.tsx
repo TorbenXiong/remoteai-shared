@@ -61,9 +61,9 @@ export function TextFile({ path, context, line, source, workspace, showReference
   if (error) return <><p className="chat-file-preview-note" role="status">{displayError(error)}</p>
     {workspace && <FileDownloadButton path={path} context={context} />}</>;
   if (!result) return <PreviewTransferProgress progress={progress} label={t("client.chat.loadingFile")} />;
-  if (workspace) return <ChatWorkspaceTextPreview result={result} line={line} column={workspace.column}
-    context={context} active={workspace.active} />;
-  return <>{showReference && line && <p className="chat-muted">{t("client.shared.referencedLine", { line })}</p>}
+  const preview = workspace ? <ChatWorkspaceTextPreview result={result} line={line} column={workspace.column}
+    context={context} active={workspace.active} /> : <>
+    {showReference && line && <p className="chat-muted">{t("client.shared.referencedLine", { line })}</p>}
     {isHtmlPath(path) ? <ChatHtmlPreview text={result.text} path={result.path} source={source}
       client={context.client} threadId={context.threadId!} />
       : isMarkdownPath(path) ? <ChatMarkdownPreview text={result.text} source={source} />
@@ -71,6 +71,9 @@ export function TextFile({ path, context, line, source, workspace, showReference
         <JsonPreview text={result.text} size={result.size} line={line} /></>
       : <ChatCodeBlock text={result.text} language={path.split('.').at(-1)} label={path.split(/[\\/]/).at(-1)}
         copyLabel={t("client.chat.copyFileContents")} />}</>;
+  return isMarkdownPath(result.path)
+    ? <ChatFileContext.Provider value={{ ...context, basePath: result.path }}>{preview}</ChatFileContext.Provider>
+    : preview;
 }
 function VideoFile({ path, context }: { path: string; context: FilePreviewContext }) {
   useLanguage();

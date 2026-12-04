@@ -2,7 +2,6 @@ import { t, useLanguage } from '../../localization/browserClient';
 import { Children, isValidElement, memo, useContext, useEffect, useRef, type ReactNode } from 'react';
 import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { RichText } from '../../conversation/RichText';
-import { previewReference } from '../../file-preview/workspace/references';
 import ReactMarkdown, { type Components } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkBreaks from 'remark-breaks';
@@ -14,7 +13,7 @@ import { installTouchTextSelection } from '../../chat/touchTextSelection';
 import 'katex/dist/katex.min.css';
 import './math.css';
 import { parseFileReference } from '../../chat/fileReference';
-import { isInlineImage, localImageSource } from '../../chat/imageSources';
+import { documentImageSource, isInlineImage, localImageSource } from '../../chat/imageSources';
 import { ChatCodeBlock } from './ChatCodeBlock';
 import { ChatImage } from './ChatImage';
 import { ChatFileContext, ChatFileLink } from './ChatFileLink';
@@ -42,7 +41,7 @@ function codeBlock(children: ReactNode, desktop = false) {
 
 function MarkdownImage({ src, alt }: { src?: string; alt?: string }) {
   const files = useContext(ChatFileContext);
-  const source = src && files?.basePath ? previewReference(src, files.basePath)?.path ?? src : src;
+  const source = documentImageSource(src, files?.basePath);
   return <ChatImage source={source} description={alt || t("client.chat.image")} />;
 }
 

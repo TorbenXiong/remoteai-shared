@@ -4,6 +4,7 @@ import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { DetailsContext, type DiffPanelEntry } from '../../conversation/detailsContext';
 import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { ChatFileContext } from './ChatFileLink';
+import { ChatImageContext } from './ChatImage';
 import { chatBrowserResource } from './chatBrowserResource';
 import { MobileChatDiff } from './MobileChatDiff';
 import type { ReadSavedReview } from '../../conversation/savedReview';
@@ -26,6 +27,7 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
   const panel = useContext(DetailsContext);
   const environment = useContext(FileEnvironmentContext);
   const files = useContext(ChatFileContext);
+  const images = useContext(ChatImageContext);
   const desktop = useDesktopLayout();
   const [review, setReview] = useState<DiffPanelEntry | null>(null);
   const updateReview = useCallback((entry: DiffPanelEntry) => {
@@ -36,7 +38,9 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
   if (desktop || !navigation || !files) return children;
   const openResource = (resource: BrowserResource) => navigation.openResource({ ...resource,
     render: props => <FileEnvironmentContext.Provider value={environment}>
-      <DetailsContext.Provider value={context}>{resource.render(props)}</DetailsContext.Provider>
+      <ChatImageContext.Provider value={images}>
+        <DetailsContext.Provider value={context}>{resource.render(props)}</DetailsContext.Provider>
+      </ChatImageContext.Provider>
     </FileEnvironmentContext.Provider>,
   });
   const openFile = async (target: FilePreviewTarget) => {
