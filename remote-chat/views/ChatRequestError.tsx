@@ -1,8 +1,9 @@
 import { t, useLanguage } from '../../localization/browserClient';
 import { CapacityErrorNotice } from '../../conversation/CapacityErrorNotice';
 import { isModelCapacityError } from '../../conversation/requestError';
-import { visibleTurnRequestErrors, type TurnRequestError } from '../../conversation/turnRequestErrors';
+import { errorTime, requestErrorActions, requestErrorLabel, type TurnRequestError } from '../../conversation/turnRequestErrors';
 import type { Turn } from './types';
+import { StreamRetryButton } from '../../conversation/StreamRetryButton';
 import { ChatRetryButton } from './ChatRetryButton';
 
 /** Request failures are timeline entries, independent of collapsible work and turn summaries. */
@@ -10,18 +11,17 @@ export function ChatRequestError({ turn, record, onOpen }: {
   turn: Turn; record: TurnRequestError; onOpen: () => void;
 }) {
   useLanguage();
-  const action = !record.willRetry && record.id === visibleTurnRequestErrors(turn).at(-1)?.id
-    ? <ChatRetryButton turnId={turn.id} /> : null;
+  const { retry, stream } = requestErrorActions(turn, record);
+  const time = errorTime(record);
+  const action = retry ? <ChatRetryButton turnId={turn.id} /> : null;
   return <div data-request-error={record.id}>
-    {isModelCapacityError(record.error) ? <CapacityErrorNotice action={action}
-      stream={record.willRetry && record.error?.retryAtMs ? { turnId: turn.id, retryAtMs: record.error.retryAtMs }
-        : undefined} />
+    {isModelCapacityError(record.error) ? <CapacityErrorNotice action={action} time={time} stream={stream} />
       : <div className="chat-turn-error">
-        <span role="status">{record.willRetry ? t('client.chat.connectionInterruptedCodexIsRetrying')
-          : t('client.chat.thisReplyStoppedBecauseOfAProblem')} </span>
+        <span role="status">{t(requestErrorLabel(turn, record))} </span>
+        {time && <time>{time} </time>}
         <span className="chat-error-actions">
           <button type="button" className="chat-error-notice" onClick={onOpen}>
-            <u>{t('client.chat.viewErrorDetails')}</u></button>{action}
+            <u>{t('client.chat.viewErrorDetails')}</u></button>{action}{stream && <StreamRetryButton {...stream} />}
         </span>
       </div>}
   </div>;

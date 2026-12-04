@@ -38,7 +38,7 @@ export const ChatMessage = memo(function ChatMessage({ item, onOpen, process = f
   const references = messageReferences(item);
   const files = messageAttachments(user ? content.text : '', references);
   return <article className={user ? 'chat-user-message-wrap' : 'chat-assistant-message'}
-    data-quote-source={desktop && !user ? item.id : undefined}>
+    data-quote-source={desktop && !user ? item.sourceMessageId ?? item.id : undefined}>
     {user && desktop && images.length > 0 && <div className="chat-sent-images">
       {images.map((source, index) => <ChatImage key={index} source={source} />)}
     </div>}
@@ -62,7 +62,7 @@ export const ChatMessage = memo(function ChatMessage({ item, onOpen, process = f
       {onEdit && <button type="button" className="chat-text-action"
         aria-label={t('client.workspaceActions.editMessage')}
         disabled={editDisabled} onClick={onEdit}><Pencil size={14} /></button>}
-      <ChatQuoteButton messageId={item.id} text={text} role={user ? 'user' : 'assistant'} onQuote={onQuote} />
+      <ChatQuoteButton messageId={item.sourceMessageId ?? item.id} text={text} role={user ? 'user' : 'assistant'} onQuote={onQuote} />
     </div>}
   </article>;
 });
