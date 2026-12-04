@@ -1,11 +1,12 @@
 import { t, useLanguage } from '../../localization/browserClient';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
-import { computerDetails, type ChatComputer, type ComputerSystem } from '../devices';
+import { computerDetails, onlineComputersFirst, type ChatComputer, type ComputerSystem } from '../devices';
 import { ComputerIdentity } from '../ComputerIdentity';
 import { useState } from 'react';
 import { ComputerSearchBar, type ComputerListRefresh } from '../ComputerSearchBar';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { useChatSurfaceTheme } from './useChatSurfaceTheme';
+import './mobileChatDevices.less';
 
 export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, localSystem, onClose, refresh }: {
   devices: ChatComputer[]; choose: (id: string) => void; onClose: () => void; chooseLocal?: () => void;
@@ -16,7 +17,8 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
   const desktop = useDesktopLayout();
   const [query, setQuery] = useState('');
   const keyword = desktop ? query.trim().toLocaleLowerCase() : '';
-  const matches = devices.filter(device => device.name.toLocaleLowerCase().includes(keyword));
+  const matches = desktop ? devices.filter(device => device.name.toLocaleLowerCase().includes(keyword))
+    : onlineComputersFirst(devices);
   const showLocal = chooseLocal && t("client.composer.thisComputer").toLocaleLowerCase().includes(keyword);
   return <AdaptiveSheet open title={t("client.settings.chooseAComputer")} width={400} onClose={onClose}
     className="chat-device-picker" style={surfaceTheme}>
@@ -24,12 +26,14 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
       {showLocal && <button type="button" className="chat-setting-entry" onClick={chooseLocal}>
         <ComputerIdentity name={<strong>{t("client.composer.thisComputer")}</strong>} device={localSystem} /></button>}
       {matches.map(device => {
-        const status = device.deviceId === localDeviceId ? t("client.composer.thisComputer")
+        const isLocal = device.deviceId === localDeviceId;
+        const status = isLocal ? t("client.composer.thisComputer")
           : t(device.online ? "client.chat.online" : "client.chat.offline");
         return <button type="button" key={device.deviceId} className="chat-setting-entry"
           aria-label={`${device.name} ${status}`} aria-description={computerDetails(device)}
           disabled={!device.online} onClick={() => choose(device.deviceId)}>
-          <ComputerIdentity name={<strong>{device.name}</strong>} device={device} /><span>{status}</span>
+          <ComputerIdentity name={<strong>{device.name}</strong>} device={device} />
+          <span data-presence={isLocal ? undefined : device.online ? 'online' : 'offline'}>{status}</span>
         </button>;
       })}
       {!devices.length && <p className="chat-muted">{t("client.chat.openRemoteAiOnYourComputerAndSignInWith")}</p>}
