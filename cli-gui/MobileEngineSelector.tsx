@@ -23,16 +23,16 @@ export function MobileEngineSelector({ locked = false, ready, active = true, cwd
       <Terminal size={22} /><strong>{t('client.cliGui.choose')}</strong>
       <span>{t(engineNames[engine])}{version ? ` · ${version}` : ''}</span><ChevronRight size={20} />
     </button>
-    {open && <AdaptiveSheet open title={t('client.cliGui.choose')} width={400} onClose={() => setOpen(false)}>
+    {open && <AdaptiveSheet open hideMobileHeader className="chat-picker-sheet"
+      title={t('client.cliGui.choose')} width={400} onClose={() => setOpen(false)}>
       <div className="chat-settings chat-setting-options" role="radiogroup" aria-label={t('client.cliGui.choose')}>
-        {fixed && <p className="chat-muted" style={{ maxWidth: 400 }}>{t('client.cliGui.fixedEngine')}</p>}
         {(Object.keys(engineNames) as GuiEngine[]).map(value => <button key={value} type="button" role="radio"
           className="chat-setting-option" aria-label={t(engineNames[value])} aria-checked={value === engine}
           disabled={fixed && value !== engine} onClick={() => {
             if (!fixed && cwd !== undefined) cli.controller.patch({ cwd });
             cli.controller.chooseEngine(value); setOpen(false);
           }}>
-          <span className="chat-row"><strong className="chat-grow">{t(engineNames[value])}</strong>
+          <span className="chat-row"><span className="chat-grow">{t(engineNames[value])}</span>
             {value === engine && <Check size={18} />}</span>
         </button>)}
       </div>

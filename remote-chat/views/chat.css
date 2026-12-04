@@ -58,8 +58,10 @@ html:has(.app-shell.chat-active), body:has(.app-shell.chat-active) { overscroll-
 .chat-profile-option[aria-pressed="true"] { background: var(--app-canvas, #e6f8f1); }
 .chat-profile-option small { display: block; color: var(--app-muted, #74847b); font-size: 12px; margin-top: 5px; }
 .chat-profile-option:disabled { opacity: .55; cursor: default; }
-.mobile-popup.chat-account-sheet .sheet-drag-handle { min-height: 24px; }
-.mobile-popup.chat-account-sheet .adaptive-sheet-content { padding-top: 0; }
+.mobile-popup.chat-picker-sheet .sheet-drag-handle { min-height: 24px; }
+.mobile-popup.chat-picker-sheet .adaptive-sheet-content { padding-top: 0; }
+.mobile-popup.chat-picker-sheet .chat-setting-options { max-width: none; gap: 0; }
+.mobile-popup.chat-picker-sheet .chat-setting-option { min-height: 48px; padding: 8px 12px; border: 0; color: var(--chat-ink); }
 .chat-account-choices, .chat-search-results { max-height: 50dvh; }
 .chat-drawer .chat-thread-list, .chat-sidebar .chat-thread-list { padding: 0 14px 16px; }
 .chat-drawer .chat-project-group h3, .chat-sidebar .chat-project-group h3 {
