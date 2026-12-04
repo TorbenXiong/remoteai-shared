@@ -1,4 +1,4 @@
-import { useRef, type MouseEventHandler, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type MouseEventHandler, type ReactNode } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import type { ImageNavigation } from './ImageGallery';
 import { useImageNavigationKeys } from './useImageNavigationKeys';
@@ -27,6 +27,20 @@ export function ImageViewerFrame({ src, description, close, onEscape, translate 
   onError, onContextMenu, renderStage, renderToolbar, children, navigation }: Props) {
   const gestures = useImageGestures();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    if (dialog.closest('[hidden]')) { close(); return; }
+    if (!dialog.open) dialog.showModal();
+    // A retained chat can become hidden without unmounting. Its modal would still block the document.
+    const visibility = new MutationObserver(() => {
+      if (dialog.closest('[hidden]')) close();
+    });
+    for (let parent = dialog.parentElement; parent; parent = parent.parentElement) {
+      visibility.observe(parent, { attributes: true, attributeFilter: ['hidden'] });
+    }
+    return () => visibility.disconnect();
+  }, [close]);
   useImageNavigationKeys(dialogRef, navigation);
   const backdrop = useImageBackdropDismiss(gestures.stageRef, close);
   const stage = <div className={`cs-image-stage${naturalSize ? ' cs-image-stage-natural' : ''}`}
@@ -44,10 +58,7 @@ export function ImageViewerFrame({ src, description, close, onEscape, translate 
       onClick={() => gestures.zoom(IMAGE_ZOOM_FACTOR)}>+</button>
     <button type="button" aria-label={translate('client.shared.rotateImage')} onClick={gestures.rotate}>↻</button>
   </div>;
-  return <dialog ref={(dialog) => {
-    dialogRef.current = dialog;
-    if (dialog && !dialog.open) dialog.showModal();
-  }}
+  return <dialog ref={dialogRef}
     className="cs-image-viewer" aria-modal="true" aria-label={description} onCancel={close}
     onKeyDownCapture={event => {
       if (event.key !== 'Escape' || !onEscape) return;
