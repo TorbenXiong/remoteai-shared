@@ -1,0 +1,22 @@
+@import '../../chat/threadScrollbar.less';
+
+.chat-project-switch.chat-mobile-project-switch {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, max-content);
+  justify-content: space-between;
+  > .chat-project-trigger { min-width: 0; max-width: 100%; }
+}
+.mobile-popup.chat-project-branch-sheet {
+  padding-inline: 0;
+  .sheet-header { margin-inline: 20px; }
+  .adaptive-sheet-content {
+    padding: 4px 20px;
+    .thread-scrollbar(var(--app-muted));
+  }
+}
+.chat-project-branch-sheet {
+  .chat-project-option strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .chat-project-option:disabled:not([aria-pressed="true"]) { opacity: .55; }
+  .chat-project-option[aria-pressed="true"] > svg:last-child { color: var(--app-accent); }
+}

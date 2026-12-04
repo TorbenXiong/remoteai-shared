@@ -205,7 +205,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       consumeRecoveredEdit={() => controller.messageEditor.recoveredDrafts.delete(state.selected?.id ?? '')}
       connectionInfo={desktop ? connectionInfo : undefined}
       projectPicker={!composerHeader && <ChatProjectSwitch state={state} controller={controller}
-        active={active && (desktop ? foreground : true)} />}
+        active={active && foreground} />}
       queue={queueProps(state, controller)} readClipboardImages={readClipboardImages} nativeFileDrop={nativeFileDrop}
       connection={{ client: controller.guiAccounts, deviceName: device?.name ?? t("client.settings.chooseAComputer"),
         chooseDevice: () => setPickingDevice(true) }}
@@ -302,6 +302,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       projectPicker={composerHeader ? undefined : !desktop
         ? <ChatProjectSwitch state={state} controller={controller} active={active && foreground} workspace={{
           cwd: workspaceCwd, disabled: !ready || Boolean(cli.state.selected) || cli.state.busy,
+          branchDisabled: cli.state.busy || !!cli.state.selected?.archived || cli.state.selected?.status === 'running'
+            || !!cli.state.selected?.permissions.length,
           choose: cwd => { cli.controller.patch({ cwd }); void cli.controller.loadCatalog(); },
         }} /> : <ProjectBar active={active} scope={workspaceCwd}>
         <RemoteProjectPicker state={state} controller={controller} active={active} workspace={{

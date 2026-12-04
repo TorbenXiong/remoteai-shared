@@ -1,10 +1,11 @@
 import { displayError } from '../../localization/browserClient';
 import { Check, ChevronDown, Folder, FolderMinus, Plus } from 'lucide-react';
-import { Grid } from 'antd';
 import { t, useLanguage } from '../../localization/browserClient';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
+import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { useProjectSwitch, type ProjectSwitchProps } from '../client/useProjectSwitch';
 import { ChatProjectPicker } from './ChatProjectPicker';
+import { ChatProjectBranch } from './ChatProjectBranch';
 import './projectSwitch.css';
 import { ProjectBrowserButton } from '../../project-browser/views/ProjectBrowserButton';
 import { RemoteProjectPicker } from '../../conversation/remote/RemoteProjectPicker';
@@ -12,15 +13,15 @@ import { RemoteProjectPicker } from '../../conversation/remote/RemoteProjectPick
 export function ChatProjectSwitch(props: ProjectSwitchProps) {
   useLanguage();
   const picker = useProjectSwitch(props);
-  const screens = Grid.useBreakpoint();
-  if (screens.md) return <div className="chat-project-switch">
+  const desktop = useDesktopLayout();
+  if (desktop) return <div className="chat-project-switch">
     <RemoteProjectPicker {...props} />
     <ProjectBrowserButton client={props.controller.guiTools.projectBrowser} cwd={picker.cwd}
       active={props.active} connected={props.state.ready && !props.state.workspaceBusy}
       className="chat-project-trigger chat-project-files-trigger" />
   </div>;
-  return <div className="chat-project-switch">
-    <button type="button" className="chat-project-trigger" aria-label={t("client.chat.chooseProject")}
+  return <div className="chat-project-switch chat-mobile-project-switch">
+    <button type="button" className="chat-project-trigger" aria-label={t("client.chat.chooseProject")} title={picker.label}
       aria-haspopup="dialog" aria-expanded={!!picker.screen} disabled={picker.disabled} onClick={picker.open}>
       <Folder size={16} aria-hidden="true" /><span>{picker.label || t("client.chat.noProjectSelected")}</span>
       <ChevronDown size={14} aria-hidden="true" />
@@ -28,6 +29,7 @@ export function ChatProjectSwitch(props: ProjectSwitchProps) {
     <ProjectBrowserButton client={props.controller.guiTools.projectBrowser} cwd={picker.cwd}
       active={props.active} connected={props.state.ready && !props.state.workspaceBusy}
       className="chat-project-trigger chat-project-files-trigger" />
+    {picker.branchPicker && <ChatProjectBranch key={picker.cwd} {...picker.branchPicker} />}
     {picker.screen === 'projects' && !picker.disabled && <AdaptiveSheet open title={t("client.chat.chooseProject")}
       width={400} onClose={picker.close}>
       <div className="chat-project-choices">
