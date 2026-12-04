@@ -16,13 +16,14 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
   const surfaceTheme = useChatSurfaceTheme();
   const desktop = useDesktopLayout();
   const [query, setQuery] = useState('');
+  const title = t("client.settings.chooseAComputer");
   const keyword = desktop ? query.trim().toLocaleLowerCase() : '';
   const matches = desktop ? devices.filter(device => device.name.toLocaleLowerCase().includes(keyword))
     : onlineComputersFirst(devices);
   const showLocal = chooseLocal && t("client.composer.thisComputer").toLocaleLowerCase().includes(keyword);
-  return <AdaptiveSheet open title={t("client.settings.chooseAComputer")} width={400} onClose={onClose}
+  return <AdaptiveSheet open hideMobileHeader title={title} width={400} onClose={onClose}
     className="chat-device-picker" style={surfaceTheme}>
-    <div className="chat-settings">
+    <div className="chat-settings" role="group" aria-label={title}>
       {showLocal && <button type="button" className="chat-setting-entry" onClick={chooseLocal}>
         <ComputerIdentity name={<strong>{t("client.composer.thisComputer")}</strong>} device={localSystem} /></button>}
       {matches.map(device => {
