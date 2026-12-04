@@ -10,14 +10,15 @@ export interface CapacityRetryControl {
   onCancelRetry?: () => void;
 }
 
-export function CapacityErrorNotice({ retry, onCancelRetry, action, stream }: CapacityRetryControl & {
-  action?: ReactNode; stream?: { turnId: string; retryAtMs: number };
+export function CapacityErrorNotice({ retry, onCancelRetry, action, stream, time }: CapacityRetryControl & {
+  time?: string; action?: ReactNode; stream?: { turnId: string; retryAtMs: number };
 }) {
   return <div className={styles.capacityNotice} data-stream-retry={stream ? true : undefined}>
     <div className={styles.capacityContent}>
       <CircleAlert size={20} aria-hidden="true" />
       <span className={styles.capacityMessage}>{uiText('client.chat.modelAtCapacity')}</span>
     </div>
+    {time && <time>{time}</time>}
     {action && <div className={styles.capacityAction}>{action}</div>}
     {stream && <StreamRetryButton {...stream} />}
     {retry && <div className={styles.countdown}>

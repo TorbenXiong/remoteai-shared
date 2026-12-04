@@ -9,7 +9,7 @@ import { ChatMarkdown } from './ChatMarkdown';
 import { ChatDiff } from './ChatDiff';
 import { ChatCodeBlock } from './ChatCodeBlock';
 import { TaskReviewPanel } from '../../task-review/views/TaskReviewPanel';
-import { visibleTurnRequestErrors } from '../../conversation/turnRequestErrors';
+import { timelineRequestErrors } from '../../conversation/turnRequestErrors';
 import { useEffect } from 'react';
 
 const TITLES = { get plan() { return t("client.chat.taskPlan"); }, get changes() { return t("client.chat.changesThisTurn"); },
@@ -18,7 +18,7 @@ export function ChatTurnDetails({ turn, panel, onClose, tabId, errorId }: {
   turn: Turn; panel: TurnPanel; onClose: () => void; tabId?: string; errorId?: string;
 }) {
   useLanguage();
-  const errors = visibleTurnRequestErrors(turn);
+  const errors = timelineRequestErrors(turn);
   const requestError = errorId ? errors.find(error => error.id === errorId) : errors.at(-1);
   useEffect(() => {
     if (panel === 'error' && !requestError) onClose();
