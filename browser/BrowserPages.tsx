@@ -99,6 +99,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
             select={selected => browser.onOpenFile(entry.id, { ...file, file: selected })} />}
           {mounted && options && <ExtensionOptionsSurface page={options} url={entry.url} t={t}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)} command={command ?? null}
+            onPopup={url => browser.onPopup(entry.id, url)}
             onNavigate={(url, title) => {
               if (url !== entry.url) (browser.onPageNavigate ?? browser.onNavigate)(entry.id, url);
               if (title) updatePage(entry.id, { url, title, requested: url });
