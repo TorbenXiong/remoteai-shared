@@ -2,7 +2,6 @@ import { displayError } from '../../localization/browserClient';
 import { t, useLanguage } from '../../localization/browserClient';
 import { useEffect, useState } from 'react';
 import { Grid } from 'antd';
-import { Code2, Eye } from 'lucide-react';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { isMarkdownPath, type TextPreview } from '../textPreview';
 import type { FileClient } from '../fileDownload';
@@ -12,6 +11,7 @@ import { ChatCopyButton } from './ChatCopyButton';
 import { JsonPreview } from '../../file-preview/JsonPreview';
 import { isJsonPath } from '../../file-preview/jsonHighlightLimit';
 import { ChatMarkdownPreview } from './ChatMarkdownPreview';
+import { ChatDocumentPreviewActions } from './ChatDocumentPreviewActions';
 import { ChatHtmlPreview, isHtmlPath } from './ChatHtmlPreview';
 import { ChatImage } from './ChatImage';
 import { loadVideoPreview } from './videoPreview';
@@ -38,11 +38,9 @@ export interface FilePreviewContext {
 function isTextFile(path: string) {
   return !filePreviewKind(path) && !localImageSource(path);
 }
-export function TextFile({ path, context, line, source, workspace, showReference = true }: {
-  path: string; context: FilePreviewContext; line?: number; source?: boolean;
-  workspace?: { active: boolean; column?: number }; showReference?: boolean;
-}) {
-  useLanguage();
+function isDocument(path: string) { return isMarkdownPath(path) || isHtmlPath(path); }
+
+function usePreviewText(path: string, context: FilePreviewContext) {
   const [result, setResult] = useState<TextPreview>();
   const [error, setError] = useState('');
   const [progress, setProgress] = useState<PreviewProgress>();
@@ -58,9 +56,26 @@ export function TextFile({ path, context, line, source, workspace, showReference
       });
     return () => { observer.abort(); };
   }, [context.load, context.threadId, context.ready, path]);
-  if (error) return <><p className="chat-file-preview-note" role="status">{displayError(error)}</p>
+  return { result, error, progress };
+}
+
+export function TextFile({ path, context, line, source: controlledSource, workspace, mobile, showReference = true,
+  showDownload = true }: {
+  path: string; context: FilePreviewContext; line?: number; source?: boolean; mobile?: boolean;
+  workspace?: { active: boolean; column?: number }; showReference?: boolean; showDownload?: boolean;
+}) {
+  useLanguage();
+  const { result, error, progress } = usePreviewText(path, context);
+  const [localSource, setSource] = useState(false);
+  const source = controlledSource ?? localSource;
+  const actions = !workspace && controlledSource === undefined && isDocument(path) &&
+    <ChatDocumentPreviewActions path={path} source={source} toggle={() => setSource(value => !value)}
+      disabled={!result || !context.ready} copyText={mobile || source ? undefined : result?.text}
+      download={showDownload && <FileDownloadButton compact path={path} context={context} />} />;
+  if (error) return <>{actions}<p className="chat-file-preview-note" role="status">{displayError(error)}</p>
     {workspace && <FileDownloadButton path={path} context={context} />}</>;
-  if (!result) return <PreviewTransferProgress progress={progress} label={t("client.chat.loadingFile")} />;
+  if (!result) return <>{actions}
+    <PreviewTransferProgress progress={progress} label={t("client.chat.loadingFile")} /></>;
   const preview = workspace ? <ChatWorkspaceTextPreview result={result} line={line} column={workspace.column}
     context={context} active={workspace.active} /> : <>
     {showReference && line && <p className="chat-muted">{t("client.shared.referencedLine", { line })}</p>}
@@ -71,9 +86,9 @@ export function TextFile({ path, context, line, source, workspace, showReference
         <JsonPreview text={result.text} size={result.size} line={line} /></>
       : <ChatCodeBlock text={result.text} language={path.split('.').at(-1)} label={path.split(/[\\/]/).at(-1)}
         copyLabel={t("client.chat.copyFileContents")} />}</>;
-  return isMarkdownPath(result.path)
+  return <>{actions}{isMarkdownPath(result.path)
     ? <ChatFileContext.Provider value={{ ...context, basePath: result.path }}>{preview}</ChatFileContext.Provider>
-    : preview;
+    : preview}</>;
 }
 function VideoFile({ path, context }: { path: string; context: FilePreviewContext }) {
   useLanguage();
@@ -116,13 +131,16 @@ export function ChatFilePreviewContent({ path, line, context, active = true, sho
     <TextFile key={path} path={path} context={context} line={line} showReference={false} />
   </div>;
   const image = /\.(png|jpe?g|gif|webp|bmp|avif)$/i.test(path);
+  const hasDocumentToolbar = isDocument(path) && source === undefined;
+  const mobileTab = mobile && hasDocumentToolbar;
   return <ChatFileContext.Provider value={{ ...context, basePath: path }}>
-    <div className="chat-detail-stack">
-      {showDownload && (localImageSource(path) ? <ImageFileDownload path={path} />
+    <div className={`chat-detail-stack${mobileTab ? ' chat-mobile-document-preview' : ''}`}>
+      {showDownload && !hasDocumentToolbar && (localImageSource(path) ? <ImageFileDownload path={path} />
         : <FileDownloadButton path={path} context={context} />)}
       {image ? <ChatImage source={path} description={t("client.projectBrowser.filePreview")} />
       : isVideoPath(path) ? <VideoFile path={path} context={context} />
-        : <TextFile key={path} path={path} context={context} line={line} source={source} />}</div>
+        : <TextFile key={path} path={path} context={context} line={line} source={source} mobile={mobile}
+            showDownload={showDownload} />}</div>
   </ChatFileContext.Provider>;
 }
 
@@ -133,21 +151,16 @@ export function ChatFilePreview({ path, line, context, onClose }: {
   const screens = Grid.useBreakpoint();
   const mobile = !screens.md;
   const [source, setSource] = useState(false);
-  const modeLabel = source ? t('client.chat.preview')
-    : t(isHtmlPath(path) ? 'client.downloads.source' : 'client.chat.source');
   if (filePreviewKind(path) === 'pdf') return <ChatPdfBrowser path={path} context={context} onClose={onClose} />;
   if (isDownloadOnlyFile(path)) return <ChatDownloadFile path={path} context={context} onClose={onClose} />;
   return <AdaptiveSheet open truncateTitle title={path.split(/[\\/]/).at(-1) || t("client.projectBrowser.filePreview")}
     className="chat-file-preview-sheet" mobileFullscreen
-    titleAction={mobile && !isTextFile(path) && <div className="chat-file-preview-actions">
-      {(isHtmlPath(path) || isMarkdownPath(path)) && <button type="button"
-        className="sheet-close chat-file-preview-mode" aria-label={modeLabel} title={modeLabel}
-        disabled={!context.ready || !context.threadId} onClick={() => setSource(value => !value)}>
-        {source ? <Eye size={20} aria-hidden="true" /> : <Code2 size={20} aria-hidden="true" />}
-      </button>}
-      {localImageSource(path) ? <ImageFileDownload path={path} compact />
-        : <FileDownloadButton path={path} context={context} compact />}
-    </div>}
+    titleAction={mobile && !isTextFile(path) && (isDocument(path)
+      ? <ChatDocumentPreviewActions path={path} source={source} disabled={!context.ready || !context.threadId}
+        toggle={() => setSource(value => !value)}
+        download={<FileDownloadButton compact path={path} context={context} />} />
+      : localImageSource(path) ? <ImageFileDownload path={path} compact />
+        : <FileDownloadButton path={path} context={context} compact />)}
     width={800} onClose={onClose}>
     <ChatFilePreviewContent path={path} line={line} context={context} mobile={mobile} showDownload={!mobile}
       source={mobile ? source : undefined} />

@@ -27,6 +27,25 @@
   color: var(--app-muted, #718079); font-size: 13px; }
 .chat-mobile-text-preview > .chat-code-block { display: flex; flex: 1; flex-direction: column; min-height: 0; }
 .chat-mobile-text-preview .chat-code-block > pre { flex: 1; min-height: 0; max-height: none; overscroll-behavior: contain; }
+.chat-file-preview-actions {
+  display: flex; flex: 0 0 auto; align-items: center; justify-content: flex-end; gap: 4px;
+}
+.chat-file-preview-actions :is(.chat-file-preview-mode, .chat-copy-icon, .file-download-actions .file-download-action) {
+  display: inline-grid; place-items: center; box-sizing: border-box; width: 44px; height: 44px; padding: 0;
+  border: 0; border-radius: 12px; background: var(--app-canvas, #eef3f0); color: var(--app-accent, #0b8065);
+  cursor: pointer;
+}
+.chat-file-preview-actions button svg { width: 22px; height: 22px; }
+.chat-file-preview-actions button:hover:enabled { background: var(--app-accentSoft, #e3f3ed); }
+.chat-file-preview-actions button:active:enabled { opacity: .78; }
+.chat-file-preview-actions button:focus-visible { outline: 2px solid var(--app-accent, #0b8065); outline-offset: 2px; }
+.chat-file-preview-actions button:disabled { cursor: default; opacity: .55; }
+.website-resource-page .chat-detail-stack.chat-mobile-document-preview {
+  overflow: hidden; gap: 4px; padding: 4px 12px 8px;
+}
+.chat-mobile-document-preview > :is(.chat-markdown-preview, .chat-html-preview) {
+  flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+}
 @media (max-width: 767px) {
   .chat-file-preview-sheet .sheet-drag-surface,
   .chat-file-preview-sheet .adaptive-sheet-content,
@@ -37,9 +56,6 @@
   .chat-file-preview-sheet .sheet-header { flex-shrink: 0; gap: 8px; padding: 4px 12px; border-bottom: 0; }
   .chat-file-preview-sheet .sheet-header h2 { margin: 0; font-size: 1em; letter-spacing: 0; }
   .chat-file-preview-sheet .sheet-title-row > h2 { flex: 1; }
-  .chat-file-preview-actions { display: flex; align-items: center; gap: 4px; flex: 0 0 auto; }
-  .chat-file-preview-sheet .chat-file-preview-mode { color: var(--app-accent, #14806f); }
-  .chat-file-preview-mode:focus-visible { outline: 2px solid var(--app-accent, #14806f); outline-offset: 2px; }
   .chat-file-preview-sheet .sheet-close { width: 44px; height: 44px; }
   .chat-file-preview-sheet .adaptive-sheet-content { padding: 0; }
   .chat-file-preview-sheet .chat-detail-stack { gap: 4px; }
@@ -47,8 +63,6 @@
   .chat-file-preview-sheet .chat-detail-stack > .chat-code-block { margin-inline: 12px; }
   .chat-file-preview-sheet .chat-detail-stack > :not(.chat-html-preview) { flex-shrink: 0; }
   .chat-file-preview-sheet .chat-html-preview { overflow: auto; }
-  .chat-file-preview-sheet .chat-markdown-preview-toolbar { flex-shrink: 0; gap: 4px; margin: 0 12px 4px; }
-  .chat-file-preview-sheet .chat-markdown-preview-modes button { padding-inline: 14px; border-radius: 10px; }
   .chat-file-preview-sheet .chat-markdown-preview > .chat-markdown { padding-inline: 12px; }
   .chat-file-preview-sheet .chat-html-frame { flex: 1; min-height: 0; height: 100%; }
   .chat-file-preview-sheet.mobile-popup-fullscreen {
