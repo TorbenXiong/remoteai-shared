@@ -9,6 +9,7 @@ export interface TurnReview {
   observation?: import('./types').Turn['workspaceObservation'];
   activity?: string[][];
   deferred?: boolean;
+  incomplete?: boolean;
   result: import('./savedReview').ReviewResult;
 }
 export interface DiffPanelEntry {
@@ -17,6 +18,13 @@ export interface DiffPanelEntry {
   savedFile?: number;
   workspaceReview?: { git: import('../remote-chat/gitTypes').GitClient; cwd: string; turns?: import('./types').Turn[] };
   initialReview?: 'turn';
+}
+export function hasReviewFiles(entry?: DiffPanelEntry | null) {
+  return Boolean(entry?.files.length || entry?.turnReview?.observation?.paths.length);
+}
+export function hasReviewPath(entry: DiffPanelEntry, path?: string) {
+  return path !== undefined && (entry.files.some(file => file.path === path)
+    || !!entry.turnReview?.observation?.paths.includes(path));
 }
 interface DetailsContextValue {
   readSavedReview?: import('./savedReview').ReadSavedReview;

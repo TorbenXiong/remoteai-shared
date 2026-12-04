@@ -4,7 +4,7 @@ import { PanelToggleButton } from '../chat/PanelToggleButton';
 import { WorkspaceDrawerContext } from '../chat/workspaceDrawer';
 import type { Conversation } from "./types";
 import { useTurnChangedFiles } from "./useTurnChangedFiles";
-import { useDetailsEntry } from "./detailsContext";
+import { hasReviewFiles, useDetailsEntry } from "./detailsContext";
 import { useDiffText } from "../chat/diffText";
 import type { GitClient } from '../remote-chat/gitTypes';
 import { turnReview } from './turnReview';
@@ -25,7 +25,7 @@ export function ConversationChangesButton({ value, git, cwd = '', threadId }: {
   const register = panel?.setConversationChanges;
   useEffect(() => { register?.(entry); }, [register, entry]);
   const showingChanges = Boolean(panel?.visible && panel.showingChanges);
-  const sidebar = Boolean(workspace && !git && !files.length);
+  const sidebar = Boolean(workspace && !git && !hasReviewFiles(entry));
   const showingStart = Boolean(workspace?.tabs.visible && workspace.tabs.selected === 'start');
   const expanded = sidebar ? Boolean(workspace?.visible) : showingChanges || showingStart;
   const label = sidebar ? t('client.desktopGuiExtras.sidebarContent')

@@ -1,6 +1,6 @@
 import { t, useLanguage } from '../../localization/browserClient';
 import { ChevronRight } from 'lucide-react';
-import { useMemo } from 'react';
+import { useContext, useMemo } from 'react';
 import { ChatTurnFiles } from './ChatTurnFiles';
 import type { Turn } from './types';
 import { completedTurnFiles } from '../../chat/turnPresentation';
@@ -8,6 +8,7 @@ import { generatedImageSource } from '../../chat/imageSources';
 import { ChatImage } from './ChatImage';
 import { useTaskReviewAvailable } from '../TaskReviewContext';
 import { processOutputs } from '../../conversation/processDetails';
+import { DetailsContext } from '../../conversation/detailsContext';
 import { turnReview } from '../../conversation/turnReview';
 import { TurnReviewNotice } from '../../conversation/TurnReviewNotice';
 
@@ -20,7 +21,7 @@ export function turnErrorNotice(turn: Turn) {
 
 export function ChatTurnSummary({ turn, threadId, onOpen, hideStopped = false }: {
   threadId?: string;
-  turn: Turn; onOpen: (panel: TurnPanel) => void; hideStopped?: boolean;
+  turn: Turn; onOpen: (panel: TurnPanel, filePath?: string) => void; hideStopped?: boolean;
 }) {
   useLanguage();
   const reviewAvailable = useTaskReviewAvailable(turn.status);
@@ -29,8 +30,11 @@ export function ChatTurnSummary({ turn, threadId, onOpen, hideStopped = false }:
   const generated = [...new Set(processOutputs(turn.items).filter(item => item.type === 'imageGeneration'
     && item.status === 'completed' && !item.failure).map(generatedImageSource).filter(Boolean))];
   const running = turn.status === 'inProgress';
+  const details = useContext(DetailsContext);
+  const savedCard = review.deferred && review.result !== 'empty' && !!details?.readSavedReview && !!threadId && !files.length;
+  const hasFiles = !savedCard && (!!files.length || (!running && !!review.observation?.paths.length));
   return <section className="chat-turn-summary">
-    {!running && !files.length && (review.deferred || review.result === 'empty' || turn.reviewIncomplete)
+    {!running && !hasFiles && (review.deferred || review.result === 'empty' || turn.reviewIncomplete)
       && <TurnReviewNotice review={review} actions={review.deferred && reviewAvailable &&
         <button type="button" className="chat-task-result" onClick={() => onOpen('result')}>
           {t('client.taskReview.reviewResult')}</button>} />}
@@ -39,7 +43,7 @@ export function ChatTurnSummary({ turn, threadId, onOpen, hideStopped = false }:
       onClick={() => onOpen('plan')}><strong>{t("client.chat.taskPlan")}</strong>
       <span>{turn.plan.filter(step => step.status === 'completed').length}/{turn.plan.length}</span>
       <ChevronRight size={15} /></button>}
-    {!!files.length && <ChatTurnFiles files={files} review={review} running={running} onOpen={() => onOpen('changes')}
+    {hasFiles && <ChatTurnFiles files={files} review={review} running={running} onOpen={filePath => onOpen('changes', filePath)}
       onResult={reviewAvailable ? () => onOpen('result') : undefined} />}
     {turn.status === 'interrupted' && !hideStopped && <p className="chat-muted">{t("client.chat.generationStopped")}</p>}
   </section>;

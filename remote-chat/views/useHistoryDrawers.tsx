@@ -7,7 +7,7 @@ import { ChatTurnDetails } from './ChatTurnDetails';
 
 type WorkSelection = { type: 'work' | 'activities'; id: string };
 export type HistorySelection = WorkSelection | { type: 'item'; id: string }
-  | { type: 'turn'; id: string; panel: TurnPanel; errorId?: string };
+  | { type: 'turn'; id: string; panel: TurnPanel; errorId?: string; filePath?: string };
 type DrawerSelection = Exclude<HistorySelection, WorkSelection>;
 const tabId = (selection: DrawerSelection) =>
   `history:${selection.type}:${selection.id}:${selection.type === 'turn' ? selection.panel : 'changes'}`;
@@ -25,7 +25,8 @@ export function useHistoryDrawers(turns: Turn[]) {
   const open = (selection: HistorySelection) => {
     if (!workspace || !isDrawer(selection, turns)) return false;
     const id = tabId(selection);
-    setVisited(current => current.some(entry => tabId(entry) === id) ? current : [...current, selection]);
+    setVisited(current => current.some(entry => tabId(entry) === id)
+      ? current.map(entry => tabId(entry) === id ? selection : entry) : [...current, selection]);
     workspace.tabs.open(id);
     return true;
   };
@@ -34,7 +35,8 @@ export function useHistoryDrawers(turns: Turn[]) {
     const id = tabId(selection);
     if (selection.type === 'turn') {
       const turn = turns.find(turn => turn.id === selection.id);
-      return turn && <ChatTurnDetails key={id} tabId={id} turn={turn} panel={selection.panel} onClose={close} />;
+      return turn && <ChatTurnDetails key={id} tabId={id} turn={turn} panel={selection.panel}
+        filePath={selection.filePath} onClose={close} />;
     }
     const item = turns.flatMap(turn => turn.items).find(item => item.id === selection.id);
     return item && <ChatToolDetails key={id} tabId={id} item={item} onClose={close} />;

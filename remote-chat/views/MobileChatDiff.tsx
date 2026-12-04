@@ -1,10 +1,12 @@
 import { useDiffText } from '../../chat/diffText';
 import { WorkspaceDrawerContext } from '../../chat/workspaceDrawer';
 import { DetailsContext, type DiffPanelEntry } from '../../conversation/detailsContext';
-import { SavedReview } from '../../conversation/SavedReviewFiles';
+import { SavedReview, SavedReviewDocument } from '../../conversation/SavedReviewFiles';
 import type { ReadSavedReview } from '../../conversation/savedReview';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { ChatDiff } from './ChatDiff';
+import { useReviewFiles } from '../../conversation/useReviewFiles';
+import { DiffDocument } from '../../conversation/DiffDocument';
 
 export function MobileChatDiff({ entry, readSavedReview, onClose }: {
   entry: DiffPanelEntry; readSavedReview?: ReadSavedReview; onClose: () => void;
@@ -12,14 +14,22 @@ export function MobileChatDiff({ entry, readSavedReview, onClose }: {
   const t = useDiffText();
   const turn = entry.turnReview;
   const files = entry.filePath ? entry.files.filter(file => file.path === entry.filePath) : entry.files;
+  const { summary, observed } = useReviewFiles(entry.files, turn);
+  if (turn?.deferred && readSavedReview && turn.threadId && turn.turnId && observed.length) {
+    return <AdaptiveSheet open presentation="drawer" title={t(entry.title)} onClose={onClose}>
+      <SavedReviewDocument read={readSavedReview} threadId={turn.threadId} turnId={turn.turnId}
+        review={turn} filePath={entry.filePath} selectedFile={entry.savedFile} status={entry.status} />
+    </AdaptiveSheet>;
+  }
   // Render the diff itself in the phone drawer instead of another review launcher.
   return <WorkspaceDrawerContext.Provider value={null}><DetailsContext.Provider value={null}>
     <AdaptiveSheet open presentation="drawer" title={t(entry.title)} onClose={onClose}>
-      {files.length > 0 && <ChatDiff files={files} status={entry.status} />}
+      {observed.length ? <DiffDocument files={summary} filePath={entry.filePath} title={entry.title} initialOpen continuous />
+        : files.length > 0 && <ChatDiff files={files} status={entry.status} />}
       {turn?.deferred && readSavedReview && turn.threadId && turn.turnId
         ? <SavedReview key={JSON.stringify([turn.threadId, turn.turnId])} read={readSavedReview}
           threadId={turn.threadId} turnId={turn.turnId} selectedFile={entry.savedFile} />
-        : !files.length && turn && <p>{t('client.changeReview.' + (turn.deferred ? 'incomplete' : turn.result))}</p>}
+        : !summary.length && turn && <p>{t('client.changeReview.' + (turn.deferred ? 'incomplete' : turn.result))}</p>}
     </AdaptiveSheet>
   </DetailsContext.Provider></WorkspaceDrawerContext.Provider>;
 }

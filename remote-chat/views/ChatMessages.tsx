@@ -92,7 +92,7 @@ const TimelineEntry = memo(function TimelineEntry({ entry, open, inline, desktop
     return elapsed == null ? null : <p className="chat-turn-duration">{t("client.chat.duration.8d6d31")} {formatTurnDuration(elapsed)}</p>;
   }
   if (entry.kind === 'summary') return <ChatTurnSummary turn={entry.turn} threadId={threadId} hideStopped={desktop}
-    onOpen={panel => open({ type: 'turn', id: entry.turn.id, panel })} />;
+    onOpen={(panel, filePath) => open({ type: 'turn', id: entry.turn.id, panel, filePath })} />;
   if (entry.kind === 'error') return <ChatRequestError turn={entry.turn} record={entry.error}
     onOpen={() => open({ type: 'turn', id: entry.turn.id, panel: 'error', errorId: entry.error.id })} />;
   if (entry.kind === 'work') return <WorkSummary entry={entry} inline={inline} desktop={desktop}
@@ -195,7 +195,7 @@ function ChatMessageHistory({ props, scroll }: {
     {work && <ChatWorkDrawer key={selection?.id} entry={work} onClose={close} />}
     {item && <ChatToolDetails item={item} onClose={close} />}
     {turn && selection?.type === 'turn' && <ChatTurnDetails turn={turn} panel={selection.panel}
-      errorId={selection.errorId} onClose={close} />}
+      errorId={selection.errorId} filePath={selection.filePath} onClose={close} />}
     {drawers.panels}
   </ConversationImageGallery>;
 }

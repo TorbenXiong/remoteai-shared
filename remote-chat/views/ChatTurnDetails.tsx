@@ -7,17 +7,22 @@ import { requestErrorDetails } from '../../conversation/requestError';
 import { turnErrorNotice, type TurnPanel } from './ChatTurnSummary';
 import { ChatMarkdown } from './ChatMarkdown';
 import { ChatDiff } from './ChatDiff';
+import { useReviewFiles } from '../../conversation/useReviewFiles';
+import { DiffDocument } from '../../conversation/DiffDocument';
+import { turnReview } from '../../conversation/turnReview';
 import { ChatCodeBlock } from './ChatCodeBlock';
 import { TaskReviewPanel } from '../../task-review/views/TaskReviewPanel';
 import { timelineRequestErrors } from '../../conversation/turnRequestErrors';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 
 const TITLES = { get plan() { return t("client.chat.taskPlan"); }, get changes() { return t("client.chat.changesThisTurn"); },
   get error() { return t("client.chat.errorDetails"); }, get result() { return t("client.taskReview.taskReview"); } };
-export function ChatTurnDetails({ turn, panel, onClose, tabId, errorId }: {
-  turn: Turn; panel: TurnPanel; onClose: () => void; tabId?: string; errorId?: string;
+export function ChatTurnDetails({ turn, panel, onClose, tabId, errorId, filePath }: {
+  turn: Turn; panel: TurnPanel; onClose: () => void; tabId?: string; errorId?: string; filePath?: string;
 }) {
   useLanguage();
+  const files = useMemo(() => panel === 'changes' ? completedTurnFiles(turn) : [], [panel, turn]);
+  const { summary, observed } = useReviewFiles(files, panel === 'changes' ? turnReview(turn) : undefined);
   const errors = timelineRequestErrors(turn);
   const requestError = errorId ? errors.find(error => error.id === errorId) : errors.at(-1);
   useEffect(() => {
@@ -29,7 +34,8 @@ export function ChatTurnDetails({ turn, panel, onClose, tabId, errorId }: {
     presentation={panel === 'changes' || panel === 'result' ? 'drawer' : 'adaptive'}>
     <div className="chat-detail-stack">
       {panel === 'result' && <TaskReviewPanel key={turn.id} turn={turn} />}
-      {panel === 'changes' && <ChatDiff files={completedTurnFiles(turn)} />}
+      {panel === 'changes' && (observed.length || filePath ? <DiffDocument files={summary} filePath={filePath}
+        title={TITLES.changes} initialOpen continuous /> : <ChatDiff files={files} />)}
       {panel === 'error' && <ChatCodeBlock label={t("client.chat.errorDetails")} copyLabel={t("client.chat.copyErrorDetails")}
         text={error ? requestErrorDetails(error) : turnErrorNotice(turn)} wrapMode="always" />}
       {panel === 'plan' && <>

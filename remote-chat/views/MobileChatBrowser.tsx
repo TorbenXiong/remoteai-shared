@@ -1,7 +1,7 @@
 import { useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import { BrowserNavigationContext } from '../../browser/BrowserNavigationProvider';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
-import { DetailsContext, type DiffPanelEntry } from '../../conversation/detailsContext';
+import { DetailsContext, hasReviewPath, type DiffPanelEntry } from '../../conversation/detailsContext';
 import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { ChatFileContext } from './ChatFileLink';
 import { ChatImageContext } from './ChatImage';
@@ -32,7 +32,7 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
   const [review, setReview] = useState<DiffPanelEntry | null>(null);
   const updateReview = useCallback((entry: DiffPanelEntry) => {
     setReview(current => current?.id === entry.id ? { ...entry,
-      filePath: entry.files.some(file => file.path === current.filePath) ? current.filePath : undefined } : current);
+      filePath: hasReviewPath(entry, current.filePath) ? current.filePath : undefined } : current);
   }, []);
   useEffect(() => { setReview(null); }, [files?.threadId, active, desktop]);
   if (desktop || !navigation || !files) return children;

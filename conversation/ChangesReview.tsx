@@ -9,6 +9,7 @@ import { readWorkspaces, workspacePath, type GitWorkspaceState } from '../remote
 import { DiffContent, DiffDocument } from './DiffDocument';
 import { turnReview } from './turnReview';
 import { SavedReviewDocument } from './SavedReviewFiles';
+import { useReviewFiles } from './useReviewFiles';
 import { useTurnChangedFiles } from './useTurnChangedFiles';
 import type { DiffPanelEntry } from './detailsContext';
 import type { Turn } from './types';
@@ -80,7 +81,8 @@ function WorkspaceList({ workspace, scope }: { workspace: Workspace; scope: GitR
 
 export function ChangesReview({ entry, workspace }: { entry: DiffPanelEntry; workspace: Workspace }) {
   const t = useDiffText();
-  const [view, setView] = useState<'workspace' | 'turn'>(entry.initialReview ?? 'workspace');
+  const observedOnly = !entry.files.length && !entry.turnReview?.deferred && !!entry.turnReview?.observation?.paths.length;
+  const [view, setView] = useState<'workspace' | 'turn'>(entry.initialReview ?? (observedOnly ? 'turn' : 'workspace'));
   const [scope, setScope] = useState<GitReviewScope>('unstaged');
   const [selected, select] = useState<Turn>();
   const available = workspace.turns ?? [];
@@ -89,6 +91,8 @@ export function ChangesReview({ entry, workspace }: { entry: DiffPanelEntry; wor
   const historicalFiles = useTurnChangedFiles(historical);
   const turn = historical ? turnReview(historical, entry.turnReview?.threadId) : entry.turnReview;
   const files = historical ? historicalFiles : entry.files;
+  const { summary, observed } = useReviewFiles(files, turn);
+  const saved = turn?.deferred && turn.threadId && turn.turnId ? workspace.git.savedReview : undefined;
   return <section className={styles.review}>
     <Segmented value={view} onChange={setView} options={[
       { value: 'workspace', label: t('client.changeReview.workspace') },
@@ -98,12 +102,6 @@ export function ChangesReview({ entry, workspace }: { entry: DiffPanelEntry; wor
         <Button size="small" type={scope === value ? 'default' : 'text'} key={value} aria-pressed={scope === value}
           onClick={() => setScope(value)}>{t('client.git.' + value)}</Button>)}</div>
       <WorkspaceList workspace={workspace} scope={scope} />
-      {turn?.observation && <details className={styles.observed}>
-        <summary>{t('client.changeReview.observed')} · {turn.turnId?.slice(0, 8)}</summary>
-        <p>{t('client.changeReview.observationScope')}</p>
-        {!turn.observation.complete && <p>{t('client.changeReview.observationIncomplete')}</p>}
-        {turn.observation.paths.map(path => <div key={path}>{path}</div>)}
-      </details>}
     </> : <>
       {!entry.initialReview && !!workspace.turns?.length && <select aria-label={t('client.chat.changesThisTurn')}
         value={turn?.turnId} onChange={event => select(available.find(turn => turn.id === event.target.value))}>
@@ -114,11 +112,15 @@ export function ChangesReview({ entry, workspace }: { entry: DiffPanelEntry; wor
       </select>}
       {turn?.turnId && <div className={styles.location} title={turn.turnId}>
         <span>{turn.summary} <code>{turn.turnId.slice(0, 8)}</code>{turn.cwd && <small>{turn.cwd}</small>}</span></div>}
-      {turn?.result !== 'net' && <p>{t('client.changeReview.' + (turn?.turnId ? turn.result : 'noTurn'))}</p>}
-      {turn?.deferred && turn.threadId && turn.turnId && workspace.git.savedReview &&
-        <SavedReviewDocument key={JSON.stringify([turn.threadId, turn.turnId, turn.cwd])} read={workspace.git.savedReview}
-          threadId={turn.threadId} turnId={turn.turnId} selectedFile={entry.savedFile} status={entry.status} />}
-      {!!files.length && <DiffDocument files={files} title={entry.title} filePath={entry.filePath}
+      {turn?.result !== 'net' && (!observed.length || turn?.deferred || turn?.incomplete)
+        && <p>{t('client.changeReview.' + (turn?.turnId ? turn.result : 'noTurn'))}</p>}
+      {saved && turn?.threadId && turn.turnId &&
+        <SavedReviewDocument key={JSON.stringify([turn.threadId, turn.turnId, turn.cwd])} read={saved}
+          threadId={turn.threadId} turnId={turn.turnId} review={turn} filePath={entry.filePath}
+          selectedFile={entry.savedFile} status={entry.status} />}
+      {!!observed.length && <p>{t('client.changeReview.observationScope')}</p>}
+      {turn?.observation?.complete === false && <p>{t('client.changeReview.observationIncomplete')}</p>}
+      {!saved && !!summary.length && <DiffDocument files={summary} title={entry.title} filePath={entry.filePath}
         status={entry.status} continuous initialOpen />}
       {!turn?.deferred && !!turn?.activity?.length && <details className={styles.observed}><summary>{t('client.chat.activity')}</summary>
         {turn.activity.map((paths, index) => <div key={index}>{paths.join(', ')}</div>)}</details>}

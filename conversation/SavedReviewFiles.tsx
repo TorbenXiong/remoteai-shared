@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Button, Spin } from 'antd';
 import { ChevronDown, ChevronRight, FileDiff } from 'lucide-react';
-import { parseFileChange, parseUnifiedDiff } from '../chat/diffParser';
+import { parseFileChange } from '../chat/diffParser';
 import { useDiffText } from '../chat/diffText';
 import { remoteErrorText } from '../localization/errors';
 import { DiffContent } from './DiffDocument';
@@ -10,14 +10,11 @@ import type { DiffFile } from '../chat/diff';
 import type { ReadSavedReview, SavedReviewFile, SavedReviewTarget } from './savedReview';
 import styles from './ChangesReview.module.less';
 
+import type { TurnReview } from './detailsContext';
+import { fileInfo, useSavedReviewRows } from './useSavedReviewRows';
+
 type RenderDiff = (file: DiffFile) => ReactNode;
 interface Props { read: ReadSavedReview; threadId: string; turnId: string; activity?: boolean; renderDiff?: RenderDiff }
-export function fileInfo(file: SavedReviewFile): Pick<DiffFile, 'path' | 'previousPath' | 'kind'> {
-  const header = file.header && parseUnifiedDiff(file.header)[0];
-  return header || { path: file.kind?.movePath ?? file.path ?? '', kind: file.kind?.type ?? 'update',
-    previousPath: file.kind?.movePath ? file.path : undefined };
-}
-
 export function useSavedReviewPage(read: ReadSavedReview | undefined, target: SavedReviewTarget) {
   const [offset, setOffset] = useState(0);
   const [attempt, retry] = useState(0);
@@ -86,19 +83,25 @@ export function SavedReviewFiles({ read, threadId, turnId, activity = false, sel
   </section>)}<PageControls {...page} /></>;
 }
 
-export function SavedReviewDocument({ read, threadId, turnId, selectedFile, status }:
-  Pick<Props, 'read' | 'threadId' | 'turnId'> & { selectedFile?: number; status?: string }) {
+export function SavedReviewDocument({ read, threadId, turnId, selectedFile, filePath, review, status }:
+  Pick<Props, 'read' | 'threadId' | 'turnId'> & { selectedFile?: number; filePath?: string; review?: TurnReview; status?: string }) {
   const page = useSavedReviewPage(read, { threadId, turnId });
-  const files = useMemo(() => page.files.map(entry => ({
-    ...fileInfo(entry), added: entry.added, removed: entry.removed,
-  })), [page.files]);
+  const files = useSavedReviewRows(page.files, review);
+  const selected = files.findIndex(file => filePath ? file.path === filePath
+    : selectedFile !== undefined && file.savedIndex === selectedFile);
+  const initial = selected >= 0 ? selected : selectedFile === undefined && !filePath ? 0 : undefined;
   useEffect(() => {
     if (!page.busy && !page.error && page.next != null) page.more?.();
   }, [page.busy, page.error, page.next, page.more]);
   return <><DiffFileList files={files} title="client.chat.changesThisTurn" status={status} continuous
-    complete={!page.busy && !page.error && page.next == null} initialFile={selectedFile ?? 0} selectedFile={selectedFile}
-    renderBody={(index, split) => <SavedBody read={read} target={{ threadId, turnId, file: index }}
-      entry={page.files[index]} renderDiff={file => <DiffContent file={file} split={split} />} />} />
+    complete={!page.busy && !page.error && page.next == null} initialFile={initial} selectedFile={selected < 0 ? undefined : selected}
+    renderBody={(index, split) => {
+      const row = files[index];
+      if (row.preview) return <DiffContent file={row.preview} split={split} />;
+      if (row.savedIndex === undefined) return null;
+      return <SavedBody read={read} target={{ threadId, turnId, file: row.savedIndex }} entry={page.files[row.savedIndex]}
+        renderDiff={file => <DiffContent file={file} split={split} />} />;
+    }} />
     <PageControls {...page} /><SavedActivity read={read} threadId={threadId} turnId={turnId} /></>;
 }
 

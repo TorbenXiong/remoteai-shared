@@ -14,5 +14,6 @@ export function turnReview(turn?: Turn, threadId?: string): TurnReview {
   else if (!turn?.reviewIncomplete && toolEdits) result = 'tools';
   return { threadId, turnId: turn?.id, cwd: turn?.reviewCwd, summary: summary?.slice(0, 100),
     result: turn?.reviewDeferred ?? result, deferred: Boolean(turn?.reviewDeferred),
-    observation: turn?.workspaceObservation, activity: edits.map(item => (item.changes ?? []).map(change => change.path)) };
+    incomplete: turn?.reviewIncomplete, observation: turn?.workspaceObservation,
+    activity: edits.map(item => (item.changes ?? []).map(change => change.path)) };
 }

@@ -1,6 +1,6 @@
 import { uiText } from "../localization/uiText";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { DiffPanelEntry } from "./detailsContext";
+import { hasReviewFiles, hasReviewPath, type DiffPanelEntry } from "./detailsContext";
 import { usePreviewHistory } from "../file-preview/workspace/usePreviewHistory";
 import type { WorkspaceTabs } from "../chat/workspaceDrawer";
 import { useManagedBrowserTabs } from '../file-preview/workspace/useManagedBrowserTabs';
@@ -48,11 +48,11 @@ export function useDetailsPanel({ selected, enabled, active, remoteFiles = false
   }, [cancel, rememberOpener, reveal]);
   const update = useCallback((next: DiffPanelEntry) => {
     setEntry(current => current?.id === next.id ? { ...current, ...next,
-      filePath: next.files.some(file => file.path === current.filePath) ? current.filePath : undefined } : current);
+      filePath: hasReviewPath(next, current.filePath) ? current.filePath : undefined } : current);
   }, []);
   const setConversationChanges = useCallback((next: DiffPanelEntry) => {
     changes.current = next;
-    setHasConversationChanges(Boolean(next.workspaceReview || next.files.length));
+    setHasConversationChanges(Boolean(next.workspaceReview || hasReviewFiles(next)));
   }, []);
   const close = useCallback(() => {
     cancel(); hide();
@@ -71,6 +71,6 @@ export function useDetailsPanel({ selected, enabled, active, remoteFiles = false
     visible, showingChanges]);
   return { context, entry, preview, websites, navigation, hasFileHistory, openBrowser, hasConversationChanges,
     showingChanges, visible, viewId, expanded, setExpanded,
-    showChanges: () => { if (!entry?.files.length) setEntry(changes.current); cancel(); openTab("changes"); },
+    showChanges: () => { if (!hasReviewFiles(entry)) setEntry(changes.current); cancel(); openTab("changes"); },
     showPreview: () => { cancel(); openTab("preview"); } };
 }

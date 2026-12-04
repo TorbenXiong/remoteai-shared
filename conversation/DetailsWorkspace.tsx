@@ -4,7 +4,8 @@ import { WorkspaceDrawerContext } from "../chat/workspaceDrawer";
 import { useWorkspaceDrawer } from "../chat/useWorkspaceDrawer";
 import { WorkspaceDrawerTabs } from "../chat/WorkspaceDrawerTabs";
 import { FileDiff, FileSearch, Globe, Maximize2, Minimize2, Minus, PanelRightOpen, X } from "lucide-react";
-import { DetailsContext } from "./detailsContext";
+import { DetailsContext, hasReviewFiles } from "./detailsContext";
+import { useReviewFiles } from './useReviewFiles';
 import { DiffDocument } from "./DiffDocument";
 import { ChangesReview } from './ChangesReview';
 import { useDiffText } from "../chat/diffText";
@@ -46,12 +47,13 @@ export function DetailsWorkspace({ selected, active, children, enabled = true, c
   const panel = useDetailsPanel({ selected, enabled, active, remoteFiles: Boolean(renderRemoteFile), drawer: drawer.tabs });
   const { entry, preview, viewId, expanded, showingChanges } = panel;
   const details = useMemo(() => ({ ...panel.context, readSavedReview }), [panel.context, readSavedReview]);
-  const hasChanges = Boolean(enabled && (entry?.files.length || panel.hasConversationChanges));
+  const { summary } = useReviewFiles(entry?.files, entry?.workspaceReview ? undefined : entry?.turnReview);
+  const hasChanges = Boolean(enabled && (hasReviewFiles(entry) || panel.hasConversationChanges));
   const showingPreview = drawer.tabs.selected === "preview";
   const showingStart = enabled && drawer.tabs.selected === 'start';
   const tool = drawer.tabs.entries.find(tab => tab.id === drawer.tabs.selected);
   const visible = drawer.tabs.visible
-    && Boolean(showingStart || tool || (enabled && ((showingChanges && (entry?.files.length || entry?.workspaceReview))
+    && Boolean(showingStart || tool || (enabled && ((showingChanges && (hasReviewFiles(entry) || entry?.workspaceReview))
       || (showingPreview && preview))));
   const hasTabs = Boolean(showingStart || hasChanges || preview || drawer.tabs.entries.length);
   const tabs = showingStart ? [{ id: 'start', title: startTitle, icon: <Globe size={16} /> }] : [
@@ -128,12 +130,12 @@ export function DetailsWorkspace({ selected, active, children, enabled = true, c
           <ChangesReview key={JSON.stringify([selected, entry.workspaceReview.cwd, viewId])}
             entry={entry} workspace={entry.workspaceReview} />
         </div>}
-        {hasChanges && entry && !entry.workspaceReview && entry.files.length > 0
+        {hasChanges && entry && !entry.workspaceReview && hasReviewFiles(entry)
           && <div hidden={!showingChanges} key={`${entry.id}:${entry.filePath ?? ""}:${viewId}`}
           className={styles.content}>
-          <DiffDocument files={entry.files} filePath={entry.filePath}
+          {summary.length > 0 && <DiffDocument files={summary} filePath={entry.filePath}
             title={entry.title} status={entry.status}
-            initialOpen continuous />
+            initialOpen continuous />}
         </div>}
         {preview && preview.kind !== 'website' && <div hidden={!showingPreview} className={styles.preview}>
           {preview.kind === "file" && <FilePreviewPanel key={preview.data.sessionId} data={preview.data}

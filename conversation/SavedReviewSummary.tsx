@@ -5,16 +5,17 @@ import { summarizeDiffFiles } from '../chat/diffSummary';
 import { EditedFilesCard } from './EditedFilesSummary';
 import { FileEnvironmentContext } from './fileEnvironment';
 import { FileMenu } from './FileMenu';
-import { fileInfo, PageControls, useSavedReviewPage } from './SavedReviewFiles';
+import { PageControls, useSavedReviewPage } from './SavedReviewFiles';
 import styles from './EditedFilesSummary.module.less';
-import type { ReadSavedReview, SavedReviewFile } from './savedReview';
+import { useSavedReviewRows } from './useSavedReviewRows';
+import type { ReadSavedReview } from './savedReview';
 import type { DiffPanelEntry } from './detailsContext';
 
-function summarize(files: readonly SavedReviewFile[]) {
-  const indices = new Map<string, number>();
-  const rows = files.map((file, index) => {
-    const { path } = fileInfo(file);
-    if (!indices.has(path)) indices.set(path, index);
+function summarize(files: ReturnType<typeof useSavedReviewRows>) {
+  const indices = new Map<string, number | undefined>();
+  const rows = files.map(file => {
+    const { path } = file;
+    if (!indices.has(path)) indices.set(path, file.savedIndex);
     return { path, added: file.added ?? 0, removed: file.removed ?? 0 };
   });
   // Older execution hosts return paths without counts. Keep those paths reviewable.
@@ -35,7 +36,8 @@ export function SavedReviewSummary({ read, target, entry, open, actions, localFi
     if (!visible && host.current) return observeViewport(host.current, near => { if (near) setVisible(true); });
   }, [visible]);
   const page = useSavedReviewPage(visible ? read : undefined, target);
-  const { indices, summary } = useMemo(() => summarize(page.files), [page.files]);
+  const rows = useSavedReviewRows(page.files, entry.turnReview);
+  const { indices, summary } = useMemo(() => summarize(rows), [rows]);
   // Only metadata is paged into the card. File bodies stay on the host until opened.
   useEffect(() => {
     if (!page.busy && !page.error && page.next != null) page.more?.();
@@ -45,7 +47,7 @@ export function SavedReviewSummary({ read, target, entry, open, actions, localFi
   return <div ref={host}><EditedFilesCard {...summary} title={entry.title} status={status} partial={partial}
     beforeReview={actions} onReview={() => open(entry)}
     renderFile={localFiles || environment ? props => <FileMenu {...props}>{props.path}</FileMenu> : undefined}
-    onReviewFile={path => open({ ...entry, savedFile: indices.get(path) })}
+    onReviewFile={path => open({ ...entry, savedFile: indices.get(path), filePath: indices.get(path) === undefined ? path : undefined })}
     footer={<div className={page.busy ? styles.loading : undefined}><PageControls {...page} /></div>} />
     {(result === 'tools' || result === 'incomplete') && <small>{t('client.changeReview.' + result)}</small>}
   </div>;
