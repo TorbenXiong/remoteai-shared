@@ -3,9 +3,11 @@ import { invoke } from '@tauri-apps/api/core';
 import { isDesktopApp } from '../../platform/localBackend';
 import { message } from 'antd';
 import type { useWebsiteTabs } from '../../file-preview/workspace/useWebsiteTabs';
-import type { TabDrop } from './geometry';
+import type { TabHit, TabDrop } from './geometry';
 import { findWindowDrop } from './geometry';
-import { openBrowserPopup, positionBrowserPopup, type BrowserPopup } from './popup';
+import { openBrowserPopup, type BrowserPopup } from './popup';
+import { positionBrowserPopup } from './placement';
+import { useTabWindowOrigins } from './useTabWindowOrigins';
 import { carryBrowserFrame } from './frameTransfer';
 import { remainingBrowserTabs } from '../../provider-market/browserTabCommands';
 import { openBrowserDataTab, openExtensionOptionsTab, type BrowserDataPageKind, type BrowserTab }
@@ -28,6 +30,7 @@ const group = (state: Windows, tabs: BrowserTab[], id: string) =>
 /** The application owns tabs and their resources. Windows only own placement and selection. */
 export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement | null, t: MarketText) {
   const [state, setState] = useState(empty);
+  const { origins, pending } = useTabWindowOrigins(state.popups);
   const latest = useRef({ browser, state, root }); latest.current = { browser, state, root };
   const busy = useRef(new Set<string>());
   const alive = useRef(false);
@@ -66,26 +69,26 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
     return () => { clearInterval(timer); watches.forEach(stop => stop?.()); };
   }, [state, browser.tabs]);
 
-  const destination = (drop: TabDrop) => {
+  const destination = (drop: TabHit, positions = origins.current) => {
     const { state: current, root: mainRoot } = latest.current;
     const windows = [...current.popups.map(popup => ({ id: popup.id, container: popup.container })),
       { id: MAIN, container: mainRoot() }];
-    return findWindowDrop(windows, current.owners[drop.id] ?? MAIN, drop.point);
+    return findWindowDrop(windows, current.owners[drop.id] ?? MAIN, drop, positions);
   };
   const transfer = async (drop: TabDrop) => {
     const { state: current, browser: model } = latest.current;
     const source = current.owners[drop.id] ?? MAIN;
     if (busy.current.has(drop.id)) return;
-    const hit = destination(drop);
     let opened: BrowserPopup | undefined;
     busy.current.add(drop.id);
     try {
+      const hit = destination(drop, pending.current ? await pending.current : undefined);
       const sourceWindow = current.popups.find(popup => popup.id === source);
       if (!hit && sourceWindow && group(current, model.tabs, source).length === 1) {
-        await positionBrowserPopup(sourceWindow, drop.point);
+        await positionBrowserPopup(sourceWindow, drop, sourceWindow);
         return;
       }
-      if (!hit) opened = await openBrowserPopup(drop.point, t('market.browserNavigation'), sourceWindow?.view ?? window);
+      if (!hit) opened = await openBrowserPopup(drop, t('market.browserNavigation'), sourceWindow);
       const target = hit?.id ?? opened!.id;
       if (isDesktopApp) await invoke('browser_move_tab', { id: drop.id, windowId: target || null });
       if (!alive.current || !latest.current.browser.tabs.some(tab => tab.id === drop.id)) { opened?.dispose(); return; }

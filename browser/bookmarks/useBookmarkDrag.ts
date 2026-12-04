@@ -66,6 +66,11 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis, owner?: Docume
     const up = (event: globalThis.PointerEvent) => {
       const current = drag.current;
       if (!current || current.pointer !== event.pointerId) return;
+      // A captured pointer can be released outside the window before the next move is delivered.
+      if (current.tab && Math.hypot(event.clientX - current.x, event.clientY - current.y) >= DRAG_THRESHOLD) {
+        current.moved = true;
+        suppressClick.current = true;
+      }
       const target = current.moved && resolve(current, event);
       if (current.moved) {
         current.tab?.update(event);

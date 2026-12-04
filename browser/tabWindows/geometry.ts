@@ -1,16 +1,27 @@
 export interface ScreenPoint { x: number; y: number }
-export interface TabDrop { strip: HTMLElement; point: ScreenPoint; id: string }
+export interface TabHit { strip: HTMLElement; point: ScreenPoint; client: ScreenPoint; id: string }
+export interface TabDrop extends TabHit {
+  grab: ScreenPoint;
+}
 export interface TabInsertion { id: string; after: boolean }
 export interface WindowDropTarget { id: string; container: HTMLElement | null }
-export function findWindowDrop(windows: WindowDropTarget[], source: string, point: ScreenPoint) {
+export function findWindowDrop(windows: WindowDropTarget[], source: string, drop: TabHit,
+  origins?: ReadonlyMap<string, ScreenPoint>) {
+  const origin = origins?.get(source);
+  const scale = drop.strip.ownerDocument.defaultView?.devicePixelRatio ?? 1;
   for (const { id, container } of windows) {
     const strip = container?.querySelector<HTMLElement>('.pm-browser-titlebar');
     if (id === source || !strip) continue;
-    const hit = tabStripHit(strip, point);
+    const target = origins?.get(id);
+    const targetScale = strip.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+    const hit = origin && target ? clientHit(strip, {
+      x: (origin.x + drop.client.x * scale - target.x) / targetScale,
+      y: (origin.y + drop.client.y * scale - target.y) / targetScale,
+    }) : tabStripHit(strip, drop.point);
     if (hit) return { id, strip, ...hit };
   }
 }
-export type FindTabDrop = (drop: TabDrop) => ReturnType<typeof findWindowDrop>;
+export type FindTabDrop = (drop: TabHit) => ReturnType<typeof findWindowDrop>;
 
 // Window decorations differ between WebView2, browser popups and maximized windows. Use an actual
 // pointer sample for the client origin, then follow the window if the user moves it between drags.
@@ -24,7 +35,10 @@ export function tabStripHit(strip: HTMLElement, point: ScreenPoint): { insertion
   if (!view || view.closed) return;
   const frame = Math.max(0, (view.outerWidth - view.innerWidth) / 2);
   const offset = offsets.get(view) ?? { x: frame, y: Math.max(0, view.outerHeight - view.innerHeight - frame) };
-  const x = point.x - view.screenX - offset.x, y = point.y - view.screenY - offset.y;
+  return clientHit(strip, { x: point.x - view.screenX - offset.x, y: point.y - view.screenY - offset.y });
+}
+
+function clientHit(strip: HTMLElement, { x, y }: ScreenPoint): { insertion?: TabInsertion } | undefined {
   const rect = strip.getBoundingClientRect();
   if (!rect.width || x < rect.left || x > rect.right || y < rect.top || y > rect.bottom) return;
   const tabs = [...strip.querySelectorAll<HTMLElement>('[data-overflow-tab]')];
