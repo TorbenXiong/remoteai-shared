@@ -6,6 +6,7 @@ export const imageEditorDialogScript = String.raw`
   const plane = control('color-plane');
   const marker = plane.querySelector('.picker-marker');
   const hue = control('color-hue');
+  const opacity = control('color-opacity');
   const saturation = control('color-saturation');
   const brightness = control('color-brightness');
   const hex = control('color-value');
@@ -41,13 +42,24 @@ export const imageEditorDialogScript = String.raw`
       return Math.round(255 * v * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))));
     });
   }
+  function renderOpacity() {
+    const alpha = Math.round(Number(opacity.value) * 255 / 100);
+    const value = opacity.value + '%';
+    control('opacity-value').textContent = value;
+    opacity.setAttribute('aria-valuetext', value);
+    const chosen = alpha === 255 ? draft : draft + alpha.toString(16).padStart(2, '0');
+    control('color-preview').style.backgroundColor = chosen;
+    return chosen;
+  }
+  opacity.addEventListener('input', renderOpacity);
   function renderColor(source) {
     const rgb = rgbFromHsv();
     draft = '#' + rgb.map(n => n.toString(16).padStart(2, '0')).join('');
     dialog.style.setProperty('--hue-color', 'hsl(' + hsv.h + ', 100%, 50%)');
     marker.style.left = hsv.s * 100 + '%';
     marker.style.top = (1 - hsv.v) * 100 + '%';
-    control('color-preview').style.backgroundColor = draft;
+    dialog.style.setProperty('--solid', draft);
+    renderOpacity();
     hue.value = Math.round(hsv.h);
     control('hue-value').textContent = hue.value + '°';
     hue.setAttribute('aria-valuetext', hue.value + '°');
@@ -110,17 +122,20 @@ export const imageEditorDialogScript = String.raw`
   plane.addEventListener('lostpointercapture', () => { pointerId = null; });
   custom.addEventListener('click', () => {
     hsv = { ...appliedHsv };
-    hsv = rgbToHsv(readHex(color));
+    hsv = rgbToHsv(readHex(color.slice(0, 7)));
+    opacity.value = color.length === 9 ? Math.round(parseInt(color.slice(7), 16) * 100 / 255) : 100;
     control('color-original').style.backgroundColor = color;
     renderColor();
     dialog.showModal();
   });
   control('color-cancel').addEventListener('click', () => dialog.close());
   apply.addEventListener('click', () => {
-    color = draft;
+    color = renderOpacity();
     appliedHsv = { ...hsv };
     selectButton('#colors button', custom);
-    custom.querySelector('.swatch').style.background = color;
+    const swatch = custom.querySelector('.swatch');
+    swatch.setAttribute('data-custom', '');
+    swatch.style.setProperty('--chosen', color);
     dialog.close();
   });
   dialog.addEventListener('keydown', event => {

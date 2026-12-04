@@ -20,6 +20,29 @@ async function pickOnPlane(page: Page, editor: FrameLocator, touch: boolean) {
   expect(Math.abs(Number(await editor.locator('#color-brightness').inputValue()) - 82)).toBeLessThanOrEqual(1);
 }
 
+async function dragOpacity(page: Page, editor: FrameLocator, touch: boolean) {
+  const slider = editor.locator('#color-opacity');
+  const box = (await slider.boundingBox())!;
+  const x = box.x + box.width / 2, y = box.y + box.height / 2;
+  if (touch) {
+    const session = await page.context().newCDPSession(page);
+    await session.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: box.x + 8, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y }] });
+    await session.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await session.detach();
+  } else {
+    await page.mouse.move(box.x + 8, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y, { steps: 5 });
+    await page.mouse.up();
+  }
+  // The midpoint can land between two physical screen pixels on a narrow touch slider.
+  const value = Number(await slider.inputValue());
+  expect(Math.abs(value - 50)).toBeLessThanOrEqual(1);
+  if (value !== 50) await slider.press(value < 50 ? 'ArrowRight' : 'ArrowLeft');
+  await expect(slider).toHaveAttribute('aria-valuetext', '50%');
+}
+
 async function verifyFields(editor: FrameLocator) {
   const hex = editor.locator('#color-value');
   const apply = editor.locator('#color-apply');
@@ -55,11 +78,15 @@ export async function verifyColorPicker(page: Page, info: TestInfo, label: strin
   await expect(editor.locator('#color-original')).toHaveCSS('background-color', 'rgb(239, 68, 68)');
   await editor.locator('#color-value').fill('6398DA');
   await pickOnPlane(page, editor, touch);
+  const opacity = editor.locator('#color-opacity');
+  await expect(opacity).toHaveValue('100');
+  await dragOpacity(page, editor, touch);
   await page.screenshot({ path: info.outputPath(label + '-picker.png') });
   await editor.locator('#color-cancel').click();
   await expect(custom).toHaveAttribute('aria-pressed', 'false');
   await custom.click();
   await expect(editor.locator('#color-value')).toHaveValue('#EF4444');
+  await expect(opacity).toHaveValue('100');
   await verifyFields(editor);
   await expect(dialog).toBeHidden();
   await expect(custom).toHaveAttribute('aria-pressed', 'true');
@@ -68,11 +95,32 @@ export async function verifyColorPicker(page: Page, info: TestInfo, label: strin
   const x = box.x + box.width / 2, y = box.y + box.height / 2;
   if (touch) await page.touchscreen.tap(x, y);
   else await page.mouse.click(x, y);
-  const pixel = await canvas.evaluate((node: HTMLCanvasElement) =>
+  const readPixel = () => canvas.evaluate((node: HTMLCanvasElement) =>
     [...node.getContext('2d')!.getImageData(node.width / 2, node.height / 2, 1, 1).data]);
-  expect(pixel).toEqual([51, 102, 204, 255]);
+  expect(await readPixel()).toEqual([51, 102, 204, 255]);
+  await editor.locator('#undo').click();
+  const background = await readPixel();
   await custom.click();
   await expect(editor.locator('#color-value')).toHaveValue('#3366CC');
+  await dragOpacity(page, editor, touch);
+  await editor.locator('#color-apply').click();
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  const blended = await readPixel();
+  for (const [index, channel] of [51, 102, 204].entries()) {
+    expect(Math.abs(blended[index] - (background[index] * 127 + channel * 128) / 255)).toBeLessThanOrEqual(1);
+  }
+  await custom.click();
+  await expect(opacity).toHaveValue('50');
+  await opacity.press('Home');
+  await expect(opacity).toHaveAttribute('aria-valuetext', '0%');
+  await editor.locator('#color-apply').click();
+  if (touch) await page.touchscreen.tap(x, y);
+  else await page.mouse.click(x, y);
+  expect(await readPixel()).toEqual(blended);
+  await custom.click();
+  await expect(opacity).toHaveValue('0');
+  await opacity.press('End');
   await page.keyboard.press('Escape');
   await expect(dialog).toBeHidden();
 }
