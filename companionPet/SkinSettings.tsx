@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Button, Radio, Tooltip } from 'antd';
+import claudePack from './assets/claude/pet.json';
 import { PetDisplaySettings } from './PetDisplaySettings';
 import { selectPetAppearance, setPetAppearance, usePetAppearance } from './preferences';
 import { importPetSkin } from './skin';
@@ -56,6 +57,7 @@ export default function SkinSettings({ t }: { t: CompanionPetTranslate }) {
         onChange={event => setError(selectPetAppearance(event.target.value) ? null : 'storageError')}>
         <Radio.Button value="dragon">{t('companionPet.dragon')}</Radio.Button>
         <Radio.Button value="whale">{t('companionPet.whale')}</Radio.Button>
+        <Radio.Button value="claude">{claudePack.displayName}</Radio.Button>
         {importedId && <Radio.Button value="imported">
           <span className="companion-pet-import-name" title={skin?.name}>
             {skin?.name ?? t(loading ? 'companionPet.loading' : 'companionPet.imported')}
