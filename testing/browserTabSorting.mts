@@ -46,11 +46,17 @@ export async function dockTabAtEnd(page: Page, popup: Page, titlebar: Locator) {
   const end = target.x + target.width - 4;
   const parentOrigin = await sample(page, end, target.y + 12);
   const childOrigin = await sample(popup, source.x + 30, source.y + 14);
+  const decoration = await popup.evaluate(origin => ({ x: origin.x - screenX, y: origin.y - screenY }), childOrigin);
   await popup.mouse.down();
   await popup.mouse.move(source.x + 32, source.y + 48, { steps: 4 });
-  await popup.mouse.move(end + parentOrigin.x - childOrigin.x,
-    target.y + 12 + parentOrigin.y - childOrigin.y, { steps: 8 });
-  await expect(titlebar.locator('[data-tab-insert="after"]')).toHaveCount(1);
+  const aim = async () => {
+    const origin = await popup.evaluate(offset => ({ x: screenX + offset.x, y: screenY + offset.y }), decoration);
+    await popup.mouse.move(end + parentOrigin.x - origin.x, target.y + 12 + parentOrigin.y - origin.y);
+  };
+  const marker = titlebar.locator('[data-tab-insert="after"]');
+  await expect(async () => { await aim(); await expect(marker).toHaveCount(1, { timeout: 300 }); })
+    .toPass({ timeout: 4000 });
+  await aim();
   await popup.mouse.up();
 }
 
@@ -77,13 +83,24 @@ async function verifyWindowTransfer(page: Page, info: TestInfo, browser: Locator
     .map(animation => animation.finished.catch(() => {}))));
   const from = await tabs.first().boundingBox();
   if (!from) throw new Error('Missing source tab');
+  const popupOpened = page.waitForEvent('popup');
   await page.mouse.move(from.x + 25, from.y + from.height / 2); await page.mouse.down();
   await page.mouse.move(from.x + 25, 140, { steps: 8 });
-  await page.mouse.move(400, 400);
-  const popupOpened = page.waitForEvent('popup');
-  await page.mouse.up();
   const popup = await popupOpened;
   await expect(popup.getByRole('tab')).toHaveText(TITLES[0]);
+  await expect(tabs).toHaveText(TITLES.slice(1));
+  const bounds = () => popup.evaluate(() => ({ x: screenX, y: screenY }));
+  const first = await bounds();
+  await page.mouse.move(400, 160);
+  if (info.project.use.headless === false) {
+    await expect.poll(async () => {
+      const next = await bounds();
+      return Math.max(Math.abs(next.x - first.x - (400 - from.x - 25)), Math.abs(next.y - first.y - 20));
+    }).toBeLessThan(3);
+  }
+  await expect(popup.frameLocator('iframe[data-browser-frame]').getByRole('textbox')).toHaveValue('draft-0');
+  await popup.screenshot({ path: info.outputPath('following-pointer.png') });
+  await page.mouse.up();
   await expectBrowserToolbarAligned(page);
   await expectBrowserToolbarAligned(popup);
   const edgeGap = await popup.locator('.pm-browser-page:visible').evaluate(element => {
@@ -105,6 +122,15 @@ async function verifyWindowTransfer(page: Page, info: TestInfo, browser: Locator
   await expect.poll(() => popup.isClosed()).toBe(true);
   await page.screenshot({ path: info.outputPath('reattached.png'), animations: 'disabled' });
   await startDrag(page, tabs.last(), tabs.first()); await page.mouse.up(); await expect(tabs).toHaveText(TITLES);
+  const cancelPopup = page.waitForEvent('popup');
+  await tabs.first().hover(); await page.mouse.down(); await page.mouse.move(400, 220, { steps: 8 });
+  const floating = await cancelPopup;
+  await expect(floating.getByRole('tab')).toHaveText(TITLES[0]);
+  await floating.keyboard.press('Escape');
+  await expect.poll(() => floating.isClosed()).toBe(true);
+  await page.mouse.up(); await expect(tabs).toHaveText(TITLES);
+  await expect(browser.locator('.pm-browser-page:visible iframe').contentFrame().getByRole('textbox'))
+    .toHaveValue('draft-0');
 }
 
 export async function verifyBrowserTabSorting(page: Page, info: TestInfo, entry: string) {

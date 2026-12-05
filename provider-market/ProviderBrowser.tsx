@@ -75,6 +75,7 @@ export interface BrowserWindowProps {
   onReorderTab?: ReorderBrowserTab;
   onTabTitle?: (id: string, page: BrowserPageTitle, requested: string) => void;
   onDropTabOutside?: (drop: TabDrop) => void;
+  onFloatTab?: (drop: TabDrop, event: PointerEvent) => boolean;
   findTabDrop?: FindTabDrop;
   popupDocument?: Document;
   onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) => void;
@@ -241,7 +242,7 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   const tabBar = !compact && <div className="pm-browser-titlebar"
     {...bookmarks.tabDragHandlers(tabs, props.onReorderTab && {
       reorder: props.onReorderTab, select: props.onSelect, dropOutside: props.onDropTabOutside,
-      findDrop: props.findTabDrop })}
+      findDrop: props.findTabDrop, float: props.onFloatTab })}
     data-tauri-drag-region={props.windowControls ? true : undefined}>
     {props.tabBarStart}
     <div className="pm-browser-tab-controls">

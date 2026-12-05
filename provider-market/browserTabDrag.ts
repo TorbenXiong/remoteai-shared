@@ -6,6 +6,7 @@ export type ReorderBrowserTab = (id: string, targetId: string, after: boolean) =
 export interface BrowserTabDragActions {
   reorder: ReorderBrowserTab; select: (id: string) => void;
   dropOutside?: (drop: TabDrop) => void;
+  float?: (drop: TabDrop, event: PointerEvent) => boolean;
   findDrop?: FindTabDrop;
 }
 
@@ -53,7 +54,7 @@ export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDr
     frame = requestAnimationFrame(scroll);
   };
   return {
-    update(event: PointerEvent) {
+    update(event: PointerEvent, keepBookmarkTarget = false) {
       if (ended) return;
       const { clientX: x, clientY: y } = event;
       point = { x, y };
@@ -65,6 +66,10 @@ export function createBrowserTabDrag(element: HTMLElement, actions: BrowserTabDr
       outside = !!preview && (!!beyondWindow || Math.max(bar.top - y, y - bar.bottom, horizontal) > DETACH_MARGIN);
       marker?.removeAttribute('data-tab-insert'); marker = null;
       if (outside) {
+        if (actions.float && !keepBookmarkTarget && event.type === 'pointermove' && event.pointerType === 'mouse'
+          && actions.float({ id, strip, grab, client: point, point: { x: event.screenX, y: event.screenY } }, event)) {
+          return true;
+        }
         preview?.show(point);
         const hit = actions.findDrop?.({ id, strip, client: point, point: { x: event.screenX, y: event.screenY } });
         if (hit?.insertion) {

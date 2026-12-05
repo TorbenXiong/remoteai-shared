@@ -60,7 +60,12 @@ export function useBookmarkDrag(store: BookmarkStore, axis: Axis, owner?: Docume
       if (!current.moved && Math.hypot(event.clientX - current.x, event.clientY - current.y) < DRAG_THRESHOLD) return;
       current.moved = true; suppressClick.current = true; event.preventDefault();
       current.element.setPointerCapture(current.pointer);
-      current.tab?.update(event);
+      // Leave a path from the tab to bookmark folders before handing the pointer to a new window.
+      const bar = current.source && root.current?.querySelector('[data-bookmark-id]')
+        ? root.current.getBoundingClientRect() : undefined;
+      const nearBookmarks = !!bar && event.clientY >= current.y && event.clientY <= bar.bottom
+        && event.clientX >= bar.left && event.clientX <= bar.right;
+      if (current.tab?.update(event, nearBookmarks)) { cancel(); return; }
       setPreview({ source: current.source, target: resolve(current, event) });
     };
     const up = (event: globalThis.PointerEvent) => {

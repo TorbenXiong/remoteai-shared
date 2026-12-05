@@ -1,5 +1,5 @@
 export interface ScreenPoint { x: number; y: number }
-export interface TabHit { strip: HTMLElement; point: ScreenPoint; client: ScreenPoint; id: string }
+export interface TabHit { strip: HTMLElement; point: ScreenPoint; client: ScreenPoint; physical?: ScreenPoint; id: string }
 export interface TabDrop extends TabHit {
   grab: ScreenPoint;
 }
@@ -9,14 +9,17 @@ export function findWindowDrop(windows: WindowDropTarget[], source: string, drop
   origins?: ReadonlyMap<string, ScreenPoint>) {
   const origin = origins?.get(source);
   const scale = drop.strip.ownerDocument.defaultView?.devicePixelRatio ?? 1;
+  const physical = drop.physical ?? (origin && {
+    x: origin.x + drop.client.x * scale, y: origin.y + drop.client.y * scale,
+  });
   for (const { id, container } of windows) {
     const strip = container?.querySelector<HTMLElement>('.pm-browser-titlebar');
-    if (id === source || !strip) continue;
+    if (!strip) continue;
     const target = origins?.get(id);
     const targetScale = strip.ownerDocument.defaultView?.devicePixelRatio ?? 1;
-    const hit = origin && target ? clientHit(strip, {
-      x: (origin.x + drop.client.x * scale - target.x) / targetScale,
-      y: (origin.y + drop.client.y * scale - target.y) / targetScale,
+    const hit = physical && target ? clientHit(strip, {
+      x: (physical.x - target.x) / targetScale,
+      y: (physical.y - target.y) / targetScale,
     }) : tabStripHit(strip, drop.point);
     if (hit) return { id, strip, ...hit };
   }

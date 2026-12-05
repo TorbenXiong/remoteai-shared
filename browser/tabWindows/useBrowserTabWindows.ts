@@ -1,12 +1,15 @@
-import { useEffect, useRef, useState } from 'react';
+import { useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { moveNativeBrowserTab } from '../managed/providerBrowserSession';
 import { isDesktopApp } from '../../platform/localBackend';
 import { message } from 'antd';
-import type { useWebsiteTabs } from '../../file-preview/workspace/useWebsiteTabs';
+import { useTabWindowState, group, MAIN, type Browser } from './useTabWindowState';
 import type { TabHit, TabDrop } from './geometry';
 import { findWindowDrop } from './geometry';
 import { openBrowserPopup, type BrowserPopup } from './popup';
 import { positionBrowserPopup } from './placement';
+import { floatingPointer } from './floatingPointer';
+import { floatTab } from './floatTab';
 import { useTabWindowOrigins } from './useTabWindowOrigins';
 import { carryBrowserFrame } from './frameTransfer';
 import { remainingBrowserTabs } from '../../provider-market/browserTabCommands';
@@ -16,64 +19,68 @@ import type { ExtensionOptionsPage } from '../extensions/optionsPage';
 import type { MarketText } from '../../provider-market/i18n';
 import type { BrowserClient } from '../automation';
 
-type Browser = ReturnType<typeof useWebsiteTabs>;
-const MAIN = '';
-interface Windows {
-  owners: Record<string, string>;
-  selected: Record<string, string>;
-  popups: BrowserPopup[];
-}
-const empty = (): Windows => ({ owners: {}, selected: {}, popups: [] });
-const group = (state: Windows, tabs: BrowserTab[], id: string) =>
-  tabs.filter(tab => (state.owners[tab.id] ?? MAIN) === id);
-
 /** The application owns tabs and their resources. Windows only own placement and selection. */
 export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement | null, t: MarketText) {
-  const [state, setState] = useState(empty);
+  const { state, setState, latest, alive, floating } = useTabWindowState(browser, root);
   const { origins, pending } = useTabWindowOrigins(state.popups);
-  const latest = useRef({ browser, state, root }); latest.current = { browser, state, root };
   const busy = useRef(new Set<string>());
-  const alive = useRef(false);
-  useEffect(() => {
-    alive.current = true;
-    const dispose = () => {
-      alive.current = false;
-      latest.current.state.popups.forEach(popup => popup.dispose());
-    };
-    window.addEventListener('pagehide', dispose);
-    return () => { dispose(); window.removeEventListener('pagehide', dispose); };
-  }, []);
 
-  useEffect(() => {
-    if (!state.popups.length) return;
-    const remove = (popup: BrowserPopup) => {
-      const ids = group(latest.current.state, latest.current.browser.tabs, popup.id).map(tab => tab.id);
-      if (ids.length && alive.current) latest.current.browser.onCloseTabs(ids);
-      setState(current => ({
-        owners: Object.fromEntries(Object.entries(current.owners).filter(([, owner]) => owner !== popup.id)),
-        selected: Object.fromEntries(Object.entries(current.selected).filter(([owner]) => owner !== popup.id)),
-        popups: current.popups.filter(other => other !== popup),
-      }));
-      popup.dispose();
-    };
-    const watches = state.popups.map(popup => {
-      if (popup.view.closed || !group(state, browser.tabs, popup.id).length) { remove(popup); return; }
-      const close = () => { if (alive.current) remove(popup); };
-      popup.view.addEventListener('pagehide', close, { once: true });
-      return () => popup.view.removeEventListener('pagehide', close);
-    });
-    // Some window managers destroy the native shell without dispatching pagehide in its document.
-    const timer = window.setInterval(() => {
-      state.popups.filter(popup => popup.view.closed).forEach(remove);
-    }, 500);
-    return () => { clearInterval(timer); watches.forEach(stop => stop?.()); };
-  }, [state, browser.tabs]);
-
-  const destination = (drop: TabHit, positions = origins.current) => {
+  const windowTargets = () => {
     const { state: current, root: mainRoot } = latest.current;
-    const windows = [...current.popups.map(popup => ({ id: popup.id, container: popup.container })),
+    return [...current.popups.map(popup => ({ id: popup.id, container: popup.container })),
       { id: MAIN, container: mainRoot() }];
-    return findWindowDrop(windows, current.owners[drop.id] ?? MAIN, drop, positions);
+  };
+  const destination = (drop: TabHit, positions = origins.current) => {
+    const source = latest.current.state.owners[drop.id] ?? MAIN;
+    return findWindowDrop(windowTargets().filter(entry => entry.id !== source), source, drop, positions);
+  };
+  const moveTab = async (id: string, target: string, opened?: BrowserPopup) => {
+    const { browser: model, state: current } = latest.current;
+    const source = current.owners[id] ?? MAIN;
+    if (!alive.current || !model.tabs.some(tab => tab.id === id)) return false;
+    if (source === target) return true;
+    const viewFor = (key: string) => key ? current.popups.find(popup => popup.id === key)?.view : window;
+    const targetView = opened?.view ?? viewFor(target);
+    if (!targetView || targetView.closed) return false;
+    if (isDesktopApp) await moveNativeBrowserTab(id, target || null);
+    if (!alive.current || !latest.current.browser.tabs.some(tab => tab.id === id)) return false;
+    const from = viewFor(source);
+    if (!isDesktopApp && from && !from.closed) carryBrowserFrame(id, from.document, targetView.document);
+    flushSync(() => {
+      setState(value => {
+        const next = remainingBrowserTabs(group(value, latest.current.browser.tabs, source), id, [id]);
+        return { owners: { ...value.owners, [id]: target },
+          selected: { ...value.selected, [source]: next.activeId, [target]: id },
+          popups: opened ? [...value.popups, opened] : value.popups };
+      });
+      model.onSelect(id);
+    });
+    return true;
+  };
+  const fillEmptyMain = () => {
+    const { state: value, browser: model } = latest.current;
+    if (alive.current && !group(value, model.tabs, MAIN).length) model.onNewTab();
+  };
+  const failed = (error: unknown) => {
+    console.error('Browser tab transfer failed', error);
+    if (alive.current) void message.error({ content: t('market.browserFailed'),
+      style: { maxWidth: 400, marginInline: 'auto' } });
+  };
+  const startFloat = (drop: TabDrop, event: PointerEvent) => {
+    if (floating.current || busy.current.has(drop.id)) return false;
+    const { state: value, browser: model } = latest.current;
+    const source = value.popups.find(popup => popup.id === value.owners[drop.id]);
+    const pointer = floatingPointer(drop, event, [window, ...value.popups.map(popup => popup.view)]);
+    floating.current = pointer;
+    busy.current.add(drop.id);
+    void floatTab(pointer, { title: t('market.browserNavigation'), source, windows: windowTargets(),
+      reuse: !!source && group(value, model.tabs, source.id).length === 1, origins: pending.current,
+      moveTab: (target, opened) => moveTab(drop.id, target, opened),
+      reorder: (target, after) => model.onReorderTab(drop.id, target, after),
+    }).catch(failed).finally(() => {
+      pointer.cancel(); floating.current = undefined; busy.current.delete(drop.id); fillEmptyMain();
+    });
+    return true;
   };
   const transfer = async (drop: TabDrop) => {
     const { state: current, browser: model } = latest.current;
@@ -90,26 +97,14 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
       }
       if (!hit) opened = await openBrowserPopup(drop, t('market.browserNavigation'), sourceWindow);
       const target = hit?.id ?? opened!.id;
-      if (isDesktopApp) await moveNativeBrowserTab(drop.id, target || null);
-      if (!alive.current || !latest.current.browser.tabs.some(tab => tab.id === drop.id)) { opened?.dispose(); return; }
-      const dest = opened;
-      const targetView = dest?.view ?? current.popups.find(popup => popup.id === target)?.view ?? window;
-      if (!isDesktopApp) carryBrowserFrame(drop.id, drop.strip.ownerDocument, targetView.document);
-      setState(value => {
-        const siblings = group(value, latest.current.browser.tabs, source);
-        const next = remainingBrowserTabs(siblings, drop.id, [drop.id]);
-        return { owners: { ...value.owners, [drop.id]: target },
-          selected: { ...value.selected, [source]: next.activeId, [target]: drop.id },
-          popups: dest ? [...value.popups, dest] : value.popups };
-      });
-      if (!source && group(current, model.tabs, MAIN).length === 1) model.onNewTab();
+      if (!await moveTab(drop.id, target, opened)) { opened?.dispose(); return; }
+      const targetView = opened?.view ?? current.popups.find(popup => popup.id === target)?.view ?? window;
+      fillEmptyMain();
       if (hit?.insertion) model.onReorderTab(drop.id, hit.insertion.id, hit.insertion.after);
-      model.onSelect(drop.id);
       targetView.focus();
     } catch (error) {
       opened?.dispose();
-      console.error('Browser tab transfer failed', error);
-      void message.error({ content: t('market.browserFailed'), style: { maxWidth: 400, marginInline: 'auto' } });
+      failed(error);
     } finally { busy.current.delete(drop.id); }
   };
 
@@ -136,7 +131,8 @@ export function useBrowserTabWindows(browser: Browser, root: () => HTMLElement |
       if (tab) { browser.showTab(tab); claim(tab.id); }
     };
     return { ...browser, tabs, activeId, onSelect: select, onCloseTab: (tab: string) => close([tab]),
-      onCloseTabs: close, onDropTabOutside: transfer, findTabDrop: destination, onNewTab: () => claim(browser.onNewTab()),
+      onCloseTabs: close, onDropTabOutside: transfer, onFloatTab: startFloat, findTabDrop: destination,
+      onNewTab: () => claim(browser.onNewTab()),
       onOpenDataPage: (kind: BrowserDataPageKind, opener: string, client?: BrowserClient) =>
         show(openBrowserDataTab(tabs, kind, opener, client)),
       onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) => show(openExtensionOptionsTab(tabs, page, url)),
