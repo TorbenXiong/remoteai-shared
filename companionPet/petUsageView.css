@@ -48,6 +48,8 @@
 /* Center the icons against the visible digits, excluding the font's unused descender space. */
 .companion-pet-usage-heading small > span { text-box: trim-both cap alphabetic; }
 .companion-pet-usage-heading small > svg { display: block; flex: none; }
+/* The bold CJK title carries its ink above center. Lift both reset groups to that optical center. */
+.companion-pet-usage-heading small > :is(svg, span) { position: relative; inset-block-start: -.1em; }
 .companion-pet-usage-heading > small { margin-inline-start: auto; }
 .companion-pet-usage-heading[data-device="true"] strong {
   max-width: 100%;
