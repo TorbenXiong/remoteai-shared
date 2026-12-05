@@ -55,7 +55,7 @@ function OutputPart({ value }: { value: unknown }) {
 
 export function ChatToolResult({ item }: { item: Item }) {
   useLanguage();
-  const { content, structured, hasStructured, rawText } = toolResultPresentation(item);
+  const { content, structured, hasStructured, rawText, hasError, errorMessage } = toolResultPresentation(item);
   return <div className="chat-detail-stack">
     {item.arguments != null && <DeferredDetails summary={<summary>{t("client.chat.viewInput")}</summary>}>
       {() => <ChatCodeBlock text={serialized(item.arguments)} language="json" label={t("client.chat.input")}
@@ -66,9 +66,9 @@ export function ChatToolResult({ item }: { item: Item }) {
     {content?.map((part, index) => <OutputPart key={index} value={part} />)}
     {!hasStructured && !content && item.result != null && <OutputPart value={item.result} />}
     {!hasStructured && item.output != null && <OutputPart value={item.output} />}
-    {item.error != null && <p role="alert" className="chat-error">
-      {typeof record(item.error)?.message === 'string' ? String(record(item.error)?.message) : t("client.chat.theToolFailedPleaseTryAgain")}</p>}
-    {item.result == null && item.output == null && !content && !item.error && <p className="chat-muted">
+    {hasError && <p role="alert" className="chat-error">
+      {errorMessage || t("client.chat.theToolFailedPleaseTryAgain")}</p>}
+    {item.result == null && item.output == null && !content && !hasError && <p className="chat-muted">
       {item.status === 'inProgress' ? t("client.chat.waitingForToolOutput") : t("client.chat.theToolReturnedNoText")}</p>}
     {hasStructured && <ChatCopyButton text={rawText} label={t("client.chat.copyRawData")} />}
   </div>;
