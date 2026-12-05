@@ -9,7 +9,9 @@ https://creativecommons.org/licenses/by-sa/4.0/
 https://creativecommons.org/licenses/by-sa/4.0/legalcode
 
 Remote AI sampled frames from the upstream transparent WebP animations, added
-vertical padding, arranged the poses in a 192 x 208 pixel grid and encoded a
+an AI-assisted lower-body extension (socks and shoes), aligned it with the original
+skirt in each frame, added transparent margins, arranged the poses in a
+192 x 208 pixel grid and encoded a
 lossless WebP atlas. Rows in order: thinking, search, reading, planning, done,
 error, waiting, coding, editing. Playback timing differs from the source.
 This is an unofficial fan character. Claude is a trademark of Anthropic.
