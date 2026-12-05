@@ -14,8 +14,18 @@ interface ViewProps { usage: PetUsageState; language: Language; t: CompanionPetT
   formatAmount?: (value: number, unit: string) => string }
 const UNKNOWN = '—';
 
+type QuotaSnapshot = Extract<PetUsageSnapshot, { kind: 'quota' }>;
+
+function hasQuota(window: PetQuotaWindow) {
+  return window.remaining !== null || window.minutes !== null || window.resetsAt !== null;
+}
+
+function firstQuota(snapshot: QuotaSnapshot) {
+  return hasQuota(snapshot.primary) ? snapshot.primary : snapshot.secondary;
+}
+
 export function usePetUsageClock(snapshot?: PetUsageSnapshot | null) {
-  const reset = snapshot?.kind === 'quota' && !snapshot.average ? snapshot.primary.resetsAt : null;
+  const reset = snapshot?.kind === 'quota' && !snapshot.average ? firstQuota(snapshot).resetsAt : null;
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     if (!reset) return;
@@ -85,14 +95,14 @@ function compactMetrics(props: ViewProps): { title: string; reset?: string; metr
   const snapshot = usage.snapshot;
   const title = t('companionPet.usageTitle');
   if (snapshot?.kind === 'quota') {
-    const reset = snapshot.average ? undefined : countdown(snapshot.primary.resetsAt, language, now);
+    const reset = snapshot.average ? undefined : countdown(firstQuota(snapshot).resetsAt, language, now);
+    const metrics = ([['primary', 300], ['secondary', 10_080]] as const).flatMap(([key, fallback]) => {
+      const window = snapshot[key];
+      return hasQuota(window) ? [{ label: duration(window, fallback, language),
+        value: percent(window.remaining), remaining: window.remaining }] : [];
+    });
     return { title: snapshot.average ? t('settings.quotaDisplay.short') : snapshot.provider || title, reset,
-      metrics: [
-        { label: duration(snapshot.primary, 300, language), value: percent(snapshot.primary.remaining),
-          remaining: snapshot.primary.remaining },
-        { label: duration(snapshot.secondary, 10_080, language), value: percent(snapshot.secondary.remaining),
-          remaining: snapshot.secondary.remaining },
-      ] };
+      metrics: metrics.length ? metrics : [{ label: uiText('client.accounts.remaining', {}, language), value: UNKNOWN }] };
   }
   if (snapshot?.kind === 'provider') return { title: snapshot.name || title, metrics: [
     { label: t('providers.table.balance'), value: balanceText(snapshot, props, true) },
@@ -121,7 +131,7 @@ export function PetUsageTray(props: ViewProps & {
     ? uiText('client.usage.resetCards', { value1: credits }, language) : null;
   const descriptionId = useId();
   return <button type="button" className="companion-pet-usage-tray" ref={buttonRef} onClick={onOpen}
-    data-kind={usage.snapshot?.kind ?? 'unavailable'}
+    data-kind={usage.snapshot?.kind ?? 'unavailable'} data-single-metric={metrics.length === 1}
     aria-label={t('companionPet.dataDetails')} aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
     aria-describedby={`${descriptionId}-heading ${descriptionId}-metrics`}
     aria-busy={usage.loading} title={usage.sourceName || title}>
@@ -149,20 +159,24 @@ export function PetUsageTray(props: ViewProps & {
 function quotaDetails(snapshot: Extract<PetUsageSnapshot, { kind: 'quota' }>, props: ViewProps) {
   const { language, now } = props;
   const text = (key: Parameters<typeof uiText>[0]) => uiText(key, {}, language);
-  const remaining = snapshot.primary.remaining;
+  const current = firstQuota(snapshot);
+  const remaining = current.remaining;
   const tone = remaining === null ? null : remainingTone(remaining);
   const quotaStatus = tone === 'danger' ? text('client.usage.lowQuota') : tone === 'warning'
     ? text('client.usage.watchQuota') : tone ? text('client.usage.quotaAvailable') : UNKNOWN;
   const average = snapshot.average;
   const coverage = (value: string, count: number) => average ? `${value} · ${count}/${average.total}` : value;
-  const rows = [
-    [text('client.usage.primaryUsageRemaining'), coverage(percent(remaining), average?.primary ?? 0)],
-    [text('client.usage.secondaryUsageUsed'), coverage(percent(snapshot.secondary.remaining === null
-      ? null : 100 - snapshot.secondary.remaining), average?.secondary ?? 0)],
-    [text('client.usage.quotaStatus'), quotaStatus],
-  ];
+  const rows: string[][] = [];
+  if (hasQuota(snapshot.primary)) {
+    rows.push([text('client.usage.primaryUsageRemaining'), coverage(percent(remaining), average?.primary ?? 0)]);
+  }
+  if (hasQuota(snapshot.secondary)) {
+    const used = snapshot.secondary.remaining === null ? null : 100 - snapshot.secondary.remaining;
+    rows.push([text('client.usage.secondaryUsageUsed'), coverage(percent(used), average?.secondary ?? 0)]);
+  }
+  rows.push([text('client.usage.quotaStatus'), quotaStatus]);
   if (average) return rows;
-  const reset = snapshot.primary.resetsAt;
+  const reset = current.resetsAt;
   return [...rows, [text('client.usage.timeUntilReset'), countdown(reset, language, now)],
     [text('client.usage.resetTime'), reset ? new Date(reset * 1000).toLocaleString(localeForLanguage(language)) : UNKNOWN],
     [text('client.usage.resetsRemaining'), snapshot.credits === null ? UNKNOWN : String(snapshot.credits)]];
