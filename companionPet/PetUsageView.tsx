@@ -139,12 +139,12 @@ export function PetUsageTray(props: ViewProps & {
       <span className="companion-pet-usage-title"><strong>{usage.sourceName || title}</strong>
         {creditLabel && <small className="companion-pet-reset-credits"
           role="img" aria-label={creditLabel} title={creditLabel}>
-          <Ticket size="1em" aria-hidden="true" />{credits}
+          <Ticket size="1em" aria-hidden="true" /><span>{credits}</span>
         </small>}
       </span>
       <small>{usage.loading ? <RefreshCw size="1em" className="companion-pet-usage-spin" />
         : usage.error ? '!' : reset && <><Clock3 size="1em" aria-label={uiText('client.usage.timeUntilReset', {}, language)} />
-          {reset}</>}</small>
+          <span>{reset}</span></>}</small>
     </span>
     <span className="companion-pet-usage-metrics" id={`${descriptionId}-metrics`}>{metrics.map(({ label, value, remaining }, index) =>
       <span key={index} className="companion-pet-usage-metric">
