@@ -131,7 +131,7 @@ export function PetUsageTray(props: ViewProps & {
     ? uiText('client.usage.resetCards', { value1: credits }, language) : null;
   const descriptionId = useId();
   return <button type="button" className="companion-pet-usage-tray" ref={buttonRef} onClick={onOpen}
-    data-kind={usage.snapshot?.kind ?? 'unavailable'} data-single-metric={metrics.length === 1}
+    data-kind={usage.snapshot?.kind ?? 'unavailable'}
     aria-label={t('companionPet.dataDetails')} aria-expanded={expanded} aria-controls={expanded ? panelId : undefined}
     aria-describedby={`${descriptionId}-heading ${descriptionId}-metrics`}
     aria-busy={usage.loading} title={usage.sourceName || title}>
