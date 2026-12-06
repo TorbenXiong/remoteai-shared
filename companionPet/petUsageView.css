@@ -1,5 +1,7 @@
 .companion-pet-usage-tray {
   display: grid;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
   align-content: center;
   gap: 4px;
   width: 100%;
@@ -25,10 +27,8 @@
   gap: 8px;
   min-width: 0;
 }
-.companion-pet-usage-heading:has(.companion-pet-reset-credits) {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(max-content, 1fr);
-}
+.companion-pet-usage-heading:has(.companion-pet-reset-credits),
+.companion-pet-usage-heading[data-device="true"] { flex-wrap: wrap; row-gap: .2em; }
 .companion-pet-usage-title { display: flex; align-items: center; gap: 3px; min-width: 0; }
 .companion-pet-usage-heading strong, .companion-pet-usage-metric small, .companion-pet-usage-metric strong {
   white-space: nowrap;
@@ -36,23 +36,29 @@
   text-overflow: ellipsis;
 }
 .companion-pet-usage-heading strong { font-size: .9em; min-width: 0; }
-.companion-pet-usage-heading small { display: flex; align-items: center; gap: 3px; font-size: .75em; }
-.companion-pet-usage-heading small:last-child { margin-inline-start: auto; }
-.companion-pet-usage-heading .companion-pet-reset-credits { flex: none; font-size: .85em; line-height: 1; }
-.companion-pet-usage-heading[data-device="true"] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: .25em .5em;
+.companion-pet-usage-heading small {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  gap: 3px;
+  line-height: 1;
+  white-space: nowrap;
+  font-size: .85em;
 }
-.companion-pet-usage-heading[data-device="true"] .companion-pet-usage-title { display: contents; }
+/* Center the icons against the visible digits, excluding the font's unused descender space. */
+.companion-pet-usage-heading small > span { text-box: trim-both cap alphabetic; }
+.companion-pet-usage-heading small > svg { display: block; flex: none; }
+/* The bold CJK title carries its ink above center. Lift both reset groups to that optical center. */
+.companion-pet-usage-heading small > :is(svg, span) { position: relative; inset-block-start: -.1em; }
+.companion-pet-usage-heading > small { margin-inline-start: auto; }
 .companion-pet-usage-heading[data-device="true"] strong {
   max-width: 100%;
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.companion-pet-usage-heading[data-device="true"] .companion-pet-reset-credits { margin-inline-start: 0; }
 .companion-pet-usage-heading small, .companion-pet-usage-metric strong { font-variant-numeric: tabular-nums; }
 .companion-pet-usage-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.companion-pet-usage-metric:only-child { grid-column: 1 / -1; }
 .companion-pet-usage-tray[data-kind="provider"] .companion-pet-usage-metrics {
   grid-template-columns: minmax(0, 1.5fr) minmax(0, .7fr);
 }
@@ -63,10 +69,18 @@
 .companion-pet-usage-metric > span:first-child { display: grid; gap: 1px; min-width: 0; }
 .companion-pet-usage-tray[data-kind="quota"] .companion-pet-usage-metric > span:first-child {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 1px .25em;
+}
+.companion-pet-usage-tray[data-kind="quota"] .companion-pet-usage-metric strong { margin-inline-start: auto; }
+/* At enlarged text sizes, stack both windows together so their meters stay on the same row. */
+@container (max-width: 11em) {
+  .companion-pet-usage-tray[data-kind="quota"] .companion-pet-usage-metric:not(:only-child) > span:first-child {
+    display: grid;
+    justify-content: stretch;
+  }
 }
 .companion-pet-usage-metric small { font-size: .8em; opacity: .8; }
 .companion-pet-usage-metric strong { font-size: .95em; }
