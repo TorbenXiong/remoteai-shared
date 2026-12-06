@@ -7,11 +7,11 @@ import { StreamRetryButton } from '../../conversation/StreamRetryButton';
 import { ChatRetryButton } from './ChatRetryButton';
 
 /** Request failures are timeline entries, independent of collapsible work and turn summaries. */
-export function ChatRequestError({ turn, record, onOpen }: {
-  turn: Turn; record: TurnRequestError; onOpen: () => void;
+export function ChatRequestError({ turn, record, onOpen, historical = false }: {
+  turn: Turn; record: TurnRequestError; onOpen: () => void; historical?: boolean;
 }) {
   useLanguage();
-  const { retry, stream } = requestErrorActions(turn, record);
+  const { retry, stream } = historical ? {} : requestErrorActions(turn, record);
   const time = errorTime(record);
   const action = retry ? <ChatRetryButton turnId={turn.id} /> : null;
   return <div data-request-error={record.id}>

@@ -21,6 +21,7 @@ import { ChatMessage } from './ChatMessage';
 import { ChatToolDetails } from './ChatToolDetails';
 import { ChatTurnDetails } from './ChatTurnDetails';
 import { ChatTurnSummary } from './ChatTurnSummary';
+import { RequestErrorGroup } from '../../conversation/RequestErrorGroup';
 import { ChatRequestError } from './ChatRequestError';
 import { useHistoryDrawers, type HistorySelection as Selection } from './useHistoryDrawers';
 import { ChatTurnTiming, desktopTimeline } from './ChatTurnTiming';
@@ -93,8 +94,13 @@ const TimelineEntry = memo(function TimelineEntry({ entry, open, inline, desktop
   }
   if (entry.kind === 'summary') return <ChatTurnSummary turn={entry.turn} threadId={threadId} hideStopped={desktop}
     onOpen={(panel, filePath) => open({ type: 'turn', id: entry.turn.id, panel, filePath })} />;
-  if (entry.kind === 'error') return <ChatRequestError turn={entry.turn} record={entry.error}
-    onOpen={() => open({ type: 'turn', id: entry.turn.id, panel: 'error', errorId: entry.error.id })} />;
+  if (entry.kind === 'error') {
+    const showError = (id: string, errorId: string) => open({ type: 'turn', id, panel: 'error', errorId });
+    return <RequestErrorGroup earlier={entry.earlier} renderEarlier={({ turn, record }) =>
+      <ChatRequestError turn={turn} record={record} historical onOpen={() => showError(turn.id, record.id)} />}>
+      <ChatRequestError turn={entry.turn} record={entry.error} onOpen={() => showError(turnId, entry.error.id)} />
+    </RequestErrorGroup>;
+  }
   if (entry.kind === 'work') return <WorkSummary entry={entry} inline={inline} desktop={desktop}
     open={() => open({ type: 'work', id: entry.id })} />;
   if (entry.item.processRef) return <ChatProcessItems items={[entry.item]} turn={entry.turn} />;
