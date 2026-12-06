@@ -1,0 +1,17 @@
+Claude artwork and animation by metsh (https://github.com/sherconan).
+Original pack and artwork terms:
+https://github.com/sherconan/dsh-task-mascot/tree/e0bef5892eed7751f8d9264806a891644a026ffd/assets/packs/claude
+https://github.com/sherconan/dsh-task-mascot/blob/e0bef5892eed7751f8d9264806a891644a026ffd/ART_LICENSE.md
+
+The original artwork and this adapted atlas are licensed under Creative Commons
+Attribution-ShareAlike 4.0 International (CC BY-SA 4.0).
+https://creativecommons.org/licenses/by-sa/4.0/
+https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+Remote AI sampled frames from the upstream transparent WebP animations, added
+an AI-assisted lower-body extension (socks and shoes), aligned it with the original
+skirt in each frame, added transparent margins, arranged the poses in a
+192 x 208 pixel grid and encoded a
+lossless WebP atlas. Rows in order: thinking, search, reading, planning, done,
+error, waiting, coding, editing. Playback timing differs from the source.
+This is an unofficial fan character. Claude is a trademark of Anthropic.

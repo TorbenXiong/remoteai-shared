@@ -39,7 +39,7 @@ export const getCompanionPetEnabled = () => readPreference(ENABLED_KEY) === 'tru
 export const setCompanionPetEnabled = (enabled: boolean) => writePreference(ENABLED_KEY, enabled ? 'true' : null);
 export const useCompanionPetEnabled = () => useSyncExternalStore(subscribe, getCompanionPetEnabled, () => false);
 
-export type PetAppearanceChoice = 'dragon' | 'whale' | 'imported';
+export type PetAppearanceChoice = 'dragon' | 'whale' | 'claude' | 'imported';
 interface PetAppearance { choice: PetAppearanceChoice; importedId: string | null }
 const defaultAppearance: PetAppearance = { choice: 'dragon', importedId: null };
 const getAppearance = () => readPreference(APPEARANCE_KEY);
@@ -50,7 +50,7 @@ function decodeAppearance(raw: string | null): PetAppearance {
   if (!raw.startsWith('{')) return { choice: 'imported', importedId: raw };
   try {
     const { choice, importedId } = JSON.parse(raw);
-    if (choice === 'dragon' || choice === 'whale') {
+    if (choice === 'dragon' || choice === 'whale' || choice === 'claude') {
       return { choice, importedId: typeof importedId === 'string' ? importedId : null };
     }
   } catch { /* Fall back to the bundled dragon if the preference is damaged. */ }

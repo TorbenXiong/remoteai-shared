@@ -1,5 +1,6 @@
 import { useId, useRef, useState } from 'react';
 import { Button, Radio, Tooltip } from 'antd';
+import claudePack from './assets/claude/pet.json';
 import { PetDisplaySettings } from './PetDisplaySettings';
 import { selectPetAppearance, setPetAppearance, usePetAppearance } from './preferences';
 import { importPetSkin } from './skin';
@@ -7,11 +8,15 @@ import { deletePetSkin, writePetSkin } from './skinStorage';
 import type { CompanionPetTranslate } from './types';
 import { useSkinImage } from './useSkinImage';
 
+const claudeNameKey = 'companionPet.claude';
+
 export default function SkinSettings({ t }: { t: CompanionPetTranslate }) {
   const filesInput = useRef<HTMLInputElement>(null);
   const folderInput = useRef<HTMLInputElement | null>(null);
   const importFolderButton = useRef<HTMLButtonElement>(null);
   const appearanceLabel = useId();
+  // Independently released hosts may still use a catalog that predates this skin.
+  const claudeName = t(claudeNameKey);
   const { choice, importedId } = usePetAppearance();
   const { skin, loading } = useSkinImage(importedId);
   const [busy, setBusy] = useState(false);
@@ -56,6 +61,7 @@ export default function SkinSettings({ t }: { t: CompanionPetTranslate }) {
         onChange={event => setError(selectPetAppearance(event.target.value) ? null : 'storageError')}>
         <Radio.Button value="dragon">{t('companionPet.dragon')}</Radio.Button>
         <Radio.Button value="whale">{t('companionPet.whale')}</Radio.Button>
+        <Radio.Button value="claude">{claudeName === claudeNameKey ? claudePack.displayName : claudeName}</Radio.Button>
         {importedId && <Radio.Button value="imported">
           <span className="companion-pet-import-name" title={skin?.name}>
             {skin?.name ?? t(loading ? 'companionPet.loading' : 'companionPet.imported')}
