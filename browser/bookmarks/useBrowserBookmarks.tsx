@@ -74,12 +74,12 @@ export function useBrowserBookmarks(options: {
             {t('market.retry')}</Button>}
         </div>
       </>}>
-        {options.annotation && <BrowserSettingsAction icon={PencilLine} disabled={!options.annotation.enabled}
-          onClick={() => { setSettings(false); options.annotation?.open(); }}>
-          {t('market.browserAnnotateAndReference')}</BrowserSettingsAction>}
         {options.reload && <BrowserSettingsAction icon={RotateCw} disabled={!tab?.url} onClick={() => {
           setSettings(false); options.reload?.();
         }}>{t('market.browserReload')}</BrowserSettingsAction>}
+        {options.annotation && <BrowserSettingsAction icon={PencilLine} disabled={!options.annotation.enabled}
+          onClick={() => { setSettings(false); options.annotation?.open(); }}>
+          {t('market.browserAnnotateAndReference')}</BrowserSettingsAction>}
         <BrowserSettingsAction disabled={!current.available || current.saved} pressed={current.saved}
           icon={current.saved ? Check : Star} onClick={current.add}>
           {t('market.bookmarkAdd')}</BrowserSettingsAction>
