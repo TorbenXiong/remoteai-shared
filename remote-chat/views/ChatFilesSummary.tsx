@@ -17,9 +17,9 @@ export function ChatFilesSummary({ files, title = "client.chat.changesThisTurn",
   const entry = useMemo(() => ({ id: review ? JSON.stringify([id, review.threadId, review.turnId, review.cwd]) : id,
     files, title, status, turnReview: review }), [id, files, title, status, review]);
   const panel = useDetailsEntry(entry);
-  const { summary } = useReviewFiles(files, compact ? undefined : review);
+  const { summary } = useReviewFiles(files, review);
   if (!panel || !summary.length) return null;
-  if (compact) return <ChatChangesPill files={files} onOpen={() => panel.open(entry)} />;
+  if (compact) return <ChatChangesPill files={summary} onOpen={() => panel.open(entry)} />;
   return <EditedFilesSummary files={summary} title={title} status={status} beforeReview={beforeReview}
     renderFile={environment ? props => <FileMenu {...props}>{props.path}</FileMenu> : undefined}
     onReview={() => panel.open(entry)} onReviewFile={filePath => panel.open({ ...entry, filePath })} />;

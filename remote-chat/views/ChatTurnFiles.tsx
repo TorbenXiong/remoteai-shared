@@ -14,9 +14,9 @@ export function ChatTurnFiles({ files, running, onOpen, onResult, review }: {
   const details = useContext(DetailsContext);
   const result = onResult && <button type="button" className="chat-task-result" onClick={onResult}>
     {t("client.taskReview.reviewResult")}</button>;
-  const { summary: reviewFiles } = useReviewFiles(files, details || running ? undefined : review);
+  const { summary: reviewFiles } = useReviewFiles(files, details ? undefined : review);
   if (details) return <ChatFilesSummary files={files} review={review} compact={running} beforeReview={result} />;
-  if (running) return <ChatChangesPill files={files} onOpen={() => onOpen()} />;
+  if (running) return <ChatChangesPill files={reviewFiles} onOpen={() => onOpen()} />;
   return <EditedFilesSummary files={reviewFiles} title="client.chat.changesThisTurn"
     beforeReview={result} onReview={() => onOpen()} onReviewFile={onOpen} />;
 }

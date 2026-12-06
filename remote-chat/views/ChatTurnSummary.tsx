@@ -32,7 +32,7 @@ export function ChatTurnSummary({ turn, threadId, onOpen, hideStopped = false }:
   const running = turn.status === 'inProgress';
   const details = useContext(DetailsContext);
   const savedCard = review.deferred && review.result !== 'empty' && !!details?.readSavedReview && !!threadId && !files.length;
-  const hasFiles = !savedCard && (!!files.length || (!running && !!review.observation?.paths.length));
+  const hasFiles = !savedCard && (!!files.length || !!review.observation?.paths.length);
   return <section className="chat-turn-summary">
     {!running && !hasFiles && (review.deferred || review.result === 'empty' || turn.reviewIncomplete)
       && <TurnReviewNotice review={review} actions={review.deferred && reviewAvailable &&
