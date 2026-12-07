@@ -120,8 +120,7 @@ export function CompanionPet({
         {uiText('client.conversation.couldNotConfirmWhetherTheMessageWasSavedCheckThe', {}, language)}
       </small>}
     </div>}
-    {panel === 'menu' && <PetMenu id={panelId} style={panelStyle} pinned={pinned} t={t} onClose={close}
-      hideLabel={uiText('client.mobile.hide', {}, language)} />}
+    {panel === 'menu' && <PetMenu id={panelId} style={panelStyle} pinned={pinned} t={t} onClose={close} />}
     {expanded && panel !== 'menu' && <section className="companion-pet-panel" role="dialog" aria-labelledby={panelId + '-title'}
       id={panelId} style={panelStyle} data-panel={panel}>
       <header><strong id={panelId + '-title'}>{t(panel === 'usage' ? 'companionPet.dataDetails' : 'companionPet.tasks')}</strong>
