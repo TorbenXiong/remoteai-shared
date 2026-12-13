@@ -14,6 +14,7 @@ interface Props {
   onEscape?: () => void;
   translate?: (text: string) => string;
   naturalSize?: boolean;
+  tapToClose?: boolean;
   onError?: () => void;
   onContextMenu?: MouseEventHandler<HTMLDivElement>;
   renderStage?: (stage: ReactNode) => ReactNode;
@@ -24,7 +25,7 @@ interface Props {
 
 /** Shared fullscreen preview chrome, independent of image loading, downloads and editing. */
 export function ImageViewerFrame({ src, description, close, onEscape, translate = defaultText, naturalSize = false,
-  onError, onContextMenu, renderStage, renderToolbar, children, navigation }: Props) {
+  onError, onContextMenu, renderStage, renderToolbar, children, navigation, tapToClose = false }: Props) {
   const gestures = useImageGestures();
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   useLayoutEffect(() => {
@@ -42,9 +43,14 @@ export function ImageViewerFrame({ src, description, close, onEscape, translate 
     return () => visibility.disconnect();
   }, [close]);
   useImageNavigationKeys(dialogRef, navigation);
-  const backdrop = useImageBackdropDismiss(gestures.stageRef, close);
+  const backdrop = useImageBackdropDismiss(gestures.stageRef, close, tapToClose);
   const stage = <div className={`cs-image-stage${naturalSize ? ' cs-image-stage-natural' : ''}`}
     ref={gestures.stageRef} {...gestures.stageProps} {...backdrop} onDragStart={event => event.preventDefault()}
+    role={tapToClose ? 'button' : undefined} tabIndex={tapToClose ? 0 : undefined}
+    aria-label={tapToClose ? translate('client.shared.closeImage') : undefined}
+    onKeyDown={event => {
+      if (tapToClose && ['Enter', ' '].includes(event.key)) { event.preventDefault(); close(); }
+    }}
     onContextMenu={onContextMenu}>
     <img src={src} alt={description} draggable={false} referrerPolicy="no-referrer"
       onError={onError} ref={gestures.imageRef} />
@@ -59,6 +65,7 @@ export function ImageViewerFrame({ src, description, close, onEscape, translate 
     <button type="button" aria-label={translate('client.shared.rotateImage')} onClick={gestures.rotate}>↻</button>
   </div>;
   return <dialog ref={dialogRef}
+    data-tap-to-close={tapToClose || undefined}
     className="cs-image-viewer" aria-modal="true" aria-label={description} onCancel={close}
     onKeyDownCapture={event => {
       if (event.key !== 'Escape' || !onEscape) return;
@@ -76,9 +83,9 @@ export function ImageViewerFrame({ src, description, close, onEscape, translate 
         title={`${translate('client.projectBrowser.next')} (→)`} onClick={navigation.next}>
         <ChevronRight size={28} aria-hidden="true" /></button>
     </>}
-    <button type="button" className="cs-image-close" aria-label={translate('client.shared.closeImage')}
-      onClick={close}>×</button>
-    {renderToolbar ? renderToolbar(controls) : controls}
+    {!tapToClose && <button type="button" className="cs-image-close" aria-label={translate('client.shared.closeImage')}
+      onClick={close}>×</button>}
+    {!tapToClose && (renderToolbar ? renderToolbar(controls) : controls)}
     {children}
   </dialog>;
 }

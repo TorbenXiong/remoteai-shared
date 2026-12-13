@@ -81,3 +81,16 @@
 .cs-image-original-mobile ~ .cs-image-status { bottom: 88px; }
 .cs-image-transfer { width: 288px; max-width: calc(100vw - 32px); }
 .cs-image-transfer .cs-preview-progress { background: #252827; }
+.cs-image-viewer[data-tap-to-close] .cs-image-download,
+.cs-image-viewer[data-tap-to-close] .cs-image-original-mobile {
+  min-height: 48px; border-radius: 24px; background: #484848; color: #fff;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+}
+.cs-image-viewer[data-tap-to-close] .cs-image-download {
+  width: 48px; justify-content: center; right: calc(12px + env(safe-area-inset-right, 0px));
+}
+/* The host gives button roles native browser zoom. The viewer handles the gesture on the picture itself. */
+.cs-image-viewer[data-tap-to-close] .cs-image-stage { touch-action: none; }
+.cs-image-viewer[data-tap-to-close] .cs-image-stage:focus-visible {
+  outline: 2px solid #fff; outline-offset: -2px;
+}

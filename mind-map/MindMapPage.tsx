@@ -1,10 +1,15 @@
 import { useLayoutEffect, useRef } from 'react';
+import { fromByteArray } from 'base64-js';
+import { EMPTY_IMAGE } from '../chat/ImageGallery';
+import { ImageViewer } from '../chat/ImageViewer';
 import { startRecording } from '../chat/dictation/recording';
 import { copyText } from '../clipboard';
 import { displayText } from '../localization/messages';
 import { subscribeInterfaceLanguage } from '../localization/interfaceLanguage';
 import { openExternalUrl } from '../platform/openExternalUrl';
-import { browserThumbnail } from './browserThumbnail';
+import { saveLoungeImage } from '../lounge/saveImage';
+import { useMapImageViewer } from './useMapImageViewer';
+import type { EditorActions } from './bridge';
 import type { MapController } from './controller';
 import { checkPickedSize, loadPickedFile, pickerTypes, type ExportFile, type PickRequest } from './editorFiles';
 import { editorSession } from './editorSession';
@@ -18,7 +23,12 @@ async function download({ name, mime, bytes }: ExportFile) {
   setTimeout(() => URL.revokeObjectURL(link.href), 60000);
 }
 
-function browserEditor(controller: MapController, frame: HTMLIFrameElement, back: () => void) {
+interface BrowserEditor {
+  controller: MapController; frame: HTMLIFrameElement; back(): void;
+  originalImages: boolean; viewImage: EditorActions['viewImage'];
+}
+
+function browserEditor({ controller, frame, back, originalImages, viewImage }: BrowserEditor) {
   const send = (data: unknown) => frame.contentWindow?.postMessage(data, '*');
   const assets = controller.options.assets;
   const voice = new MapVoice(controller, startRecording, state => send({ type: 'audio', state }));
@@ -39,7 +49,12 @@ function browserEditor(controller: MapController, frame: HTMLIFrameElement, back
   }
   return editorSession(controller, {
     send, back, pick, download, voice, link: openExternalUrl, copy: copyText,
-    thumbnail: (file, mime) => browserThumbnail(assets, file, mime),
+    viewImage,
+    thumbnail: async file => {
+      if (!originalImages) return controller.images.thumbnail(file);
+      const { bytes, mime } = await controller.images.original(file);
+      return new Blob([new Uint8Array(bytes)], { type: mime });
+    },
     open: async file => {
       const bytes = await assets.read(file.hash);
       if (!bytes) throw new Error('client.mindMap.invalid');
@@ -52,13 +67,23 @@ function browserEditor(controller: MapController, frame: HTMLIFrameElement, back
   });
 }
 
-export function MindMapPage({ controller, html, onBack }: { controller: MapController; html: string; onBack(): void }) {
+interface Props { controller: MapController; html: string; onBack(): void; originalImages?: boolean }
+
+export function MindMapPage({ controller, html, onBack, originalImages = false }: Props) {
+  const { open, current } = useMapImageViewer(controller);
   const frame = useRef<HTMLIFrameElement>(null);
   const back = useRef(onBack);
   back.current = onBack;
+  const viewingImage = !!current;
+  const wasViewing = useRef(false);
+  useLayoutEffect(() => {
+    // Removing a modal in the parent document loses keyboard focus inside the sandbox.
+    if (!viewingImage && wasViewing.current) frame.current?.contentWindow?.focus();
+    wasViewing.current = viewingImage;
+  }, [viewingImage]);
   useLayoutEffect(() => {
     const host = frame.current!;
-    const editor = browserEditor(controller, host, () => back.current());
+    const editor = browserEditor({ controller, frame: host, back: () => back.current(), originalImages, viewImage: open });
     const receive = (event: MessageEvent) => {
       if (event.source === host.contentWindow) editor.receive(event.data);
     };
@@ -76,10 +101,16 @@ export function MindMapPage({ controller, html, onBack }: { controller: MapContr
       window.removeEventListener('online', recover);
       window.removeEventListener('message', receive);
     };
-  }, [controller]);
+  }, [controller, open, originalImages]);
   return <section style={{ position: 'relative', flex: '1 1 auto', minHeight: 'min(65vh, 28rem)', height: '100%',
     width: '100%' }}>
     <iframe ref={frame} sandbox="allow-scripts" title={displayText('client.mindMap.title')} srcDoc={html}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, fontSize: 'inherit' }} />
+    {current && <ImageViewer key={current.file.hash} {...current.props} mobileTapToClose
+      thumbnail={current.props.thumbnail ?? EMPTY_IMAGE} autoLoadOriginal translate={displayText}
+      download={saveLoungeImage} load={async options => {
+        const { bytes, mime } = await controller.images.original(current.file, options);
+        return 'data:' + mime + ';base64,' + fromByteArray(bytes);
+      }} />}
   </section>;
 }

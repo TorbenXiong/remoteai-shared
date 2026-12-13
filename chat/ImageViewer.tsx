@@ -23,13 +23,14 @@ interface Props {
   translate?: (text: string) => string;
   formatError?: (error: unknown) => string;
   autoLoadOriginal?: boolean;
+  mobileTapToClose?: boolean;
   inlineViewControls?: boolean;
   navigation?: ImageNavigation;
 }
 
 export function ImageViewer({ thumbnail, description, load, close, download, imageMenu = false, contextMenu, feedback,
   translate = defaultText, formatError = remoteErrorText, autoLoadOriginal = false,
-  inlineViewControls = false, navigation }: Props) {
+  inlineViewControls = false, navigation, mobileTapToClose = false }: Props) {
   const image = useImageViewer(load, autoLoadOriginal);
   const source = image.url ?? thumbnail;
   const menu = usePreviewImageMenu({ source, original: image.url, contextMenu, translate });
@@ -50,6 +51,7 @@ export function ImageViewer({ thumbnail, description, load, close, download, ima
     language={getInterfaceLanguage()} translate={translate} mode={annotation.editing.mode}
     save={url => { annotation.save(url); close(); }} close={annotation.cancel} />;
   return <ImageViewerFrame src={source} description={description} close={close}
+    tapToClose={mobileTapToClose && mobile}
     navigation={navigation} renderStage={imageMenu ? menu.renderStage : undefined} onEscape={menu.onEscape}
     renderToolbar={inlineViewControls ? renderEditor : undefined}
     translate={translate} onError={image.fail}>
