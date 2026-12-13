@@ -5,10 +5,10 @@ import { displayText } from '../localization/messages';
 import { browserMapAssets } from './browserAssets';
 import { MapController } from './controller';
 import { bindMapAssets } from './transfer';
-import type { MapUpdate, MapReply } from './model';
+import type { MapSync } from './model';
 
 export function useBrowserMap(scope: string, peers: LoungeAttachmentManager,
-  exchange: ((input: MapUpdate) => Promise<MapReply>) | undefined, platform: string) {
+  sync: MapSync | undefined, platform: string) {
   const controller = useMemo(() => {
     const key = 'remoteai.mind-map.device';
     let device = platform + '-' + randomUUID().slice(0, 12);
@@ -18,10 +18,10 @@ export function useBrowserMap(scope: string, peers: LoungeAttachmentManager,
     } catch {
       // Storage-restricted browser sessions can still navigate to other Discover tools.
     }
-    return new MapController({ scope, device, peers, exchange, assets: browserMapAssets(scope),
+    return new MapController({ scope, device, peers, ...sync, assets: browserMapAssets(scope),
       root: displayText('client.mindMap.root'), read: key => localStorage.getItem(key),
       write: (key, text) => localStorage.setItem(key, text) });
-  }, [scope, peers, exchange, platform]);
+  }, [scope, peers, sync, platform]);
   useEffect(() => bindMapAssets(peers, controller.options.assets), [peers, controller]);
   return controller;
 }

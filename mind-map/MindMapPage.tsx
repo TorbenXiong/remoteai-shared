@@ -6,9 +6,8 @@ import { subscribeInterfaceLanguage } from '../localization/interfaceLanguage';
 import { openExternalUrl } from '../platform/openExternalUrl';
 import { browserThumbnail } from './browserThumbnail';
 import type { MapController } from './controller';
-import { loadPickedFile, pickerTypes, type ExportFile, type PickRequest } from './editorFiles';
+import { checkPickedSize, loadPickedFile, pickerTypes, type ExportFile, type PickRequest } from './editorFiles';
 import { editorSession } from './editorSession';
-import { fileLimit } from './model';
 import { MapVoice } from './voice';
 
 async function download({ name, mime, bytes }: ExportFile) {
@@ -31,7 +30,7 @@ function browserEditor(controller: MapController, frame: HTMLIFrameElement, back
       const file = input.files?.[0];
       if (!file || !frame.isConnected) return;
       try {
-        if (file.size > fileLimit) throw new Error('client.mindMap.limit');
+        checkPickedSize(request.kind, file.size, controller.fileLimit);
         const bytes = new Uint8Array(await file.arrayBuffer());
         await loadPickedFile(controller, request, { name: file.name, mime: file.type, bytes }, send);
       } catch (error) { controller.report(error); }
@@ -66,7 +65,7 @@ export function MindMapPage({ controller, html, onBack }: { controller: MapContr
     const language = subscribeInterfaceLanguage(editor.render);
     const theme = new MutationObserver(editor.render);
     theme.observe(document.documentElement, { attributes: true });
-    const recover = () => void controller.open();
+    const recover = () => void controller.refresh();
     window.addEventListener('message', receive);
     window.addEventListener('online', recover);
     const close = editor.open();
