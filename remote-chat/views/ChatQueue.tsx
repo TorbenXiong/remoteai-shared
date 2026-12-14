@@ -7,11 +7,11 @@ import { useQueueSelection } from '../client/useQueueSelection';
 
 type Props = QueueProps & { edit: (id: string) => Promise<void>; editDisabled: boolean };
 
-export function ChatQueue({ messages, running, disabled, act, edit, editDisabled }: Props) {
+export function ChatQueue({ messages, running, disabled, waitForIdle, act, edit, editDisabled }: Props) {
   useLanguage();
   const { selected, select, canMoveUp, canMoveDown } = useQueueSelection(messages, disabled);
   if (!messages.length) return null;
-  const sending = messages.some((message) => message.busy || message.local);
+  const sending = !!(waitForIdle && running) || messages.some((message) => message.busy || message.local);
   return <section className="chat-queue" aria-label={t("client.chat.queuedMessages")}>
     <div className="chat-queue-heading"><span>{t("client.chat.queued")} {messages.length}</span>
       <div className="chat-queue-actions">

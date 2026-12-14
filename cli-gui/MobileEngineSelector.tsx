@@ -3,6 +3,7 @@ import { Check, ChevronRight, Terminal } from 'lucide-react';
 import { AdaptiveSheet } from '../layout/AdaptiveSheet';
 import { t, useLanguage } from '../localization/browserClient';
 import { useCliGui } from './context';
+import { switchBlocked } from './hubSession';
 import { engineNames } from './EngineSelector';
 import type { GuiEngine } from './types';
 
@@ -14,8 +15,8 @@ export function MobileEngineSelector({ locked = false, ready, active = true, cwd
   useLanguage();
   useEffect(() => { if (!ready || !active) setOpen(false); }, [ready, active]);
   if (!cli) return null;
-  const { engine, selected, busy, runtime } = cli.state;
-  const fixed = locked || Boolean(selected) || busy;
+  const { engine, runtime } = cli.state;
+  const fixed = locked || switchBlocked(cli.state);
   const version = engine === 'codex' ? undefined : runtime[engine]?.cliVersion;
   return <>
     <button type="button" className="chat-settings-cli" aria-label={t('client.cliGui.choose')}

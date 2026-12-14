@@ -5,12 +5,22 @@ import { uiText } from '../localization/uiText';
 import type { CliMode, ExternalEngine } from './types';
 import { useLanguage } from '../localization/browserClient';
 import { cliModeLabel } from './modeLabels';
+import { useCliGui } from './context';
+import { hubTarget } from './hubSession';
 
 export interface CliModeClasses {
   trigger: string; panel: string; heading: string; option?: string; copy?: string; check?: string;
 }
 const remoteClasses: CliModeClasses = { trigger: 'chat-composer-access', panel: 'chat-composer-access-menu',
   heading: 'chat-composer-access-heading' };
+
+export function AgentAccess({ classes }: { classes?: CliModeClasses }) {
+  const { state, controller } = useCliGui()!;
+  if (state.engine === 'codex') return null;
+  return <CliModePicker engine={state.engine} modes={state.catalog?.modes ?? []} value={state.mode}
+    disabled={state.busy || !!hubTarget(state) || !state.catalog?.modes.length}
+    onChange={mode => controller.patch({ mode })} classes={classes} />;
+}
 
 export function CliModePicker({ engine, modes, value, disabled, onChange, classes = remoteClasses }: {
   engine: ExternalEngine; modes: CliMode[]; value: string; disabled: boolean;

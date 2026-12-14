@@ -113,7 +113,7 @@ const TimelineEntry = memo(function TimelineEntry({ entry, open, inline, desktop
 });
 
 type MessageProps = ChatMessagesProps & {
-  processing?: ReactNode; renderUserMessage?: RenderUserMessage; active?: boolean;
+  processing?: ReactNode; renderUserMessage?: RenderUserMessage; active?: boolean; welcome?: ReactNode;
 };
 
 export function ChatMessages(props: MessageProps & { footer?: ReactNode }) {
@@ -193,11 +193,11 @@ function ChatMessageHistory({ props, scroll }: {
         </div>
       </Fragment>)}
       {!runningSummary && props.processing}
-      {!entries.length && !loading && !props.processing && <div className="chat-empty">
+      {!entries.length && !loading && !props.processing && (props.welcome ?? <div className="chat-empty">
         <Terminal size={28} className="chat-empty-glyph" />
         <h2>{t("client.chat.whatShallWeWorkOn")}</h2><p className="chat-muted">{t("client.chat.askAQuestionOrChooseAProjectToGetStarted")}</p>
         {desktop && <div className="chat-empty-suggestions"><span>{t("client.chat.understandCode")}</span><span>{t("client.chat.buildAFeature")}</span>
-          <span>{t("client.chat.troubleshoot")}</span></div>}</div>}
+          <span>{t("client.chat.troubleshoot")}</span></div>}</div>)}
     </div>
     {work && <ChatWorkDrawer key={selection?.id} entry={work} onClose={close} />}
     {item && <ChatToolDetails item={item} onClose={close} />}

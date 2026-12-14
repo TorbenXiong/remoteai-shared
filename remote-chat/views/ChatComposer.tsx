@@ -15,6 +15,8 @@ import { requestSpeedSuffix } from '../requestSpeed';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { isDesktopApp } from '../../platform/localBackend';
 import { ComposerAccess, ComposerDesktopStatus } from './ComposerDesktopControls';
+import { AgentAccess } from '../../cli-gui/CliModePicker';
+import { useCliGui } from '../../cli-gui/context';
 import { ComposerModelPicker } from './ComposerModelPicker';
 import { ChooseGuiAccount } from '../../conversation/GuiAccountPrompt';
 import { ComposerSpeedIndicator } from './ComposerSpeedIndicator';
@@ -36,6 +38,7 @@ import { ComposerConversationMenu } from './ComposerConversationMenu';
 import { ComposerFileMenu } from './ComposerFileMenu';
 import { ComposerComputerMenu } from './ComposerComputerMenu';
 import { ComposerSshMenu } from './ComposerSshMenu';
+import { hubServiceIds } from '../../cli-gui/hubSession';
 import { useComposerState } from './useComposerState';
 import type { ComposerProps } from './composerProps';
 import './composer.css';
@@ -43,13 +46,16 @@ import './composerDesktop.css';
 
 export function ChatComposer(props: ComposerProps) {
   useLanguage();
+  const cli = useCliGui();
+  const external = !!cli && cli.state.engine !== 'codex';
   const desktop = useDesktopLayout();
   const usageSnapshot = useContext(DesktopUsageContext);
-  const metrics = useConversationMetrics(props.readConversationMetrics, props.threadId,
+  const { codexId, contextId, metricsId } = hubServiceIds(cli?.state, props.threadId);
+  const metrics = useConversationMetrics(props.readConversationMetrics, metricsId,
     desktop && props.active && props.ready && usageSnapshot.visible);
   const { models, selection, settingsBusy, settingsError, updateSettings, readUsage, tokenUsage, queue,
     uploadProgress, threadId, active, ready, sending, goal, goalBusy, catalog, cwd, loadFiles, loadCatalog } = props;
-  const state = useComposerState(props);
+  const state = useComposerState(props, external);
   const { draft, attachments, menu, busy, compact, action, actionDisabled, goalMode } = state;
   useComposerAutoFocus({ input: menu.input, active, disabled: !ready || busy });
   const voiceAction = !desktop && !!props.dictation && action === 'send'
@@ -73,7 +79,7 @@ export function ChatComposer(props: ComposerProps) {
   const readCatalog = useCallback(() => loadCatalog(cwd), [loadCatalog, cwd]);
   useEffect(() => { if (!active || busy || !editing) setEditingId(null); }, [active, busy, editing]);
   useEffect(() => { if (!active) { setSettings(false); setAdding(false); setProjectFiles(null); } }, [active]);
-  useEffect(() => { setSettings(false); setAdding(false); setProjectFiles(null); }, [threadId]);
+  useEffect(() => { setSettings(false); setAdding(false); setProjectFiles(null); }, [threadId, cli?.state.engine]);
   useEffect(() => { setProjectFiles(null); }, [cwd]);
   useEffect(() => { setAdding(false); if (desktop) setSettings(false); }, [desktop]);
   useEffect(() => {
@@ -140,7 +146,7 @@ export function ChatComposer(props: ComposerProps) {
         if (event.key === 'Escape') { setAdding(false); menu.close(); menu.input.current?.focus(); }
       }}>{adding && <ComposerAddMenu busy={busy} choose={chooseAdd} />}
         {!adding && menu.conversations && props.loadConversations && <ComposerConversationMenu
-          key={threadId} input={menu.input} query={menu.query} threadId={threadId} ready={ready && !busy}
+          key={threadId} input={menu.input} query={menu.query} threadId={codexId} ready={ready && !busy}
           load={props.loadConversations} close={menu.close}
           choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
         {!adding && menu.plugins && <ComposerPluginMenu catalog={catalog} query={menu.query} load={readCatalog}
@@ -148,7 +154,7 @@ export function ChatComposer(props: ComposerProps) {
           chooseSkill={menu.choose}
           choosePlugin={plugin => { attachments.addPlugin(plugin); menu.consumeTrigger(); }} />}
         {!adding && menu.files && <ComposerFileMenu key={`${threadId}:${cwd}`} input={menu.input}
-          query={menu.query} threadId={threadId} cwd={cwd} ready={ready && !busy} load={loadFiles} close={menu.close}
+          query={menu.query} threadId={codexId} cwd={cwd} ready={ready && !busy} load={loadFiles} close={menu.close}
           choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
         {!adding && menu.computers && <ComposerComputerMenu input={menu.input} query={menu.query}
           ready={ready && !busy} load={props.loadComputers} close={menu.close}
@@ -158,8 +164,10 @@ export function ChatComposer(props: ComposerProps) {
           choose={reference => { if (attachments.add(reference)) menu.consumeTrigger(); }} />}
         {!adding && !menu.plugins && !menu.conversations && !menu.files && !menu.ssh && !menu.computers && <ChatCommandMenu
             catalog={catalog} query={menu.query} skillsOnly={menu.skillsOnly} input={menu.input}
-            compactReason={props.compactReason} choose={menu.choose} compact={() => { void menu.runCompact(); }}
-            goal={() => { menu.consumeTrigger(); goalMode.enter(); }} close={menu.close} />}</div>}
+            compactReason={props.compactReason} choose={menu.choose}
+            compact={external ? undefined : () => { void menu.runCompact(); }}
+            goal={props.goals ? () => { menu.consumeTrigger(); goalMode.enter(); } : undefined}
+            close={menu.close} />}</div>}
       <div className="chat-composer-field" aria-hidden={settings || undefined}
         ref={state.dropTarget} {...state.drop.handlers} data-file-dragging={state.drop.dragging || undefined}>
         <div className="chat-composer-content">
@@ -208,10 +216,12 @@ export function ChatComposer(props: ComposerProps) {
             disabled={busy} onPointerDown={event => event.preventDefault()}
             onClick={() => { menu.close(); if (!desktop) menu.input.current?.blur(); setAdding(value => !value); }}>
             {!desktop && adding ? <X size={24} /> : <Plus size={desktop ? 18 : 24} />}</button>
-          {desktop && <ComposerAccess key={`${threadId}:${active}`} selection={selection}
+          {desktop && external && <AgentAccess />}
+          {desktop && !external && <ComposerAccess key={`${threadId}:${active}`} selection={selection}
             settingsBusy={settingsBusy} updateSettings={updateSettings} beforeOpen={closeMenus} />}
           <div className="chat-composer-trailing">
-            {desktop && <ComposerDesktopStatus key={`status:${threadId}:${cwd}:${active}`} props={props}
+            {desktop && <ComposerDesktopStatus key={`status:${threadId}:${contextId}:${cwd}:${active}`}
+              props={contextId === threadId ? props : { ...props, threadId: contextId }}
               beforeOpen={closeMenus} metrics={metrics} />}
             {props.chooseAccount && <ChooseGuiAccount onClick={props.chooseAccount} />}
             {desktop && !props.chooseAccount && <ComposerModelPicker key={`model:${threadId}:${cwd}:${active}`}
@@ -244,18 +254,19 @@ export function ChatComposer(props: ComposerProps) {
     {!desktop && adding && <div className="chat-attachment-panel">
       <ComposerAddMenu busy={busy} choose={chooseAdd} />
     </div>}
-    <ComposerFooter desktop={desktop} cliVersion={props.cliVersion} threadId={props.threadId}
+    <ComposerFooter desktop={desktop} cliLocked={goalMode.enabled} cliVersion={props.cliVersion}
       readServiceStatus={props.readServiceStatus} statusActive={active} statusConnected={props.serviceStatusConnected}
       usage={usageSnapshot.usage} metrics={metrics}
       connectionInfo={props.connectionInfo} />
     {active && !busy && editing && <ChatImageEditor key={editing.id} image={editing}
       save={url => draft.replaceImage(editing, url)} close={() => setEditingId(null)} />}
-    {projectFiles && <ComposerProjectFiles imagesOnly={projectFiles === 'photos'} threadId={threadId} cwd={cwd}
+    {projectFiles && <ComposerProjectFiles imagesOnly={projectFiles === 'photos'} threadId={codexId} cwd={cwd}
       load={loadFiles} close={() => setProjectFiles(null)} choose={file => {
         attachments.add({ kind: 'file', name: file.name, path: file.path }); setProjectFiles(null);
       }} />}
-    {!desktop && settings && <ChatSettings models={models} selection={selection} threadId={threadId}
-      cwd={cwd} cliLocked={sending || props.running}
+    {!desktop && settings && <ChatSettings models={models} selection={selection} threadId={contextId}
+      metricsId={metricsId}
+      cwd={cwd} cliLocked={sending || props.running || goalMode.enabled}
       connection={props.connection}
       contextSettings={props.contextSettings} readUsage={readUsage} tokenUsage={tokenUsage}
       readConversationMetrics={props.readConversationMetrics}

@@ -27,7 +27,7 @@ export function ComposerAddMenu({ busy, choose }: { busy: boolean; choose: (acti
 interface CommandProps {
   input: RefObject<HTMLTextAreaElement>;
   catalog: SkillCatalogState; query: string; skillsOnly: boolean; compactReason: string | null;
-  choose: (skill: Skill) => void; compact: () => void; goal: () => void; close: () => void;
+  choose: (skill: Skill) => void; compact?: () => void; goal?: () => void; close: () => void;
 }
 export function ChatCommandMenu({ catalog, query, skillsOnly, compactReason, choose, compact, goal,
   close, input }: CommandProps) {
@@ -36,8 +36,8 @@ export function ChatCommandMenu({ catalog, query, skillsOnly, compactReason, cho
   const search = query.toLocaleLowerCase();
   const skills = catalog.skills.filter(skill =>
     `${skill.name} ${skillLabel(skill)} ${skillDescription(skill, language)}`.toLocaleLowerCase().includes(search));
-  const showCompact = !skillsOnly && t("client.chat.compactContext").includes(search);
-  const showGoal = !skillsOnly && t("client.chat.goalKeepWorking").includes(search);
+  const showCompact = !!compact && !skillsOnly && t("client.chat.compactContext").includes(search);
+  const showGoal = !!goal && !skillsOnly && t("client.chat.goalKeepWorking").includes(search);
   const options: ComposerMenuOption[] = [
     ...(showCompact ? [{ key: 'compact', enabled: compactReason === null, choose: compact }] : []),
     ...(showGoal ? [{ key: 'goal', enabled: true, choose: goal }] : []),

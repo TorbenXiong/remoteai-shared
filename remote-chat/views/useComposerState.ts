@@ -22,7 +22,7 @@ import { useComposerImageAnnotations } from '../../chat/ImageAnnotations';
 
 import { BrowserClientContext } from '../../file-preview/workspace/browserClient';
 
-export function useComposerState(props: ComposerProps) {
+export function useComposerState(props: ComposerProps, external = false) {
   const { threadId, active, ready, sending, settingsBusy, compacting, selection, send, goals, running } = props;
   const browserClient = useContext(BrowserClientContext);
   const goalMode = useGoalMode(threadId, sending);
@@ -87,12 +87,12 @@ export function useComposerState(props: ComposerProps) {
   useDownloadedFileReceiver({ scope: JSON.stringify([draftScope, props.cwd]), add: attachments.addDownloadedFile,
     mode: !disabled && !busy && !goalMode.enabled ? props.downloadAttachmentMode : undefined });
   const compact = !goalMode.enabled && !props.goal && !draft.text.length && !hasContent && !busy;
-  const action = composerAction({ running: running && !hasContent,
+  const action = composerAction({ running: running && (!hasContent || external && !props.queue),
     interrupted: !!props.interrupted && !goalMode.enabled, hasDraft: hasContent });
   const actionDisabled = dictationBusy || (action === 'pause' ? !ready || pausing : disabled || busy || props.goalBusy
     || !!props.chooseAccount || Boolean(modelSelectionError(props.models, selection))
     || (goalMode.enabled && running) || (action === 'send' && !hasContent));
-  useEffect(() => { if (active && ready && threadId) void goals.load(threadId); }, [goals, threadId, active, ready]);
+  useEffect(() => { if (active && ready && threadId) void goals?.load(threadId); }, [goals, threadId, active, ready]);
   useEffect(() => { setError(''); }, [threadId]);
   useLayoutEffect(() => {
     const input = menu.input.current;
@@ -151,7 +151,7 @@ export function useComposerState(props: ComposerProps) {
     }
   };
   const removeGoal = () => {
-    if (props.goal && threadId) void goals.clear(threadId).then(cleared => { if (cleared) goalMode.exit(); });
+    if (props.goal && threadId && goals) void goals.clear(threadId).then(cleared => { if (cleared) goalMode.exit(); });
     else goalMode.exit();
   };
   return { draft, attachments, goalMode, menu, queueEditor, busy, compact, action, actionDisabled, pausing,

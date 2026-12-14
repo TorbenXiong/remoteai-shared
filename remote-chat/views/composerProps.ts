@@ -62,7 +62,7 @@ export interface ComposerProps {
   interrupted?: boolean;
   send: (input: SendInput) => Promise<boolean>;
   interrupt: () => Promise<void>;
-  goals: Pick<RemoteGoals, 'load' | 'clear'>;
+  goals?: Pick<RemoteGoals, 'load' | 'clear'>;
   goal?: ThreadGoal | null;
   goalBusy: boolean;
   catalog: SkillCatalogState & { refresh: () => void };

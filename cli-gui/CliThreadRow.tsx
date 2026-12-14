@@ -1,6 +1,7 @@
 import { uiText } from '../localization/uiText';
 import { ThreadStatus } from '../conversation/ThreadStatus';
 import styles from '../conversation/styles.module.less';
+import { sessionBusy } from './hubSession';
 import { useCliGui } from './context';
 import type { CliSession } from './types';
 import { Archive } from 'lucide-react';
@@ -11,10 +12,10 @@ export function CliThreadRow({ session, onSelect, web = false }: {
 }) {
   const cli = useCliGui();
   if (!cli) return null;
-  const selected = cli.state.selected?.id === session.id && cli.state.engine === session.engine;
+  const selected = cli.state.origin?.id === session.id && cli.state.origin.engine === session.engine;
   const title = session.title || uiText('client.workspaceSettings.newConversation');
   return <ThreadContextMenu menu={{ items: [{ key: 'archive', label: uiText('client.cliGui.archive'),
-    icon: <Archive size={14} />, disabled: cli.state.busy || session.archived || session.status === 'running' }],
+    icon: <Archive size={14} />, disabled: cli.state.busy || session.archived || sessionBusy(session) }],
     onClick: ({ key }) => { if (key === 'archive') void cli.controller.act({
       engine: session.engine, action: 'archive', id: session.id,
     }); } }}><div data-cli-thread={session.id}

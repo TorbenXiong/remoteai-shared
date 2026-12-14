@@ -9,7 +9,7 @@ export const ImageThreadContext = createContext<string | null>(null);
 export const ImageLoaderContext = createContext<typeof loadImage | null>(null);
 const pending = new Map<string, Promise<string>>();
 
-function loadImage(threadId: string, source: string, variant: "thumbnail" | "original"): Promise<string> {
+export function loadImage(threadId: string, source: string, variant: "thumbnail" | "original"): Promise<string> {
   const key = JSON.stringify([threadId, source, variant]);
   const existing = pending.get(key);
   if (existing) return existing;

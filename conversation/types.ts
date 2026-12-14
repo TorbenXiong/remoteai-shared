@@ -106,6 +106,8 @@ export interface Turn {
   planExplanation?: string | null;
 }
 export interface Thread {
+  /** Activity from the CLI currently handling this sidebar entry. */
+  agentActivity?: { running: boolean; needsInput: boolean };
   tokenUsage?: ThreadTokenUsage;
   id: string;
   name?: string | null;

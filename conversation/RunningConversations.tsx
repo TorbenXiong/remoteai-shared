@@ -7,10 +7,13 @@ import { useGuiLanguage } from '../localization/useGuiLanguage';
 import { uiText } from '../localization/uiText';
 import { conversationTps, type ReadConversationMetrics } from '../remote-chat/conversationMetrics';
 import { useConversationMetricsForThreads } from '../remote-chat/client/useConversationMetrics';
-import type { RunningConversation } from './runningConversationEntries';
+import { linkedRunningConversations, type RunningConversation } from './runningConversationEntries';
+import { sessionKey } from '../cli-gui/threadLinks';
+import type { Thread } from './types';
 import styles from './RunningConversations.module.less';
 
-export function RunningConversations({ entries, selected, disabled, readMetrics, onSelect, onOpen }: {
+export function RunningConversations({ entries, threads, selected, disabled, readMetrics, onSelect, onOpen }: {
+  threads?: Thread[];
   entries: RunningConversation[];
   selected: string | null;
   disabled?: boolean;
@@ -23,24 +26,14 @@ export function RunningConversations({ entries, selected, disabled, readMetrics,
   const { token } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
   const listId = useId();
-  const sessions = new Map((cli?.state.sessions ?? []).map(session => [`cli:${session.engine}:${session.id}`, session]));
-  if (cli?.state.selected) {
-    const session = cli.state.selected;
-    sessions.set(`cli:${session.engine}:${session.id}`, session);
-  }
-  const items = [...entries.map(entry => ({ ...entry, metricsId: entry.id })), ...[...sessions].filter(([, session]) =>
-    session.status === 'running' || (session.permissionCount ?? session.permissions.length) > 0).map(([id, session]) => ({
-    id, title: session.title, cwd: session.cwd, needsInput: (session.permissionCount ?? session.permissions.length) > 0,
-    metricsId: session.metricsSessionId,
-  }))];
+  const { sessions, items } = linkedRunningConversations(entries, threads, cli?.state);
   const ids = items.flatMap(item => item.metricsId ? [item.metricsId] : []);
   const metrics = useConversationMetricsForThreads(collapsed ? undefined : readMetrics, ids);
   const speeds = items.map(item => conversationTps(item.metricsId ? metrics.get(item.metricsId) : null));
   const measured = speeds.filter((speed): speed is number => speed !== null);
   const mean = measured.length ? measured.reduce((sum, speed) => sum + speed, 0) / measured.length : null;
   if (!items.length) return null;
-  const current = cli?.state.engine !== 'codex' && cli?.state.selected
-    ? `cli:${cli.state.engine}:${cli.state.selected.id}` : selected;
+  const current = cli?.state.origin ? sessionKey(cli.state.origin) : selected;
   const style = { fontSize: token.fontSize, lineHeight: token.lineHeight,
     '--running-row-height': '4em' } as CSSProperties;
   const label = uiText('client.chat.inProgress');

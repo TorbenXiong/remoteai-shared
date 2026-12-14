@@ -23,7 +23,7 @@ export function ChatThreadRow({ thread, state, select, actions, onFork, onOpenPr
   const row = <div className="chat-thread-row">
     <button type="button" className="chat-thread" aria-label={view.title} {...(!desktop ? gestures : {})}
       aria-haspopup={desktop ? 'menu' : 'dialog'}
-      aria-current={(!cli || cli.state.engine === 'codex') && state.selected?.id === thread.id ? 'page' : undefined}
+      aria-current={!cli?.state.origin && state.selected?.id === thread.id ? 'page' : undefined}
       disabled={disabled || cli?.state.busy} onClick={() => { cli?.controller.showCodex(); select(); }}>
       <span className="chat-grow chat-ellipsis">{view.title}</span>
       <span className="chat-thread-status">{view.running

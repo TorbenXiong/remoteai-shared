@@ -1,3 +1,4 @@
+import { currentRunningTurn } from '../../chat/runningTurn';
 import type { ChatConnection, ConnectionEvents } from './connection';
 import { computerUseSetupState } from '../../conversation/computerUseSetup';
 import { createRecoveryClient } from '../../conversation/recovery/types';
@@ -1055,6 +1056,40 @@ export class ChatController {
     void this.flushCache();
     if (!this.offline || this.transportConnected) void this.composer.select(inherit);
     void this.list({ background: true });
+  }
+
+  // A CLI's first send claims the same draft as Codex, including images, quotes and pending uploads.
+  hubDraftScope = (id: string) => this.draftScopes.thread(id);
+  claimHubDraft = (id: string) => {
+    this.draftScopes.created(this.state.draftScope ?? '', id);
+    this.update({ draftScope: this.draftScopes.project(this.state.draftProject?.cwd) });
+  };
+
+  /** Start a Codex backing thread only after the user submits the first Codex turn in a linked chat. */
+  createHubThread = (cwd: string, draftScope: string) => this.createMessageThread({
+    selection: this.state.settings, cwd: cwd || undefined,
+    draftScope, selectionGeneration: this.selectionGeneration,
+    synchronization: this.synchronization });
+
+  /** Do not put the private handoff into a visible queue entry or retry an ambiguous send. */
+  async sendHandoff(input: SendInput, context: string) {
+    const prepared = this.prepareMessage(input);
+    const threadId = this.state.selected?.id;
+    if (!threadId || !prepared || currentRunningTurn(this.state.selected?.turns)) return false;
+    const generation = this.synchronization;
+    this.update({ sending: true, error: '',
+      upload: hasUpload(input) ? { phase: 'preparing', percent: 0 } : undefined });
+    try {
+      await this.request({ operation: 'resume', threadId, access: input.access });
+      this.ensureCurrent(generation);
+      if (this.state.selected?.id !== threadId) return false;
+      const { message } = prepared;
+      await this.request({ ...message, operation: 'send', threadId, images: input.images ?? [],
+        text: message.text + '\n' + context });
+      await this.refreshSelected();
+      return true;
+    } catch (error) { this.failure(error); return false; }
+    finally { this.update({ sending: false, upload: undefined }); }
   }
 
   async send(input: SendInput, onQueued?: (id: string) => void) {
