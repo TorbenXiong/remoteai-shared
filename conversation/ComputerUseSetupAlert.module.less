@@ -1,0 +1,43 @@
+.alert {
+  flex-shrink: 0;
+  margin: 10px 20px 0;
+  min-width: 0;
+}
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.message {
+  display: block;
+  max-width: min(400px, 100%);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.meter {
+  display: flex;
+  flex: 1 1 240px;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+  font-variant-numeric: tabular-nums;
+}
+.phase {
+  max-width: 50%;
+  overflow-wrap: anywhere;
+}
+// The banner already says "Installing". The standalone plugin card still needs the label.
+.row [data-computer-use-phase="installing"] .phase {
+  display: none;
+}
+.meter .bar {
+  min-width: 0;
+  flex: 1;
+  line-height: 1;
+}
+.percent {
+  min-width: 4.5ch;
+  text-align: end;
+  font-weight: 600;
+}

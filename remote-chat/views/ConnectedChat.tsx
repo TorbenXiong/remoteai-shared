@@ -1,6 +1,7 @@
 import { displayText } from '../../localization/browserClient';
 import { displayError } from '../../localization/browserClient';
 import { TaskRecoveryPrompt } from '../../conversation/recovery/TaskRecoveryPrompt';
+import { ComputerUseSetupAlert } from '../../conversation/ComputerUseSetupAlert';
 import { GuiAccountMenuRef, GuiAccountNotice, useOpenGuiAccountMenu,
   visibleAccountError } from '../../conversation/GuiAccountPrompt';
 import { ACCOUNT_REFRESH_MS, RemoteGuiAccountsContext } from '../../conversation/remote/RemoteAccountPicker';
@@ -323,6 +324,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
           active={active} connected={ready} desktopStyle />
       </ProjectBar>} />}
     {workspacePage && <div className="gui-remote-feature">{workspacePage.content}</div>}
+    {(desktop || draggableHeader) && <ComputerUseSetupAlert computerUseSetup={state.computerUseSetup}
+      computerUseProgress={state.computerUseProgress} />}
     <TaskRecoveryPrompt client={controller.taskRecovery}
       enabled={active && (desktop || Boolean(draggableHeader)) && ready && state.taskRecoverySupported === true}
       openThread={threadId => {

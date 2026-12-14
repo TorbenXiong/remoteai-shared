@@ -1,4 +1,5 @@
 import type { ChatConnection, ConnectionEvents } from './connection';
+import { computerUseSetupState } from '../../conversation/computerUseSetup';
 import { createRecoveryClient } from '../../conversation/recovery/types';
 import { modelSelectionError } from '../../conversation/modelSelection';
 import { openPreparedDownload } from '../archiveDownload';
@@ -424,6 +425,7 @@ export class ChatController {
     clearTimeout(this.historyTimer);
     this.historyTimer = undefined;
     this.update({ mode, ready: false, connecting: mode !== 'offline', retryAt: null,
+      ...computerUseSetupState(),
       historyOffline: this.offline && this.state.selected ? true : this.state.historyOffline,
       loading: false, listRefreshing: false, historyLoading: false, historyLoadingMore: false, compacting: undefined });
     if (this.offline) void this.flushCache().then(() => this.listOffline());
@@ -586,6 +588,7 @@ export class ChatController {
     this.readGeneration += 1;
     this.refreshThreadId = null;
     this.update({ ready: false, connecting: false, retryAt: null, loading: false, listRefreshing: false,
+      ...computerUseSetupState(),
       historyLoading: false, historyLoadingMore: false, compacting: undefined });
     this.connection.stop();
   }
