@@ -1,9 +1,12 @@
-import { useLayoutEffect, useRef, useSyncExternalStore } from 'react';
+import { useLayoutEffect, useMemo, useRef, useSyncExternalStore } from 'react';
+import { Button, Space } from 'antd';
 import { fromByteArray } from 'base64-js';
 import { EMPTY_IMAGE } from '../chat/ImageGallery';
 import { ImageViewer } from '../chat/ImageViewer';
 import { startRecording } from '../chat/dictation/recording';
 import { copyText } from '../clipboard';
+import { hostedFrame } from '../file-preview/hostedFrame';
+import { useFrameStartup } from '../file-preview/useFrameStartup';
 import { displayText } from '../localization/messages';
 import { subscribeInterfaceLanguage } from '../localization/interfaceLanguage';
 import { openExternalUrl } from '../platform/openExternalUrl';
@@ -86,8 +89,10 @@ function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary })
   return <MapFrame key={controller.file.id} {...props} controller={controller} onBack={cover => library.back(cover)} />;
 }
 
-function MapFrame(props: Props) {
-  const { controller, library, html, onBack, originalImages = false } = props;
+function useMapFrame(props: Props) {
+  const { controller, library, onBack, originalImages = false } = props;
+  const { phase, ready, retry, waitForReply } = useFrameStartup();
+  const failed = phase === 'failed';
   const { open, current } = useMapImageViewer(controller);
   const frame = useRef<HTMLIFrameElement>(null);
   const back = useRef(onBack);
@@ -100,13 +105,16 @@ function MapFrame(props: Props) {
     wasViewing.current = viewingImage;
   }, [viewingImage]);
   useLayoutEffect(() => {
-    const host = frame.current!;
+    const host = frame.current;
+    if (!host || failed) return;
     const editor = controller
       ? browserEditor({ controller, frame: host, back: cover => back.current(cover), originalImages, viewImage: open })
       : librarySession(library, { send: value => host.contentWindow?.postMessage(value, '*'),
         back: () => back.current(), appearance: () => appearance(host) });
     const receive = (event: MessageEvent) => {
-      if (event.source === host.contentWindow) editor.receive(event.data);
+      if (!host.isConnected || event.source !== host.contentWindow) return;
+      if (event.data?.type === 'ready') ready();
+      editor.receive(event.data);
     };
     const language = subscribeInterfaceLanguage(editor.render);
     const theme = new MutationObserver(editor.render);
@@ -122,11 +130,28 @@ function MapFrame(props: Props) {
       window.removeEventListener('online', recover);
       window.removeEventListener('message', receive);
     };
-  }, [controller, library, open, originalImages]);
+  }, [controller, library, open, originalImages, failed, ready]);
+  return { phase, frame, current, failed, retry, waitForReply };
+}
+
+function MapFrame(props: Props) {
+  const { controller, html, onBack } = props;
+  const srcDoc = useMemo(() => hostedFrame(html), [html]);
+  const { phase, frame, current, failed, retry, waitForReply } = useMapFrame(props);
   return <section style={{ position: 'relative', flex: '1 1 auto', minHeight: 'min(65vh, 28rem)', height: '100%',
-    width: '100%' }}>
-    <iframe ref={frame} sandbox="allow-scripts" title={displayText('client.mindMap.title')} srcDoc={html}
-      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, fontSize: 'inherit' }} />
+    width: '100%', display: 'grid', placeItems: 'center' }}>
+    {failed ? <Space direction="vertical" align="center" style={{ maxWidth: 400, textAlign: 'center' }}>
+      <strong>{displayText('client.mindMap.title')}</strong>
+      <div role="alert">{displayText('client.mobile.couldNotOpenThePageTryAgainLater')}</div>
+      <Space wrap>
+        <Button onClick={() => onBack()}>{displayText('client.mobile.back')}</Button>
+        <Button type="primary" onClick={retry}>{displayText('client.terminal.retry')}</Button>
+      </Space>
+    </Space> : <iframe ref={frame} sandbox="allow-scripts" title={displayText('client.mindMap.title')}
+      srcDoc={srcDoc} onLoad={waitForReply}
+      style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, fontSize: 'inherit',
+        visibility: phase === 'ready' ? 'visible' : 'hidden' }} />}
+    {!failed && phase !== 'ready' && <span role="status">{displayText('client.projectBrowser.loading')}</span>}
     {controller && current && <ImageViewer key={current.file.hash} {...current.props} mobileTapToClose
       thumbnail={current.props.thumbnail ?? EMPTY_IMAGE} autoLoadOriginal translate={displayText}
       download={saveLoungeImage} load={async options => {
