@@ -196,7 +196,8 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
     {!!state.conversation && state.status === 'connected' && !state.directAvailable
       && <p className="lounge-mute-notice" role="status">{t('client.lounge.directUpgrade')}</p>}
     {state.historyError && <p className="lounge-history-warning" role="alert">{t('client.lounge.historySaveFailed')}
-      <button type="button" onClick={() => void controller.retryHistory()}>{t('client.lounge.historyRetry')}</button></p>}
+      <button type="button" disabled={state.historyRetrying} onClick={() => void controller.retryHistory()}>
+        {t(state.historyRetrying ? 'client.shared.retrying' : 'client.lounge.historyRetry')}</button></p>}
     {state.contactsSyncError && <p className="lounge-history-warning" role="alert">
       {t('client.lounge.contactsSyncFailed')}
       <button type="button" onClick={() => controller.retryContacts()}>{t('client.lounge.historyRetry')}</button></p>}

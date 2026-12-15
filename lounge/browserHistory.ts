@@ -1,12 +1,13 @@
 import { historyKey, historyPage, historyPageLimit, historyScope, historyText, historyTerms,
   messageBytes, RECENT_BYTE_LIMIT,
-  type HistoryQuery, type LoungeHistoryStore } from './archive';
+  type GroupHistoryObserver, type HistoryQuery, type LoungeHistoryStore } from './archive';
 import { parseMessage, type LoungeMessage } from './types';
 import { mergeContact, parseContact, type LoungeContact } from './contacts';
 import { mergeDelivery, needsDeliveryWork } from './delivery';
 import type { GroupAttempt, GroupAttemptStore } from './groupAttempts';
-import { HISTORY_REMOVALS_STORE, applyHistoryRemovals, readHistoryRemovals,
-  saveUnlessHistoryRemoved } from './browserHistoryRemovals';
+import { conversationRemovalKey } from './historyRemovals';
+import { HISTORY_REMOVALS_STORE, applyHistoryRemovals, deleteEmptyHistoryRow, notifyHistoryRemovals,
+  readHistoryRemovals, saveUnlessHistoryRemoved, subscribeHistoryRemovals } from './browserHistoryRemovals';
 
 const DATABASE = 'remoteai-lounge-history-v1';
 const META = 'metadata';
@@ -15,6 +16,7 @@ const CONTACTS = 'contacts';
 const DELETIONS = 'deletions';
 interface Metadata {
   scope: string; key: string; time: number; search: string; conversation?: string; pending?: boolean; generation?: number;
+  broadcast?: { receivedAt: number; observers: string[] };
 }
 let opening: Promise<IDBDatabase> | undefined;
 
@@ -42,6 +44,7 @@ function openDatabase(): Promise<IDBDatabase> {
       const database = request.result;
       if (blocked) { database.close(); return; }
       database.onversionchange = () => { database.close(); opening = undefined; };
+      database.onclose = () => { opening = undefined; };
       resolve(database);
     };
     request.onerror = () => reject(request.error);
@@ -57,27 +60,80 @@ function complete(transaction: IDBTransaction) {
   });
 }
 
-async function save(scope: string, message: LoungeMessage) {
-  const database = await openDatabase();
-  const transaction = database.transaction([META, CONTENT, DELETIONS, HISTORY_REMOVALS_STORE], 'readwrite');
-  const finished = complete(transaction);
-  const key = historyKey(message);
-  const content = transaction.objectStore(CONTENT);
-  const write = (delivery = message.delivery) => {
-    transaction.objectStore(META).put({ scope, key, time: Date.parse(message.sentAt), search: historyText(message),
-      conversation: message.conversation ?? '', pending: needsDeliveryWork(delivery), generation: message.generation });
-    content.put({ ...message, delivery }, [scope, key]);
-  };
-  const deletion = transaction.objectStore(DELETIONS).get([scope, message.conversation ?? '']);
+interface GroupWrite { observer: GroupHistoryObserver; saved: Map<string, LoungeMessage> }
+interface HistoryWrite { tx: IDBTransaction; scope: string; group?: GroupWrite }
+
+function stageMessage(batch: HistoryWrite, message: LoungeMessage) {
+  const { tx, scope } = batch;
+  const deletion = tx.objectStore(DELETIONS).get([scope, message.conversation ?? '']);
   deletion.onsuccess = () => {
     if (Date.parse(message.sentAt) <= (deletion.result?.deletedAt ?? 0)) return;
-    saveUnlessHistoryRemoved({ tx: transaction, scope, message, save: () => {
-      if (!message.delivery) { write(); return; }
-      const previous = content.get([scope, key]);
-      previous.onsuccess = () => write(mergeDelivery(parseMessage(previous.result)?.delivery, message.delivery));
-    } });
+    saveUnlessHistoryRemoved({ tx, scope, message, save: () => writeMessage(batch, message) });
   };
-  await finished;
+}
+
+// Only controllers already open when the row was inserted can share its live notification.
+// Record the claim in the same transaction, so exact replays stay silent after memory eviction.
+function shareBroadcast(metadata: IDBObjectStore, scope: string, saved: LoungeMessage, group: GroupWrite) {
+  const key = historyKey(saved);
+  const read = metadata.get([scope, key]);
+  read.onsuccess = () => {
+    const row = read.result as Metadata | undefined;
+    if (!row?.broadcast) return;
+    const delivery = row.broadcast;
+    if (group.observer.since > delivery.receivedAt || delivery.observers.includes(group.observer.id)) return;
+    delivery.observers.push(group.observer.id);
+    metadata.put(row);
+    group.saved.set(key, saved);
+  };
+}
+
+function writeMessage({ tx, scope, group }: HistoryWrite, message: LoungeMessage) {
+  const key = historyKey(message);
+  const content = tx.objectStore(CONTENT), metadata = tx.objectStore(META);
+  const write = (delivery = message.delivery) => {
+    metadata.put({ scope, key, time: Date.parse(message.sentAt), search: historyText(message),
+      ...(group && { broadcast: { receivedAt: Date.now(), observers: [group.observer.id] } }),
+      conversation: message.conversation ?? '', pending: needsDeliveryWork(delivery), generation: message.generation });
+    content.put({ ...message, delivery }, [scope, key]);
+    group?.saved.set(key, message);
+  };
+  if (!group && !message.delivery) { write(); return; }
+  const previous = content.get([scope, key]);
+  previous.onsuccess = () => {
+    const saved = parseMessage(previous.result);
+    if (!group) { write(mergeDelivery(saved?.delivery, message.delivery)); return; }
+    // All tabs get the same relay timestamp for one broadcast. A later rebroadcast of its ID
+    // is already in history, even if it has fallen out of the controller's visible 200 messages.
+    if (!saved) write();
+    else if (!saved.recipient && !saved.conversation && historyKey(saved) === key
+      && saved.sentAt === message.sentAt) shareBroadcast(metadata, scope, saved, group);
+  };
+}
+
+async function save(scope: string, messages: readonly LoungeMessage[], group?: GroupWrite) {
+  const database = await openDatabase();
+  const stores = [META, CONTENT, DELETIONS, HISTORY_REMOVALS_STORE];
+  const tx = database.transaction(stores, 'readwrite', { durability: 'strict' });
+  const finished = complete(tx);
+  for (const message of messages) stageMessage({ tx, scope, group }, message);
+  try { await finished; }
+  catch (error) {
+    try { await removeAbortedRows(database, scope, messages); }
+    catch { /* Storage may still be unavailable. Preserve the original failure for the retry queue. */ }
+    throw error;
+  }
+}
+
+async function removeAbortedRows(database: IDBDatabase, scope: string, messages: readonly LoungeMessage[]) {
+  const tx = database.transaction([META, CONTENT], 'readwrite');
+  const done = complete(tx);
+  for (const message of messages) {
+    const key = [scope, historyKey(message)];
+    deleteEmptyHistoryRow(tx.objectStore(META), key);
+    deleteEmptyHistoryRow(tx.objectStore(CONTENT), key);
+  }
+  await done;
 }
 
 async function search(scope: string, query: HistoryQuery) {
@@ -114,20 +170,29 @@ async function search(scope: string, query: HistoryQuery) {
 /** Account-scoped local storage; same-account devices exchange records through the encrypted sync transport. */
 export function browserLoungeHistory(baseUrl: string, account: string): LoungeHistoryStore {
   const scope = historyScope(baseUrl, account);
-  return { save: message => save(scope, message), page: query => search(scope, query),
+  const remove = async (entries: Record<string, number>, failedKeys?: readonly string[]) => {
+    const db = await openDatabase();
+    const tx = db.transaction([HISTORY_REMOVALS_STORE, META, CONTENT], 'readwrite'), done = complete(tx);
+    applyHistoryRemovals(tx, scope, entries, failedKeys);
+    await done;
+    notifyHistoryRemovals();
+  };
+  return { save: message => save(scope, [message]), page: query => search(scope, query),
+    saveGroup: async (messages, observer) => {
+      const saved = new Map<string, LoungeMessage>();
+      await save(scope, messages, { observer, saved });
+      return messages.flatMap(message => saved.get(historyKey(message)) ?? []);
+    },
     removals: {
+      subscribe: subscribeHistoryRemovals,
       load: async () => {
         const db = await openDatabase(), tx = db.transaction(HISTORY_REMOVALS_STORE), done = complete(tx);
         let entries: Record<string, number> = {};
         readHistoryRemovals(tx, scope, value => { entries = value; });
         await done; return entries;
       },
-      apply: async entries => {
-        const db = await openDatabase();
-        const tx = db.transaction([HISTORY_REMOVALS_STORE, META, CONTENT], 'readwrite'), done = complete(tx);
-        applyHistoryRemovals(tx, scope, entries);
-        await done;
-      },
+      apply: remove,
+      clearGroup: (through, keys) => remove({ [conversationRemovalKey('')]: through }, keys),
     },
     groupAttempts: groupAttempts(scope), contacts: () => contacts(scope), saveContact: contact => saveContact(scope, contact),
     get: key => get(scope, key), deleteConversation: (peer, generation) => deleteConversation(scope, peer, generation),
@@ -180,7 +245,7 @@ async function deleteBefore(scope: string, peer: string, time: number) {
       const row = cursor.result;
       if (!row) { if (!retained) tx.objectStore(CONTACTS).delete([scope, peer]); return; }
       const metadata = row.value as Metadata;
-      if (metadata.conversation === peer) {
+      if (metadata?.conversation === peer) {
         if (metadata.time <= deletedAt) { tx.objectStore(CONTENT).delete([scope, metadata.key]); row.delete(); }
         else retained = true;
       }
@@ -199,7 +264,7 @@ async function deleteConversation(scope: string, peer: string, generation = Numb
     const row = cursor.result;
     if (!row) { if (!retained) tx.objectStore(CONTACTS).delete([scope, peer]); return; }
     const metadata = row.value as Metadata;
-    if (metadata.conversation === peer) {
+    if (metadata?.conversation === peer) {
       if ((metadata.generation ?? 0) < generation) {
         tx.objectStore(CONTENT).delete([scope, metadata.key]); row.delete();
       } else retained = true;
