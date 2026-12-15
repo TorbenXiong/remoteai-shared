@@ -1,0 +1,116 @@
+import { Modal, Spin, theme } from 'antd';
+import { ArrowLeft, Check, ChevronLeft, Clipboard, FileDown, FileText, LockKeyhole, NotebookPen,
+  Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { copyText } from '../clipboard';
+import { displayText as t } from '../localization/messages';
+import type { NoteLibrary } from './library';
+import { useNotes, type NotesView } from './useNotes';
+import { BrowserEditor } from './BrowserEditor';
+import './notes.less';
+
+type PageProps = { library: NoteLibrary; onBack: () => void; mobile?: boolean };
+
+export function NotesPage({ library, onBack, mobile = false }: PageProps) {
+  const view = useNotes(library, onBack);
+  const { token } = theme.useToken();
+  return <section className={mobile ? 'notes-page notes-mobile' : 'notes-page'}
+    style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={t('client.notes.title')}>
+    {(!mobile || !view.row) && <NoteList view={view} mobile={mobile} />}
+    {(!mobile || view.row) && <div className="notes-workspace">
+      {view.row ? <NoteEditor view={view} mobile={mobile} /> : <Welcome view={view} />}
+    </div>}
+    <Modal open={view.deleting} title={t('client.notes.delete')} width={380} centered
+      onCancel={view.cancel} onOk={view.remove} cancelText={t('client.notes.cancel')}
+      okText={t('client.notes.delete')} okButtonProps={{ danger: true }}>
+      {view.deleteMessage}
+    </Modal>
+  </section>;
+}
+
+function Welcome({ view }: { view: NotesView }) {
+  return <div className="notes-welcome">
+    <div className="notes-emblem"><NotebookPen size={36} /></div>
+    <strong>{t(view.library.entries().length ? 'client.notes.select' : 'client.notes.empty')}</strong>
+    <p>{view.privacy}</p>
+    <button type="button" className="notes-primary" onClick={view.create} disabled={!view.library.loaded}>
+      <Plus size={17} />{t('client.notes.create')}
+    </button>
+  </div>;
+}
+
+function Sync({ view }: { view: NotesView }) {
+  if (!view.library.signedIn && !view.library.storageError) return null;
+  return <button type="button" aria-label={t('client.notes.refresh')} title={t('client.notes.refresh')}
+    disabled={view.library.syncing} onClick={() => void view.retry()}>
+    <RefreshCw size={18} aria-hidden="true" className={view.library.syncing ? 'spin' : ''} />
+  </button>;
+}
+
+function Notice({ view }: { view: NotesView }) {
+  if (!view.notice) return null;
+  return <div className="notes-notice" role="status"><span>{view.notice}</span>
+    {view.canRetry && <button type="button" onClick={() => void view.retry()}>{t('client.notes.retry')}</button>}
+    {view.dismissible && <button type="button" aria-label={t('client.notes.dismiss')}
+      onClick={() => view.library.notify()}><X size={16} /></button>}
+  </div>;
+}
+
+function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
+  const { entries, library } = view;
+  return <aside className="notes-library">
+    <header className="notes-heading">
+      <button type="button" aria-label={t('client.discovery.back')} onClick={view.onBack}>
+        <ChevronLeft size={22} />
+      </button>
+      <h1>{t('client.notes.title')}</h1>
+      <Sync view={view} />
+      <button type="button" aria-label={t('client.notes.create')} title={t('client.notes.create')}
+        className="notes-add" disabled={!library.loaded} onClick={view.create}><Plus size={21} /></button>
+    </header>
+    <label className="notes-search">
+      <Search size={16} />
+      <input type="search" value={view.search} placeholder={t('client.notes.search')}
+        aria-label={t('client.notes.search')} onChange={event => view.setSearch(event.currentTarget.value)} />
+    </label>
+    {!view.row && <Notice view={view} />}
+    <div className="notes-rows" aria-label={t('client.notes.title')}>
+      {!library.loaded && !library.storageError && <Spin />}
+      {library.loaded && !entries.length && (view.search.trim() ? <p>{t('client.notes.noResults')}</p>
+        : mobile ? <Welcome view={view} /> : null)}
+      {entries.map(item => <button key={item.id} className="notes-row" type="button" aria-current={item.selected}
+        onClick={() => void library.open(item.id)}>
+        {item.local ? <FileText size={19} /> : <FileDown size={19} />}
+        <span><strong>{item.title}</strong><small>{item.status}</small><time>{item.date}</time></span>
+      </button>)}
+    </div>
+    {(view.row || mobile && entries.length > 0) && <footer><LockKeyhole size={14} />{view.privacy}</footer>}
+  </aside>;
+}
+
+function NoteEditor({ view, mobile }: { view: NotesView; mobile: boolean }) {
+  const { copy, library, row } = view;
+  return <>
+    <header className="notes-heading">
+      <button type="button" aria-label={t('client.notes.back')} onClick={view.back}><ArrowLeft size={19} /></button>
+      <span className="notes-status" role="status">{view.status}</span>
+      {mobile && <Sync view={view} />}
+      <button type="button" title={t('client.notes.copyText')} aria-label={t('client.notes.copyText')} disabled={!copy}
+        onClick={() => void view.copyText(copyText)}>
+        {library.notice === 'copied' ? <Check size={18} /> : <Clipboard size={18} />}
+      </button>
+      <button type="button" title={t('client.notes.delete')} aria-label={t('client.notes.delete')}
+        className="notes-delete" onClick={view.askDelete}><Trash2 size={18} /></button>
+    </header>
+    <Notice view={view} />
+    {view.newer && <div className="notes-notice"><span>{view.newer}</span>
+      <button type="button" disabled={library.fetching} onClick={() => void library.latest()}>
+        {t('client.notes.latest')}
+      </button>
+    </div>}
+    <input className="notes-name" type="text" placeholder={t('client.notes.titleHint')}
+      aria-label={t('client.notes.titleHint')} value={copy?.title ?? row?.remote?.title ?? ''} readOnly={!copy}
+      onChange={event => library.edit({ title: event.currentTarget.value })} />
+    {copy ? <BrowserEditor key={library.editorKey + view.language} mobile={mobile} view={view} />
+      : <div className="notes-welcome">{library.fetching ? <Spin /> : <FileDown size={32} />}</div>}
+  </>;
+}
