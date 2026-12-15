@@ -8,7 +8,7 @@ import { useMobileLounge, type MobileLounge } from './useMobileLounge';
 import { contactStatus } from './contacts';
 import { LoungeComposer } from './LoungeComposer';
 import type { LoungeComposerHandle } from './mention';
-import { LoungeHistory } from './LoungeHistory';
+import { LoungeHistory, LoungeHistoryWarning } from './LoungeHistory';
 import { LoungePreview } from './LoungePreview';
 import { LoungeAvatarSettings } from './LoungeAvatarSettings';
 import { LoungeAvatar } from './LoungeAvatar';
@@ -42,9 +42,7 @@ export function MobileLoungePage({ controller, onBack }: { controller: LoungeCon
       })}</p>}
       {!!state.conversation && state.status === 'connected' && !state.directAvailable
         && <p className="lounge-mute-notice">{t('client.lounge.directUpgrade')}</p>}
-      {state.historyError && <p className="lounge-history-warning" role="alert">{t('client.lounge.historySaveFailed')}
-        <button type="button" disabled={state.historyRetrying} onClick={() => void controller.retryHistory()}>
-          {t(state.historyRetrying ? 'client.shared.retrying' : 'client.lounge.historyRetry')}</button></p>}
+      {state.historyError && <LoungeHistoryWarning controller={controller} retrying={state.historyRetrying} />}
       {model.navigation.error && <p className="lounge-mute-notice" role="status">{t(model.navigation.error)}</p>}
       <LoungeComposer direct={!!state.conversation} filesAvailable={state.attachmentsAvailable}
         key={`composer:${state.conversation}`} mobile draftState={model.draftState} composerRef={composer}

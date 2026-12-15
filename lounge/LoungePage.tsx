@@ -13,7 +13,7 @@ import { LoungeAvatar } from './LoungeAvatar';
 import { LoungeSender } from './LoungeSender';
 import { LoungeAvatarSettings } from './LoungeAvatarSettings';
 import { LoungeMessageBody } from './LoungeMessageBody';
-import { LoungeHistory } from './LoungeHistory';
+import { LoungeHistory, LoungeHistoryWarning } from './LoungeHistory';
 import { LoungePreview } from './LoungePreview';
 import { quoteMessage, type LoungeReply } from './reply';
 import { LoungePeople } from './LoungePeople';
@@ -195,9 +195,7 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
     })}</p>}
     {!!state.conversation && state.status === 'connected' && !state.directAvailable
       && <p className="lounge-mute-notice" role="status">{t('client.lounge.directUpgrade')}</p>}
-    {state.historyError && <p className="lounge-history-warning" role="alert">{t('client.lounge.historySaveFailed')}
-      <button type="button" disabled={state.historyRetrying} onClick={() => void controller.retryHistory()}>
-        {t(state.historyRetrying ? 'client.shared.retrying' : 'client.lounge.historyRetry')}</button></p>}
+    {state.historyError && <LoungeHistoryWarning controller={controller} retrying={state.historyRetrying} />}
     {state.contactsSyncError && <p className="lounge-history-warning" role="alert">
       {t('client.lounge.contactsSyncFailed')}
       <button type="button" onClick={() => controller.retryContacts()}>{t('client.lounge.historyRetry')}</button></p>}
