@@ -16,13 +16,13 @@ const ignoreWorkspaceChanges = () => {};
 
 interface Props { children: ReactNode; active: boolean; readSavedReview?: ReadSavedReview }
 
-/** Keep desktop's details panel while phone previews join the application's main browser. */
-export function MobileChatBrowser(props: Props) {
-  const navigation = useContext(BrowserNavigationContext);
-  return navigation ? <MobileChatBrowserRoutes {...props} /> : props.children;
+/** Change preview routing without remounting the conversation and all its scoped drafts. */
+export function MobileChatBrowser({ children, active, readSavedReview }: Props) {
+  const { context, diff } = useChatBrowserRoutes(active, readSavedReview);
+  return <DetailsContext.Provider value={context}>{children}{diff}</DetailsContext.Provider>;
 }
 
-function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
+function useChatBrowserRoutes(active: boolean, readSavedReview?: ReadSavedReview) {
   const navigation = useContext(BrowserNavigationContext);
   const panel = useContext(DetailsContext);
   const environment = useContext(FileEnvironmentContext);
@@ -35,7 +35,7 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
       filePath: hasReviewPath(entry, current.filePath) ? current.filePath : undefined } : current);
   }, []);
   useEffect(() => { setReview(null); }, [files?.threadId, active, desktop]);
-  if (desktop || !navigation || !files) return children;
+  if (desktop || !navigation || !files) return { context: panel, diff: null };
   const openResource = (resource: BrowserResource) => navigation.openResource({ ...resource,
     render: props => <FileEnvironmentContext.Provider value={environment}>
       <ChatImageContext.Provider value={images}>
@@ -53,7 +53,6 @@ function MobileChatBrowserRoutes({ children, active, readSavedReview }: Props) {
     openWebsite: (url: string, options?: { resolved?: boolean }) => navigation.openWebsite(url,
       { ...options, resolve: environment?.resolveWebsite }),
   };
-  return <DetailsContext.Provider value={context}>{children}
-    {active && review && <MobileChatDiff entry={review} readSavedReview={readSavedReview} onClose={close} />}
-  </DetailsContext.Provider>;
+  const diff = active && review && <MobileChatDiff entry={review} readSavedReview={readSavedReview} onClose={close} />;
+  return { context, diff };
 }
