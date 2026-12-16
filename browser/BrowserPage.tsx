@@ -1,5 +1,6 @@
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { ArrowLeft } from 'lucide-react';
 import type { Language } from '@remoteai/i18n';
 import { isTauri } from '@tauri-apps/api/core';
 import type { Window as NativeWindow } from '@tauri-apps/api/window';
@@ -10,6 +11,7 @@ import { useNavigationBrowserHome, type BrowserHomeTransport } from './useNaviga
 import { BrowserNavigationContext } from './BrowserNavigationProvider';
 import { useWebsiteTabs } from '../file-preview/workspace/useWebsiteTabs';
 import { marketText } from '../provider-market/i18n';
+import { uiText } from '../localization/uiText';
 import { useCompactBrowser } from './bookmarks/useCompactBrowser';
 import './browserPage.css';
 import { BrowserClientContext } from '../file-preview/workspace/browserClient';
@@ -36,10 +38,11 @@ function DetachedWindow({ popup, children }: {
 
 /** Reuse the established engine and tabs without tying the main browser to a conversation. */
 export function BrowserPage({ language, active = true, onClose, onReferenced, homeBaseUrl, homeTransport, sidebarToggle,
-  tabBarHost, windowControls, detachedWindowControls, returnAtStart }: {
+  tabBarHost, windowControls, detachedWindowControls, returnAtStart, returnTo }: {
   language: Language; active?: boolean; onClose?: () => void; onReferenced?: () => void; homeBaseUrl?: string;
   homeTransport?: BrowserHomeTransport; sidebarToggle?: ReactNode;
   tabBarHost?: HTMLElement | null; windowControls?: ReactNode; returnAtStart?: boolean;
+  returnTo?: 'mailbox' | 'lounge';
   detachedWindowControls?: (target: NativeWindow) => ReactNode;
 }) {
   const navigation = useContext(BrowserNavigationContext);
@@ -50,6 +53,11 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   const host = useRef<HTMLElement>(null);
   const windows = useBrowserTabWindows(browser, () => (!expanded && tabBarHost) || host.current, marketText(language));
   const compact = useCompactBrowser() && !isTauri();
+  const backLabel = returnTo && uiText(returnTo === 'lounge' ? 'client.lounge.backToChat' : 'client.mail.back',
+    {}, language);
+  const tabBarStart = backLabel ? <>{sidebarToggle}
+    <button type="button" title={backLabel} aria-label={backLabel} onClick={onClose}>
+      <ArrowLeft size={17} /></button></> : sidebarToggle;
   const homeUrl = useNavigationBrowserHome(homeBaseUrl, (active || windows.popups.length > 0) && !compact, homeTransport);
   useEffect(() => { if (!active) setExpanded(false); }, [active]);
   useLayoutEffect(() => {
@@ -78,10 +86,10 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
     const owner = tab?.dataPage?.client ?? tab?.extensionOptions?.client ?? tab?.automationClient ?? client;
     const controls = popup ? popup.nativeWindow && detachedWindowControls?.(popup.nativeWindow) : windowControls;
     return <BrowserClientContext.Provider value={owner}>
-      <BrowserContents {...model} embedded mainBrowser returnAtStart={!popup && returnAtStart}
+      <BrowserContents {...model} embedded mainBrowser returnAtStart={!popup && (!!returnTo || returnAtStart)}
         onReferenced={onReferenced} language={language}
         open={!!popup || active} Surface={NavigationBrowserSurface} popupDocument={popup?.container.ownerDocument}
-        tabBarStart={!popup && sidebarToggle} tabBarHost={popup || expanded ? null : tabBarHost}
+        tabBarStart={!popup && tabBarStart} tabBarHost={popup || expanded ? null : tabBarHost}
         windowControls={controls} onClose={() => { setExpanded(false); onClose?.(); }}
         fullscreen={fullscreen} toggleFullscreen={toggle} />
     </BrowserClientContext.Provider>;

@@ -23,12 +23,14 @@ import { MobileLoungeProfile, LoungeDeleteDialog } from './MobileLoungeProfile';
 import { MobileLoungeNewChat } from './LoungeNewChat';
 import './mobile.css';
 
-export function MobileLoungePage({ controller, onBack }: { controller: LoungeController; onBack?: () => void }) {
+export function MobileLoungePage({ controller, onBack, active = true }: {
+  controller: LoungeController; onBack?: () => void; active?: boolean;
+}) {
   useSyncExternalStore(subscribeInterfaceLanguage, getInterfaceLanguage);
-  const model = useMobileLounge(controller);
+  const model = useMobileLounge(controller, active);
   const composer = useRef<LoungeComposerHandle>(null);
   const { state, contact } = model;
-  return <section className="lounge-page lounge-mobile">
+  return <section className="lounge-page lounge-mobile" style={active ? undefined : { display: 'none' }}>
     {model.chats ? <MobileLoungeChats model={model} controller={controller} onBack={onBack} /> : <>
       <MobileHeading model={model} />
       <div className="lounge-mobile-thread">
@@ -65,7 +67,8 @@ export function MobileLoungePage({ controller, onBack }: { controller: LoungeCon
     {model.sheet === 'new-chat' && <MobileLoungeNewChat controller={controller} state={state}
       select={model.select} close={() => model.setSheet(undefined)} />}
     {model.sheet === 'about' && <LoungeAbout direct={!!contact} close={() => model.setSheet(undefined)} />}
-    <LoungeHistory mobile open={model.history} close={() => model.setHistory(false)} controller={controller}
+    <LoungeHistory mobile open={model.history} active={active} controller={controller}
+      close={() => model.setHistory(false)}
       mention={user => { model.setHistory(false); composer.current?.mention(user); }}
       preview={model.setPreview} reply={model.quote} direct={model.select} profile={model.setProfile}
       locate={model.locate} navigationError={model.navigation.error} />

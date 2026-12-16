@@ -36,15 +36,15 @@ import { useLoungeDrafts } from './useLoungeDrafts';
 export function LoungePage(props: {
   controller: LoungeController; onLogin?: () => void; mobile?: boolean; onBack?: () => void;
   onAssistance?: RequestLoungeAssistance;
-  messageTarget?: LoungeReply;
+  messageTarget?: LoungeReply; active?: boolean;
 }) {
   return props.mobile ? <MobileLoungePage key={props.controller.snapshot().user?.id} {...props} />
     : <LoungeAssistanceProvider request={props.onAssistance}>
       <DesktopLoungePage {...props} /></LoungeAssistanceProvider>;
 }
 
-function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget }: {
-  controller: LoungeController; onLogin?: () => void; mobile?: boolean; messageTarget?: LoungeReply;
+function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget, active = true }: {
+  controller: LoungeController; onLogin?: () => void; mobile?: boolean; messageTarget?: LoungeReply; active?: boolean;
 }) {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   const navigation = useLoungeNavigation(controller, state);
@@ -114,6 +114,7 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
     return () => clearInterval(timer);
   }, [muted, mutedUntil]);
   useEffect(() => {
+    if (!active) return;
     controller.setGroupViewing({ thread: !historyOpen && !avatarOpen && !peopleOpen && !preview
       && !moderating && !blocking && !newChatOpen && !profile && !deletion.user, history: historyOpen && !preview });
     controller.setViewing(atBottom && !locatingMessageTarget && !navigation.focus
@@ -121,14 +122,14 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
       && !moderating && !blocking && !newChatOpen && !profile && !deletion.user);
     return () => { controller.setViewing(false); controller.setGroupViewing({ thread: false, history: false }); };
   }, [controller, atBottom, locatingMessageTarget, historyOpen, avatarOpen, peopleOpen, preview, moderating, blocking,
-    navigation.focus, newChatOpen, profile, deletion.user]);
-  useLayoutEffect(() => { if (atBottom && list.current) list.current.scrollTop = list.current.scrollHeight; },
-    [state.messages, atBottom]);
+    navigation.focus, newChatOpen, profile, deletion.user, active]);
+  useLayoutEffect(() => { if (active && atBottom && list.current) list.current.scrollTop = list.current.scrollHeight; },
+    [state.messages, atBottom, active]);
   const scrollBottom = () => {
     navigation.clear(); setAtBottom(true); if (list.current) list.current.scrollTop = list.current.scrollHeight;
   };
   const signedOut = state.status === 'signed-out';
-  return <section className="lounge-layout">
+  return <section className="lounge-layout" style={active ? undefined : { display: 'none' }}>
     <aside className="lounge-sidebar">
       <LoungePeople state={state} controller={controller} select={select} block={setBlocking} newChat={newChat}
         pin={(id, pinned) => controller.setPinned(id, pinned)} profile={showProfile} remove={deletion.select} /></aside>
@@ -208,7 +209,7 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
       reply={reply} cancelReply={() => setReply(undefined)}
       send={draft => controller.send({ ...draft, to: state.conversation || undefined })}
       onHistory={() => setHistoryOpen(true)} />
-    <LoungeHistory open={historyOpen} close={() => setHistoryOpen(false)} controller={controller}
+    <LoungeHistory open={historyOpen} active={active} close={() => setHistoryOpen(false)} controller={controller}
       profile={user => { setHistoryOpen(false); showProfile(user); }}
       mention={user => { setHistoryOpen(false); composer.current?.mention(user); }}
       preview={setPreview} reply={quote} direct={select} locate={locate} navigationError={navigation.error} />

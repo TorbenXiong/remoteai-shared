@@ -22,7 +22,9 @@ export function MobileLoungeHistory(props: LoungeHistoryProps) {
   const actions = useLoungeHistoryActions(controller, props.open);
   const locale = localeForLanguage(getInterfaceLanguage());
   const rows = useMemo(() => historyTimelineRows(history.messages, locale).reverse(), [history.messages, locale]);
-  return <Drawer open placement="right" width="100%" title={t('client.lounge.history')} onClose={close}
+  return <Drawer open={props.active !== false} placement="right" width="100%"
+    rootStyle={props.active === false ? { display: 'none' } : undefined}
+    title={t('client.lounge.history')} onClose={close}
     closable={false} rootClassName="lounge-mobile lounge-history-screen"
     styles={{ header: { display: 'none' }, body: { padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' } }}>
     <header className="lounge-history-heading">

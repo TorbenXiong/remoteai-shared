@@ -54,6 +54,11 @@
 .lounge-bubble.image-only { background: transparent; padding: 0; }
 .lounge-text { align-self: stretch; white-space: pre-wrap; overflow-wrap: anywhere;
   line-height: 1.65; font-size: 15px; user-select: text; }
+.lounge-text .lounge-message-link { color: var(--lounge-blue, #195d99); text-decoration: underline;
+  text-underline-offset: 0.15em; -webkit-touch-callout: none; }
+:root[data-theme="dark"] .lounge-text .lounge-message-link { color: var(--lounge-blue, #a9c9ee); }
+.lounge-text .lounge-message-link:hover { text-decoration-thickness: 0.12em; }
+.lounge-text .lounge-message-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 .lounge-delivery { display: inline-flex; align-self: flex-end; margin-top: 4px; color: #8c939d; }
 .lounge-delivery.is-read { color: #28a36b; }
 .lounge-history-message-main > .lounge-delivery { display: flex; width: fit-content; margin-left: auto; }

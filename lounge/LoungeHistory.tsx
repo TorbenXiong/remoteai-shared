@@ -9,7 +9,7 @@ export interface LoungeHistoryProps {
   controller: LoungeController; open: boolean; close: () => void; preview: (source: string) => void;
   reply: (message: LoungeMessage) => void; direct: (user: LoungeAccount) => void;
   profile?: (user: LoungeAccount) => void; mention?: (user: LoungeAccount) => void;
-  mobile?: boolean; locate?: (reference: LoungeReply) => void; navigationError?: string;
+  mobile?: boolean; active?: boolean; locate?: (reference: LoungeReply) => void; navigationError?: string;
 }
 
 export function LoungeHistory(props: LoungeHistoryProps) {

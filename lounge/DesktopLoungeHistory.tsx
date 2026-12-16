@@ -12,7 +12,8 @@ export function DesktopLoungeHistory(props: LoungeHistoryProps) {
   const { controller, open, close, navigationError } = props;
   const history = useHistoryTimeline(controller, !open);
   const actions = useLoungeHistoryActions(controller, open);
-  return <Drawer open={open} title={<div className="lounge-history-title"><span>{t('client.lounge.history')}</span>
+  return <Drawer open={open && props.active !== false}
+    title={<div className="lounge-history-title"><span>{t('client.lounge.history')}</span>
     <HistoryTitleActions actions={actions} /></div>} width="min(720px, 100vw)" onClose={close}
     className="lounge-history lounge-desktop-history" closeIcon={<X size="1em" />} closable={{ placement: 'end' }}
     styles={{ body: { padding: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column' } }}>

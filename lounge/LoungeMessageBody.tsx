@@ -7,6 +7,7 @@ import { LoungeDeliveryStatus } from './LoungeDeliveryStatus';
 import type { LoungeController } from './controller';
 import type { LoungeReply } from './reply';
 import { useGroupReadObserver } from './useGroupReadObserver';
+import { LoungeMessageText } from './LoungeMessageText';
 
 export function LoungeMessageBody({ message, preview, onImageLoad, actions, controller, locate, mobile,
   showDelivery = true, history = false }: {
@@ -24,7 +25,7 @@ export function LoungeMessageBody({ message, preview, onImageLoad, actions, cont
     className={`lounge-bubble${imageOnly ? ' image-only' : ''}${hasFiles ? ' has-files' : ''}`}
     tabIndex={actions ? 0 : undefined}>
     {message.reply && <LoungeReplyPreview reply={message.reply} controller={controller} locate={locate} />}
-    {message.text && <div className="lounge-text">{message.text}</div>}
+    {message.text && <LoungeMessageText text={message.text} />}
     {controller && message.attachments?.map(file => <LoungeAttachment key={file.id} file={file} message={message}
       controller={controller} preview={preview} onLoad={onImageLoad} mobile={mobile} />)}
     {message.images.map((source, index) => <button type="button" key={index}
