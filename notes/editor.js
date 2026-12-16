@@ -152,7 +152,12 @@
     }
     dialog.dataset.nativeScroll = '';
     dialog.addEventListener('scroll', update, { passive: true });
-    new ResizeObserver(update).observe(dialog);
+    new ResizeObserver(() => {
+      // Do not include the previous thumb in scrollHeight after a large menu becomes a small picker.
+      dialog.style.removeProperty('--thumb-height');
+      dialog.style.removeProperty('--thumb-top');
+      update();
+    }).observe(dialog);
   }
 
   function initialize(settings) {

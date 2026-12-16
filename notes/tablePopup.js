@@ -62,6 +62,7 @@ function noteTableDimensions(parent, labels) {
 
 function noteTableGrid({ grid, size, insert, preview }) {
   const tiles = [];
+  let hovered;
   function paint(rows, columns) {
     size.textContent = rows && columns ? rows + ' × ' + columns : '';
     for (const tile of tiles) {
@@ -74,12 +75,17 @@ function noteTableGrid({ grid, size, insert, preview }) {
       button.type = 'button';
       button.tabIndex = -1;
       button.setAttribute('aria-label', row + ' × ' + column);
-      button.onpointerenter = () => preview(row, column);
+      // Opening via a shortcut can place a tile beneath an unmoved pointer.
+      button.onpointermove = event => {
+        if (hovered === button || event.pointerType === 'touch') return;
+        hovered = button;
+        preview(row, column);
+      };
       button.onclick = () => insert(row, column);
       tiles.push({ button, row, column });
     }
   }
-  grid.onpointerleave = () => preview();
+  grid.onpointerleave = () => { hovered = undefined; preview(); };
   return paint;
 }
 
