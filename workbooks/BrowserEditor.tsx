@@ -1,0 +1,74 @@
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { DEFAULT_FONT_SIZE, useGlobalFontSize } from '../appearance/fontSize';
+import { randomUUID } from '../crypto/randomUUID';
+import { displayText as t } from '../localization/messages';
+import { workbookDocument } from './document';
+import { editorEvent, preferences } from './editorMessages';
+import type { EditorCommand } from './protocol';
+import type { WorkbookView } from './useWorkbooks';
+
+function editorHtml() {
+  const asset = import.meta.env.WORKBOOK_EDITOR_ASSET ?? 'assets/workbooks/editor.js';
+  const url = new URL(import.meta.env.BASE_URL + asset, document.baseURI).href;
+  return workbookDocument(randomUUID().replaceAll('-', ''), { url });
+}
+
+export function BrowserEditor({ view, mobile }: { view: WorkbookView; mobile: boolean }) {
+  const { library, language } = view;
+  const ref = useRef<HTMLIFrameElement>(null);
+  const html = useMemo(editorHtml, []);
+  const latest = useRef(view);
+  latest.current = view;
+  const scale = useGlobalFontSize() / DEFAULT_FONT_SIZE;
+  const update = useRef<() => void>();
+
+  useLayoutEffect(() => {
+    const frame = ref.current!;
+    const send = (command: EditorCommand) => frame.contentWindow?.postMessage(command, '*');
+    let detach: (() => void) | undefined;
+    const receive = (event: MessageEvent) => {
+      if (event.source !== frame.contentWindow || event.origin !== 'null') return;
+      const data = editorEvent(event.data);
+      if (!data) return;
+      if (data.type !== 'ready') return latest.current.receive(data);
+      detach?.();
+      update.current?.();
+      detach = library.attach(send);
+    };
+    const hide = () => { if (document.hidden) void library.flush(); };
+    const beforeUnload = (event: BeforeUnloadEvent) => {
+      if (!library.session?.saving && !library.session?.editing) return;
+      void library.flush();
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('message', receive);
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('visibilitychange', hide);
+    return () => {
+      detach?.();
+      window.removeEventListener('message', receive);
+      window.removeEventListener('beforeunload', beforeUnload);
+      document.removeEventListener('visibilitychange', hide);
+    };
+  }, [library]);
+
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const sync = () => {
+      const dark = root.dataset.theme === 'dark' || root.dataset.themeMode === 'dark'
+        || root.classList.contains('dark');
+      ref.current?.contentWindow?.postMessage({ type: 'settings',
+        settings: preferences(language, mobile, dark, scale) }, '*');
+    };
+    const observer = new MutationObserver(sync);
+    observer.observe(root, { attributes: true, attributeFilter: ['class', 'data-theme', 'data-theme-mode'] });
+    update.current = sync;
+    sync();
+    return () => observer.disconnect();
+  }, [language, mobile, scale]);
+
+  return <iframe ref={ref} hidden={!view.current} title={t('client.workbooks.editor')}
+    sandbox="allow-scripts" srcDoc={html}
+    className="workbook-editor" onError={() => library.editorFailed()} />;
+}
