@@ -54,7 +54,7 @@ export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; m
     const send = (initial: boolean) => {
       if (library.editorKey !== key || !library.selected) return;
       const content = initial ? { markdown: currentCopy(library.selected)?.markdown, mode: preferences.mode(),
-        shortcuts: preferences.shortcuts() } : {};
+        splitRatio: preferences.splitRatio(mobile), shortcuts: preferences.shortcuts() } : {};
       const dropLabel = nativeDrop ? undefined : t('client.notes.drop');
       const message = { type: 'render', ...settings(host, language), mobile, dropLabel, ...content };
       host.contentWindow?.postMessage(message, '*');
@@ -74,6 +74,7 @@ export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; m
       if (data?.type === 'save') void library.refresh();
       if (data?.type === 'copyTable') void latest.current.copyText(copyText, data.markdown);
       if (data?.type === 'mode') preferences.saveMode(data.mode);
+      if (data?.type === 'split') preferences.saveSplitRatio(mobile, data.ratio);
       if (data?.type === 'shortcuts') preferences.saveShortcuts(data.shortcuts);
       if (data?.type === 'input') library.edit({ markdown: data.markdown });
     };
