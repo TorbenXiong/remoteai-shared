@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { copyText } from '../clipboard';
 import { randomUUID } from '../crypto/randomUUID';
 import { displayText as t } from '../localization/messages';
 import { editorMessage, editorSettings, noteDocument } from './document';
@@ -24,7 +25,7 @@ function settings(host: HTMLIFrameElement, language: NotesView['language']) {
       accent: color('accent'), line: color('line') } };
 }
 
-function toggleFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFrameElement) {
+function shortcutFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFrameElement) {
   if (!view.active || view.deleting || event.defaultPrevented) return;
   if (!event.ctrlKey && !event.metaKey && !event.altKey) return;
   const target = event.target;
@@ -32,10 +33,12 @@ function toggleFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFrameE
     if (!(target instanceof Element) || !host.closest('.notes-page')?.contains(target)) return;
     if (target.closest('input:not(.notes-name), textarea, select, [contenteditable=true]')) return;
   }
-  if (!matchesShortcut(event, view.library.options.preferences.shortcuts().toggle)) return;
+  const shortcuts = view.library.options.preferences.shortcuts();
+  const type = (['toggle', 'table'] as const).find(action => matchesShortcut(event, shortcuts[action]));
+  if (!type) return;
   event.preventDefault();
   event.stopPropagation();
-  if (!event.repeat) host.contentWindow?.postMessage({ type: 'toggle' }, '*');
+  if (!event.repeat) host.contentWindow?.postMessage({ type }, '*');
 }
 
 export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {
@@ -69,11 +72,12 @@ export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; m
       if (data?.type === 'ready') send(true);
       if (data?.type === 'failed') library.notify('invalid');
       if (data?.type === 'save') void library.refresh();
+      if (data?.type === 'copyTable') void latest.current.copyText(copyText, data.markdown);
       if (data?.type === 'mode') preferences.saveMode(data.mode);
       if (data?.type === 'shortcuts') preferences.saveShortcuts(data.shortcuts);
       if (data?.type === 'input') library.edit({ markdown: data.markdown });
     };
-    const keydown = (event: KeyboardEvent) => toggleFromPage(event, latest.current, host);
+    const keydown = (event: KeyboardEvent) => shortcutFromPage(event, latest.current, host);
     const observer = new MutationObserver(() => send(false));
     observer.observe(document.documentElement, { attributes: true });
     window.addEventListener('message', receive);
