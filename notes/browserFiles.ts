@@ -1,5 +1,6 @@
 import { useRef } from 'react';
 import { useFileDrop } from '../chat/useFileDrop';
+import { downloadManager } from '../downloads/manager';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import { downloadBlob } from '../remote-chat/views/fileDownloadTarget';
 import { isMarkdownFile, markdownMime, type MarkdownFile } from './markdownFiles';
@@ -22,9 +23,11 @@ export const browserNoteFiles: NoteFiles = {
     input.oncancel = () => resolve([]);
     input.click();
   }),
-  async save(name, markdown) {
-    downloadBlob(new Blob([markdown], { type: markdownMime + ';charset=utf-8' }), name);
-    return 'started';
+  async save(source, markdown) {
+    const file = new Blob([markdown], { type: markdownMime + ';charset=utf-8' });
+    await downloadManager.addExport(source, file);
+    downloadBlob(file, source.path);
+    return 'saved';
   },
 };
 

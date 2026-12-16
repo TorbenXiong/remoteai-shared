@@ -110,6 +110,11 @@
     color: var(--note-ink); background: var(--note-wash); flex-wrap: wrap;
     span { flex: 1 1 9em; max-width: 400px; overflow-wrap: anywhere; }
     button { color: var(--note-accent); font-weight: 600; }
+    &.notes-download {
+      justify-content: flex-start;
+      span { flex: 0 1 auto; }
+      button:last-child { margin-inline-start: auto; }
+    }
   }
 }
 

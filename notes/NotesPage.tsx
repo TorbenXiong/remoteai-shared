@@ -6,15 +6,17 @@ import { copyText } from '../clipboard';
 import { displayText as t } from '../localization/messages';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { NoteLibrary } from './library';
-import { useNotes, type NotesView } from './useNotes';
+import { useNotes, type NoteDownloads, type NotesView } from './useNotes';
 import { BrowserEditor } from './BrowserEditor';
 import { browserNoteFiles, useNoteDrop } from './browserFiles';
 import './notes.less';
 
-type PageProps = { library: NoteLibrary; onBack: () => void; mobile?: boolean; nativeDrop?: NativeFileDrop };
+interface PageProps {
+  library: NoteLibrary; onBack(): void; downloads: NoteDownloads; mobile?: boolean; nativeDrop?: NativeFileDrop;
+}
 
-export function NotesPage({ library, onBack, mobile = false, nativeDrop }: PageProps) {
-  const view = useNotes(library, onBack, browserNoteFiles);
+export function NotesPage({ library, onBack, downloads, mobile = false, nativeDrop }: PageProps) {
+  const view = useNotes(library, onBack, browserNoteFiles, downloads);
   const drop = useNoteDrop(view, nativeDrop);
   const { token } = theme.useToken();
   return <section ref={drop.target} {...drop.handlers} hidden={!view.active}
@@ -54,7 +56,11 @@ function Sync({ view }: { view: NotesView }) {
 
 function Notice({ view }: { view: NotesView }) {
   if (!view.notice) return null;
-  return <div className="notes-notice" role="status"><span>{view.notice}</span>
+  return <div className={view.openDownloads ? 'notes-notice notes-download' : 'notes-notice'} role="status">
+    <span>{view.notice}</span>
+    {view.openDownloads && <button type="button" onClick={view.openDownloads}>
+      {t('client.mobile.view.db8db0')}
+    </button>}
     {view.canRetry && <button type="button" onClick={() => void view.retry()}>{t('client.notes.retry')}</button>}
     {view.dismissible && <button type="button" aria-label={t('client.notes.dismiss')}
       onClick={() => view.library.notify()}><X size={16} /></button>}

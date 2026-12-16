@@ -57,30 +57,30 @@
 .download-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .download-actions .download-button { gap: 6px; padding-inline: 8px; font-size: 13px; }
 .download-danger { color: var(--app-danger, #c25b55); }
-.download-map-export { display: grid; gap: 10px; padding: 12px; border-radius: 18px; }
-.download-map-heading { display: flex; gap: 12px; align-items: flex-start; }
-.download-map-icon { flex: none; display: grid; place-items: center; width: 42px; height: 46px; border-radius: 12px;
+.download-export { display: grid; gap: 10px; padding: 12px; border-radius: 18px; }
+.download-export-heading { display: flex; gap: 12px; align-items: flex-start; }
+.download-export-icon { flex: none; display: grid; place-items: center; width: 42px; height: 46px; border-radius: 12px;
   color: var(--app-accent, #087f69); background: var(--app-canvas, #f0f5f3); }
-.download-map-heading > div { display: grid; gap: 5px; flex: 1; min-width: 0; line-height: 1.5; }
-.download-map-heading strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
-.download-map-heading > div > span, .download-map-status { font-size: 11px; color: var(--app-muted, #7c8b86); }
-.download-map-heading .download-selection { margin: 11px 4px; width: 20px; height: 20px; }
-.download-map-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.download-map-status span, .download-map-export .download-button[aria-haspopup] {
+.download-export-heading > div { display: grid; gap: 5px; flex: 1; min-width: 0; line-height: 1.5; }
+.download-export-heading strong { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+.download-export-heading > div > span, .download-export-status { font-size: 11px; color: var(--app-muted, #7c8b86); }
+.download-export-heading .download-selection { margin: 11px 4px; width: 20px; height: 20px; }
+.download-export-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.download-export-status span, .download-export .download-button[aria-haspopup] {
   background: color-mix(in srgb, var(--app-accent, #087f69) 10%, var(--app-surface, white));
   color: var(--app-accent, #087f69); font-weight: 600; }
-.download-map-status span { border-radius: 6px; padding: 3px 7px; line-height: 1.55; }
-.download-map-export .download-completion {
+.download-export-status span { border-radius: 6px; padding: 3px 7px; line-height: 1.55; }
+.download-export .download-completion {
   margin: 0; white-space: normal; text-wrap: balance; overflow-wrap: anywhere;
 }
-.download-map-export .download-actions { margin: 0; padding-top: 8px; justify-content: space-between;
+.download-export .download-actions { margin: 0; padding-top: 8px; justify-content: space-between;
   border-top: 1px solid var(--app-border, #e5ece9); }
-.download-map-export .download-button { border: 0; background: transparent; font-weight: 600; }
-.download-map-export .download-danger { color: var(--app-muted, #7c8b86); font-weight: 400; font-size: 12px; }
+.download-export .download-button { border: 0; background: transparent; font-weight: 600; }
+.download-export .download-danger { color: var(--app-muted, #7c8b86); font-weight: 400; font-size: 12px; }
 @media (max-width: 360px) {
-  .download-map-export .download-actions { gap: 4px; }
-  .download-map-export .download-button { padding-inline: 4px; gap: 4px; }
-  .download-map-export .download-button[aria-haspopup] { margin-inline-start: auto; }
+  .download-export .download-actions { gap: 4px; }
+  .download-export .download-button { padding-inline: 4px; gap: 4px; }
+  .download-export .download-button[aria-haspopup] { margin-inline-start: auto; }
 }
 .download-empty { padding: 48px 16px; text-align: center; color: var(--app-muted, #74847b); }
 .download-empty p { max-width: 400px; margin-inline: auto; line-height: 1.8; }

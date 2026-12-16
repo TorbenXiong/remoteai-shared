@@ -2,7 +2,8 @@ import { AlertCircle, ArrowDown, CheckCircle2, Download, ExternalLink, FolderOpe
   Pause, Play, RotateCw, Share2, Trash2 } from 'lucide-react';
 import { Dropdown } from 'antd';
 import { displayError } from '../../localization/browserClient';
-import { isMapDownload, isMapExport } from '../../mind-map/exportDownloads';
+import { isMapDownload } from '../../mind-map/exportDownloads';
+import { exportTitleKey } from '../exportSource';
 import type { DownloadOperation, DownloadTask } from '../types';
 import { formatBytes } from '../DownloadCard';
 import { canShareDownload } from '../shareDownload';
@@ -115,11 +116,12 @@ export function ActiveDownloadCard(props: DownloadItemProps) {
 export function ReadyDownloadRow(props: DownloadItemProps) {
   const { task, busy, selected, toggle, run, text, allowReveal } = props;
   const completion = downloadCompletionDetails(task, text);
+  const titleKey = exportTitleKey(task.source);
   return <article className={`dw-ready-row${selected ? ' is-selected' : ''}`} aria-label={task.name}>
     <TaskSelection {...props} /><DownloadFileIcon task={task} />
     <div className="dw-file-details" onClick={!busy ? toggle : undefined}>
       <strong>{task.name}</strong>
-      <p className="dw-source">{isMapExport(task) ? text('client.mindMap.title') : <>
+      <p className="dw-source">{titleKey ? text(titleKey) : <>
         <span>{task.source.deviceName}</span><span className="dw-path">{task.source.path}</span>
       </>}</p>
     </div>

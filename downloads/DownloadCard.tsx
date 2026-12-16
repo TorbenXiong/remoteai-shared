@@ -5,7 +5,8 @@ import type { DownloadTask } from './types';
 import { archivePercent, archiveStatus } from '../remote-chat/archiveDownload';
 import { canShareDownload } from './shareDownload';
 import { downloadCompletionDetails } from './completion';
-import { isMapDownload, isMapExport } from '../mind-map/exportDownloads';
+import { isMapDownload } from '../mind-map/exportDownloads';
+import { exportTitleKey } from './exportSource';
 
 export function formatBytes(value: number) {
   if (value < 1024) return `${value} B`;
@@ -24,7 +25,7 @@ export function DownloadCard({ task, busy, connected, action, open, share, remov
 }) {
   const running = ['downloading', 'queued', 'preparing', 'verifying'].includes(task.status);
   const completed = ['completed', 'ready', 'saving'].includes(task.status);
-  const mapExport = completed && isMapExport(task);
+  const titleKey = completed && exportTitleKey(task.source);
   const completion = completed ? downloadCompletionDetails(task, text) : undefined;
   const label = task.browser?.awaitingConfirmation ? 'client.downloads.keep'
     : completed ? "client.downloads.saveToDevice" : running ? "client.downloads.pause" : "client.downloads.resumeDownload";
@@ -36,12 +37,12 @@ export function DownloadCard({ task, busy, connected, action, open, share, remov
     <ExternalLink size={17} />{text('client.portForwarding.open')}</button>);
   const deleteButton = <button type="button" className="download-button download-danger" disabled={busy}
     onClick={remove}><Trash2 size={17} />{text('client.projectBrowser.deleted')}</button>;
-  const card = mapExport ? 'download-card download-map-export' : 'download-card';
+  const card = titleKey ? 'download-card download-export' : 'download-card';
   return <article className={`${card}${toggleSelection ? ' is-selectable' : ''}${selected ? ' is-selected' : ''}`}
     aria-label={task.name} onClick={event => {
       if (!busy && !(event.target as HTMLElement).closest('button, input')) toggleSelection?.();
     }}>
-    {mapExport ? <MapExportDetails task={task} selection={selection} text={text} />
+    {titleKey ? <ExportDetails task={task} selection={selection} text={text} title={text(titleKey)} />
       : <TransferDetails task={task} selection={selection} text={text} completed={completed} />}
     {completion?.summary && <p className="download-completion">{completion.summary}</p>}
     {task.message && task.status !== 'completed' && <p role="status" className="download-notice">
@@ -50,14 +51,14 @@ export function DownloadCard({ task, busy, connected, action, open, share, remov
       ? 'client.downloads.browser.unavailable' : task.source.attachment
       ? 'client.lounge.fileUnavailable' : 'client.downloads.reconnectToTheOriginalComputerToResume')}</p>}
     <div className="download-actions">
-      {mapExport ? deleteButton : openButton}
+      {titleKey ? deleteButton : openButton}
       {completed && !task.sync && !task.browser && share && canShareDownload(task) &&
         <button type="button" className="download-button" onClick={share} disabled={busy || task.status === 'saving'}>
           <Share2 size={17} />{text("client.downloads.share")}</button>}
       {!(completed && (task.sync || task.browser)) && <button type="button" className="download-button" onClick={action}
         disabled={busy || task.status === 'saving' || (!running && !completed && !connected)}>
         <Icon size={17} />{text(label)}</button>}
-      {mapExport ? openButton : deleteButton}
+      {titleKey ? openButton : deleteButton}
     </div>
   </article>;
 }
@@ -92,14 +93,14 @@ function TransferDetails({ task, selection, text, completed }: DetailsProps & { 
   </>;
 }
 
-function MapExportDetails({ task, selection, text }: DetailsProps) {
+function ExportDetails({ task, selection, text, title }: DetailsProps & { title: string }) {
   const Icon = isMapDownload(task) ? Network : task.mimeType === 'image/png' ? FileImage : FileText;
   return <>
-    <div className="download-map-heading">
-      <span className="download-map-icon"><Icon size={23} /></span>
-      <div><strong>{task.name}</strong><span>{text('client.mindMap.title')}</span></div>
+    <div className="download-export-heading">
+      <span className="download-export-icon"><Icon size={23} /></span>
+      <div><strong>{task.name}</strong><span>{title}</span></div>
       {selection}
     </div>
-    <div className="download-map-status"><span>{text(STATUS[task.status])}</span>{formatBytes(task.size)}</div>
+    <div className="download-export-status"><span>{text(STATUS[task.status])}</span>{formatBytes(task.size)}</div>
   </>;
 }

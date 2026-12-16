@@ -15,7 +15,7 @@ import './taskItems.css';
 interface WorkspaceProps {
   tasks: DownloadTask[]; owner: string; busy: boolean; error: string; text?: DownloadText;
   run: DownloadItemProps['run']; removeTasks: (ids: string[]) => void;
-  onBack?: () => void; sources?: ReactNode; allowShare?: boolean; allowReveal?: boolean;
+  onBack?: () => void; backLabel?: string; sources?: ReactNode; allowShare?: boolean; allowReveal?: boolean;
 }
 
 const FILTER_LABELS = {
@@ -23,7 +23,7 @@ const FILTER_LABELS = {
 };
 
 export function DownloadWorkspace({ tasks, owner, busy, error, run, removeTasks,
-  text = displayText, onBack, sources, allowShare, allowReveal }: WorkspaceProps) {
+  text = displayText, onBack, backLabel, sources, allowShare, allowReveal }: WorkspaceProps) {
   const [filter, setFilter] = useState<DownloadFilter>('all');
   const [sort, setSort] = useState<DownloadSort>('recent');
   const [query, setQuery] = useState('');
@@ -52,7 +52,7 @@ export function DownloadWorkspace({ tasks, owner, busy, error, run, removeTasks,
   return <section className="download-workspace" aria-label={text('client.downloads.downloads')}>
     <header className="dw-header">
       {onBack && <button type="button" className="dw-icon-button dw-back" onClick={onBack}
-        aria-label={text('client.discovery.back')}><ArrowLeft size={22} /></button>}
+        aria-label={backLabel ?? text('client.discovery.back')}><ArrowLeft size={22} /></button>}
       <div className="dw-title"><div><h1>{text('client.downloads.downloads')}</h1>
         <span className="dw-count">{text('client.downloads.tasks', { count: tasks.length })}</span></div>
       </div>
