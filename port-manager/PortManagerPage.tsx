@@ -1,7 +1,6 @@
 import { useEffect, useState, type CSSProperties } from 'react';
 import { Button, Input, Modal, Segmented, Spin, theme } from 'antd';
-import { ChevronDown, ChevronLeft, ChevronsDownUp, ChevronsUpDown, EthernetPort, Monitor, RefreshCw, Search }
-  from 'lucide-react';
+import { ChevronDown, ChevronLeft, EthernetPort, Monitor, RefreshCw, Search } from 'lucide-react';
 import { t, useLanguage } from '../localization/browserClient';
 import type { ChatComputer, ComputerSystem } from '../remote-chat/devices';
 import type { ComputerListRefresh } from '../remote-chat/ComputerSearchBar';
@@ -9,7 +8,7 @@ import { ChatDevices } from '../remote-chat/views/ChatDevices';
 import { useChatSurfaceTheme } from '../remote-chat/views/useChatSurfaceTheme';
 import { protocols, type PortSource } from './protocol';
 import { usePortManager, type PortManager } from './usePortManager';
-import { PortTree } from './PortTree';
+import { ProcessTable } from './ProcessTable';
 import styles from './ports.module.less';
 
 interface Props {
@@ -25,19 +24,13 @@ interface Props {
 }
 
 function Toolbar({ manager }: { manager: PortManager }) {
-  const toggleLabel = t(manager.allOpen ? 'client.portManager.collapse' : 'client.portManager.expand');
-  const Toggle = manager.allOpen ? ChevronsDownUp : ChevronsUpDown;
   const search = t('client.portManager.search');
   return <div className={styles.tools}>
     <Input className={styles.search} allowClear value={manager.query} prefix={<Search size="1.15em" />}
       placeholder={search} aria-label={search} onChange={event => manager.search(event.target.value)} />
-    <Segmented aria-label={t('client.portManager.protocol')} value={manager.filter}
+    <Segmented className={styles.filter} aria-label={t('client.portManager.protocol')} value={manager.filter}
       options={[{ label: t('client.portManager.all'), value: 'all' }, ...protocols]}
       onChange={value => manager.chooseFilter(value === 'TCP' || value === 'UDP' ? value : 'all')} />
-    <Button className={styles.fold} type="text" aria-label={toggleLabel} title={toggleLabel}
-      disabled={!manager.groups.length} icon={<Toggle size="1.16em" />} onClick={manager.toggleAll}>
-      <span>{toggleLabel}</span>
-    </Button>
   </div>;
 }
 
@@ -68,7 +61,6 @@ export function PortManagerPage(props: Props) {
   const palette = {
     ...surface, '--port-font': token.fontSize + 'px', '--port-title': token.fontSizeHeading5 + 'px',
     '--port-secondary': token.fontSizeSM + 'px', '--port-hover': token.controlItemBgHover,
-    '--port-group': token.colorFillQuaternary,
   } as CSSProperties;
   useEffect(() => {
     if (manager.pending || choosing) return;
@@ -87,7 +79,7 @@ export function PortManagerPage(props: Props) {
         icon={<ChevronLeft size="1.45em" />} onClick={props.onBack} />
       <EthernetPort className={styles.icon} size="1.45em" aria-hidden="true" />
       <h1>{title}</h1>
-      <span className={styles.total}>{t('client.portManager.count', { count: manager.groups.length })}</span>
+      <span className={styles.total}>{t('client.portManager.count', { count: manager.portCount })}</span>
       <Button className={styles.device} icon={<Monitor size="1.14em" />} onClick={() => setChoosing(true)}
         title={device} aria-label={t('client.settings.chooseAComputer')}>
         <span>{device}</span><ChevronDown size="1em" />
@@ -104,7 +96,7 @@ export function PortManagerPage(props: Props) {
       {manager.busy || manager.status === 'client.portManager.connecting'
         ? <Spin /> : <EthernetPort size="2em" aria-hidden="true" />}
       <span>{t(manager.status)}</span>
-    </div> : <PortTree manager={manager} />}
+    </div> : <ProcessTable manager={manager} />}
     <ConfirmEnd manager={manager} device={device} />
     {choosing && <ChatDevices devices={props.devices} refresh={props.deviceRefresh} localSystem={props.localSystem}
       chooseLocal={props.chooseLocal && (() => { setChoosing(false); props.chooseLocal?.(); })}
