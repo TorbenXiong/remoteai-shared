@@ -3,7 +3,8 @@ import { Dialog } from 'antd-mobile';
 import { displayText, t } from '../localization/browserClient';
 import { downloadManager } from './manager';
 import type { DownloadOperation, DownloadTask } from './types';
-import { DownloadOpenError, type DownloadOpener } from './openDownload';
+import { DownloadOpenError, readBrowserMapExport, type DownloadOpener } from './openDownload';
+import { isMapDownload, mapDownloadReader, type OpenMapDownload } from '../mind-map/exportDownloads';
 import { DownloadShareError } from './shareDownload';
 import { removeDownloads } from './removeDownloads';
 import { controlBrowserDownload } from './browserTasks';
@@ -20,6 +21,8 @@ function confirmRemove(count?: number) {
 export function useDownloadTasks(owner: string, options: {
   confirmRemove?: (count?: number) => Promise<boolean>; openDownload?: DownloadOpener; additionalOwner?: string;
   revealDownload?: DownloadOpener;
+  onOpenMap?: OpenMapDownload;
+  readMap?: (task: DownloadTask, signal: AbortSignal) => Promise<Uint8Array>;
 } = {}) {
   const allTasks = useSyncExternalStore(downloadManager.subscribe, downloadManager.snapshot);
   const current = useSyncExternalStore(downloadManager.subscribe, downloadManager.connection);
@@ -31,7 +34,7 @@ export function useDownloadTasks(owner: string, options: {
   useEffect(() => { void downloadManager.initialize(); }, []);
   const tasks = allTasks.filter(task => (task.source.owner === owner || task.source.owner === options.additionalOwner)
     && (!task.mailAttachment || managedDownloadHandler(task)?.connected(task))
-    && (!task.source.preview || task.exported)).slice().reverse();
+    && (!task.source.preview || task.exported)).sort((a, b) => b.createdAt - a.createdAt);
   const removeTasks = async (ids: readonly string[], batch = true) => {
     const targets = tasks.filter(task => ids.includes(task.id));
     if (pending.current || !targets.length) return;
@@ -50,6 +53,12 @@ export function useDownloadTasks(owner: string, options: {
     pending.current = true; setBusy(task.id); setError('');
     try {
       if (task.browser) await controlBrowserDownload(task, operation);
+      else if (operation === 'open' && options.onOpenMap && isMapDownload(task)) {
+        await downloadManager.open(task.id, async saved => {
+          const read = options.readMap ?? readBrowserMapExport;
+          options.onOpenMap?.(mapDownloadReader(saved, signal => read(saved, signal)));
+        });
+      }
       else if (operation === 'open') await downloadManager.open(task.id, options.openDownload);
       else if (operation === 'reveal') {
         if (options.revealDownload) await downloadManager.open(task.id, options.revealDownload);

@@ -5,6 +5,7 @@ import { EMPTY_IMAGE } from '../chat/ImageGallery';
 import { ImageViewer } from '../chat/ImageViewer';
 import { startRecording } from '../chat/dictation/recording';
 import { copyText } from '../clipboard';
+import { downloadManager } from '../downloads/manager';
 import { hostedFrame } from '../file-preview/hostedFrame';
 import { useFrameStartup } from '../file-preview/useFrameStartup';
 import { displayText } from '../localization/messages';
@@ -22,10 +23,13 @@ import type { MapLibrary } from './library';
 import { librarySession } from './librarySession';
 import { checkPickedSize, loadPickedFile, pickerTypes, type ExportFile, type PickRequest } from './editorFiles';
 import { editorSession } from './editorSession';
+import { mapExportSource } from './exportDownloads';
 import { MapVoice } from './voice';
 
-async function download({ name, mime, bytes }: ExportFile) {
-  downloadBlob(new Blob([bytes], { type: mime }), name);
+async function exportMap(owner: string, { name, mime, bytes }: ExportFile) {
+  const file = new Blob([bytes], { type: mime });
+  await downloadManager.addExport(mapExportSource(owner, name, displayText), file);
+  downloadBlob(file, name);
 }
 
 function appearance(frame: HTMLIFrameElement) {
@@ -36,11 +40,12 @@ function appearance(frame: HTMLIFrameElement) {
 
 interface BrowserEditor {
   controller: MapController; frame: HTMLIFrameElement; back(cover?: unknown): void;
+  download: EditorActions['download'];
   files?: FileHost;
   originalImages: boolean; viewImage: EditorActions['viewImage'];
 }
 
-function browserEditor({ controller, frame, back, originalImages, viewImage, files }: BrowserEditor) {
+function browserEditor({ controller, frame, back, originalImages, viewImage, files, download }: BrowserEditor) {
   const send = (data: unknown) => frame.contentWindow?.postMessage(data, '*');
   const assets = controller.options.assets;
   const voice = new MapVoice(controller, startRecording, state => send({ type: 'audio', state }));
@@ -70,12 +75,15 @@ function browserEditor({ controller, frame, back, originalImages, viewImage, fil
     open: async file => {
       const bytes = await assets.read(file.hash);
       if (!bytes) throw new Error('client.mindMap.invalid');
-      await download({ ...file, bytes });
+      downloadBlob(new Blob([bytes], { type: file.mime }), file.name);
     },
   }, () => appearance(frame), files);
 }
 
-interface PageProps { html: string; onBack(cover?: unknown): void; originalImages?: boolean; nativeDrop?: NativeFileDrop }
+interface PageProps {
+  html: string; onBack(cover?: unknown): void; originalImages?: boolean; nativeDrop?: NativeFileDrop;
+  downloadOwner: string;
+}
 type Props = PageProps & (
   { library: MapLibrary; controller?: never } | { controller: MapController; library?: never }
 );
@@ -93,7 +101,7 @@ function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary })
 }
 
 function useMapFrame(props: FrameProps) {
-  const { controller, library, onBack, originalImages = false, nativeDrop } = props;
+  const { controller, library, onBack, originalImages = false, nativeDrop, downloadOwner } = props;
   const owner = props.owner ?? library;
   const { phase, ready, retry, waitForReply } = useFrameStartup();
   const failed = phase === 'failed';
@@ -113,11 +121,12 @@ function useMapFrame(props: FrameProps) {
     const host = frame.current;
     if (!host || failed) return;
     const send = (value: unknown) => host.contentWindow?.postMessage(value, '*');
+    const download = (file: ExportFile) => exportMap(downloadOwner, file);
     const files = owner && { library: owner, controller, send, download, text: displayText,
       pick: pickBrowserMap, readDrop: readBrowserMap, nativeDrop: !!nativeDrop };
     const editor = controller
       ? browserEditor({ controller, frame: host, back: cover => back.current(cover), originalImages,
-        viewImage: open, files })
+        viewImage: open, files, download })
       : librarySession(library, { send, files,
         back: () => back.current(), appearance: () => appearance(host) });
     const receive = (event: MessageEvent) => {
@@ -139,7 +148,7 @@ function useMapFrame(props: FrameProps) {
       window.removeEventListener('online', recover);
       window.removeEventListener('message', receive);
     };
-  }, [controller, library, owner, open, originalImages, nativeDrop, failed, ready]);
+  }, [controller, library, owner, open, originalImages, nativeDrop, downloadOwner, failed, ready]);
   return { phase, frame, current, failed, retry, waitForReply };
 }
 

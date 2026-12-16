@@ -1,4 +1,4 @@
-import { File, FileArchive, FileCode2, FileImage, FileText, Package } from 'lucide-react';
+import { File, FileArchive, FileCode2, FileImage, FileText, Network, Package } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { downloadBackend } from '../backend';
 import { downloadIconUrl } from '../fileIcon';
@@ -7,6 +7,7 @@ import { isDownloadReady } from './downloadPresentation';
 
 function fileAppearance(name: string) {
   const extension = name.split('.').at(-1)?.toLowerCase() ?? '';
+  if (extension === 'rmind' || extension === 'xmind') return { Icon: Network, tone: 'document' };
   if (['zip', '7z', 'rar', 'gz', 'tar', 'bz2'].includes(extension)) return { Icon: FileArchive, tone: 'archive' };
   if (['msi', 'exe', 'dmg', 'pkg', 'deb', 'rpm', 'apk'].includes(extension)) return { Icon: Package, tone: 'package' };
   if (['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'].includes(extension)) {
@@ -26,7 +27,8 @@ export function DownloadFileIcon({ task }: { task: DownloadTask }) {
   const [brokenSource, setBrokenSource] = useState<string>();
   const source = downloadIconUrl(task.icon);
   const fromSource = source && source !== brokenSource ? source : undefined;
-  const read = !fromSource && !task.sync && isDownloadReady(task) ? downloadBackend()?.icon : undefined;
+  const read = !fromSource && Icon !== Network && !task.sync && isDownloadReady(task)
+    ? downloadBackend()?.icon : undefined;
   useEffect(() => {
     setLocal(undefined);
     const element = ref.current;
