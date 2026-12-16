@@ -11,6 +11,10 @@ import { displayText } from '../localization/messages';
 import { subscribeInterfaceLanguage } from '../localization/interfaceLanguage';
 import { openExternalUrl } from '../platform/openExternalUrl';
 import { saveLoungeImage } from '../lounge/saveImage';
+import type { NativeFileDrop } from '../remote-chat/views/composerProps';
+import { downloadBlob } from '../remote-chat/views/fileDownloadTarget';
+import { pickBrowserMap, readBrowserMap, useMapFileDrop } from './browserFiles';
+import type { FileHost } from './fileSession';
 import { useMapImageViewer } from './useMapImageViewer';
 import type { EditorActions } from './bridge';
 import type { MapController } from './controller';
@@ -21,11 +25,7 @@ import { editorSession } from './editorSession';
 import { MapVoice } from './voice';
 
 async function download({ name, mime, bytes }: ExportFile) {
-  const link = document.createElement('a');
-  link.href = URL.createObjectURL(new Blob([new Uint8Array(bytes)], { type: mime }));
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+  downloadBlob(new Blob([bytes], { type: mime }), name);
 }
 
 function appearance(frame: HTMLIFrameElement) {
@@ -36,10 +36,11 @@ function appearance(frame: HTMLIFrameElement) {
 
 interface BrowserEditor {
   controller: MapController; frame: HTMLIFrameElement; back(cover?: unknown): void;
+  files?: FileHost;
   originalImages: boolean; viewImage: EditorActions['viewImage'];
 }
 
-function browserEditor({ controller, frame, back, originalImages, viewImage }: BrowserEditor) {
+function browserEditor({ controller, frame, back, originalImages, viewImage, files }: BrowserEditor) {
   const send = (data: unknown) => frame.contentWindow?.postMessage(data, '*');
   const assets = controller.options.assets;
   const voice = new MapVoice(controller, startRecording, state => send({ type: 'audio', state }));
@@ -71,13 +72,14 @@ function browserEditor({ controller, frame, back, originalImages, viewImage }: B
       if (!bytes) throw new Error('client.mindMap.invalid');
       await download({ ...file, bytes });
     },
-  }, () => appearance(frame));
+  }, () => appearance(frame), files);
 }
 
-interface PageProps { html: string; onBack(cover?: unknown): void; originalImages?: boolean }
+interface PageProps { html: string; onBack(cover?: unknown): void; originalImages?: boolean; nativeDrop?: NativeFileDrop }
 type Props = PageProps & (
   { library: MapLibrary; controller?: never } | { controller: MapController; library?: never }
 );
+type FrameProps = Props & { owner?: MapLibrary };
 
 export function MindMapPage(props: Props) {
   return props.library ? <FileBrowser {...props} /> : <MapFrame {...props} />;
@@ -86,15 +88,18 @@ export function MindMapPage(props: Props) {
 function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary }) {
   const controller = useSyncExternalStore(library.subscribe, library.current);
   if (!controller) return <MapFrame key="library" {...props} library={library} />;
-  return <MapFrame key={controller.file.id} {...props} controller={controller} onBack={cover => library.back(cover)} />;
+  return <MapFrame key={controller.file.id} {...props} controller={controller} owner={library}
+    onBack={cover => library.back(cover)} />;
 }
 
-function useMapFrame(props: Props) {
-  const { controller, library, onBack, originalImages = false } = props;
+function useMapFrame(props: FrameProps) {
+  const { controller, library, onBack, originalImages = false, nativeDrop } = props;
+  const owner = props.owner ?? library;
   const { phase, ready, retry, waitForReply } = useFrameStartup();
   const failed = phase === 'failed';
   const { open, current } = useMapImageViewer(controller);
   const frame = useRef<HTMLIFrameElement>(null);
+  useMapFileDrop(frame, owner?.options.scope ?? '', phase === 'ready' && owner ? nativeDrop : undefined);
   const back = useRef(onBack);
   back.current = onBack;
   const viewingImage = !!current;
@@ -107,9 +112,13 @@ function useMapFrame(props: Props) {
   useLayoutEffect(() => {
     const host = frame.current;
     if (!host || failed) return;
+    const send = (value: unknown) => host.contentWindow?.postMessage(value, '*');
+    const files = owner && { library: owner, controller, send, download, text: displayText,
+      pick: pickBrowserMap, readDrop: readBrowserMap, nativeDrop: !!nativeDrop };
     const editor = controller
-      ? browserEditor({ controller, frame: host, back: cover => back.current(cover), originalImages, viewImage: open })
-      : librarySession(library, { send: value => host.contentWindow?.postMessage(value, '*'),
+      ? browserEditor({ controller, frame: host, back: cover => back.current(cover), originalImages,
+        viewImage: open, files })
+      : librarySession(library, { send, files,
         back: () => back.current(), appearance: () => appearance(host) });
     const receive = (event: MessageEvent) => {
       if (!host.isConnected || event.source !== host.contentWindow) return;
@@ -130,11 +139,11 @@ function useMapFrame(props: Props) {
       window.removeEventListener('online', recover);
       window.removeEventListener('message', receive);
     };
-  }, [controller, library, open, originalImages, failed, ready]);
+  }, [controller, library, owner, open, originalImages, nativeDrop, failed, ready]);
   return { phase, frame, current, failed, retry, waitForReply };
 }
 
-function MapFrame(props: Props) {
+function MapFrame(props: FrameProps) {
   const { controller, html, onBack } = props;
   const srcDoc = useMemo(() => hostedFrame(html), [html]);
   const { phase, frame, current, failed, retry, waitForReply } = useMapFrame(props);
