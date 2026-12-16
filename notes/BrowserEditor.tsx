@@ -3,6 +3,8 @@ import { randomUUID } from '../crypto/randomUUID';
 import { displayText as t } from '../localization/messages';
 import { editorMessage, editorSettings, noteDocument } from './document';
 import { currentCopy } from './model';
+import { browserMarkdown } from './browserFiles';
+import { matchesShortcut } from './shortcuts';
 import type { NotesView } from './useNotes';
 import scrollbar from './editorScrollbar.less?inline';
 
@@ -22,34 +24,66 @@ function settings(host: HTMLIFrameElement, language: NotesView['language']) {
       accent: color('accent'), line: color('line') } };
 }
 
-export function BrowserEditor({ view, mobile }: { view: NotesView; mobile: boolean }) {
+function toggleFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFrameElement) {
+  if (!view.active || view.deleting || event.defaultPrevented) return;
+  if (!event.ctrlKey && !event.metaKey && !event.altKey) return;
+  const target = event.target;
+  if (target !== document.body) {
+    if (!(target instanceof Element) || !host.closest('.notes-page')?.contains(target)) return;
+    if (target.closest('input:not(.notes-name), textarea, select, [contenteditable=true]')) return;
+  }
+  if (!matchesShortcut(event, view.library.options.preferences.shortcuts().toggle)) return;
+  event.preventDefault();
+  event.stopPropagation();
+  if (!event.repeat) host.contentWindow?.postMessage({ type: 'toggle' }, '*');
+}
+
+export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {
   const { library, language } = view;
   const frame = useRef<HTMLIFrameElement>(null);
+  const latest = useRef(view);
+  latest.current = view;
   const html = useMemo(editorSource, []);
   useLayoutEffect(() => {
     const host = frame.current!;
     const key = library.editorKey;
+    const { preferences } = library.options;
     const send = (initial: boolean) => {
       if (library.editorKey !== key || !library.selected) return;
-      const markdown = initial ? currentCopy(library.selected)?.markdown : undefined;
-      host.contentWindow?.postMessage({ type: 'render', ...settings(host, language), mobile, markdown }, '*');
+      const content = initial ? { markdown: currentCopy(library.selected)?.markdown, mode: preferences.mode(),
+        shortcuts: preferences.shortcuts() } : {};
+      const dropLabel = nativeDrop ? undefined : t('client.notes.drop');
+      const message = { type: 'render', ...settings(host, language), mobile, dropLabel, ...content };
+      host.contentWindow?.postMessage(message, '*');
     };
     const receive = (event: MessageEvent) => {
       if (event.origin !== 'null' || event.source !== host.contentWindow || library.editorKey !== key) return;
+      if (event.data?.type === 'drop' && !nativeDrop && latest.current.active && !latest.current.deleting) {
+        const files: unknown = event.data.files;
+        if (Array.isArray(files) && files.every(file => file instanceof File)) {
+          void latest.current.files.importFiles(async () => browserMarkdown(files));
+        }
+        return;
+      }
       const data = editorMessage(event.data);
       if (data?.type === 'ready') send(true);
       if (data?.type === 'failed') library.notify('invalid');
       if (data?.type === 'save') void library.refresh();
+      if (data?.type === 'mode') preferences.saveMode(data.mode);
+      if (data?.type === 'shortcuts') preferences.saveShortcuts(data.shortcuts);
       if (data?.type === 'input') library.edit({ markdown: data.markdown });
     };
+    const keydown = (event: KeyboardEvent) => toggleFromPage(event, latest.current, host);
     const observer = new MutationObserver(() => send(false));
     observer.observe(document.documentElement, { attributes: true });
     window.addEventListener('message', receive);
+    window.addEventListener('keydown', keydown, true);
     return () => {
       observer.disconnect();
       window.removeEventListener('message', receive);
+      window.removeEventListener('keydown', keydown, true);
     };
-  }, [library, language, mobile]);
+  }, [library, language, mobile, nativeDrop]);
   return <iframe title={t('client.notes.editor')} className="notes-editor" ref={frame}
     sandbox="allow-scripts" srcDoc={html} />;
 }

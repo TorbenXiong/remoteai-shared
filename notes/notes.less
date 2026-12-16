@@ -7,6 +7,7 @@
   --note-accent: var(--green-dark, var(--app-accent, #087f65));
   --note-line: var(--line, var(--app-border, #e0e6e3));
   --note-wash: color-mix(in srgb, var(--note-accent) 10%, var(--note-paper));
+  position: relative;
   display: flex;
   width: 100%;
   height: 100%;
@@ -18,6 +19,13 @@
   background: var(--note-paper);
   line-height: 1.5;
 
+  &[hidden] { display: none; }
+  .notes-drop {
+    position: absolute; inset: 8px; z-index: 1; display: grid; place-items: center; text-align: center;
+    border: 2px dashed var(--note-accent); border-radius: 12px; color: var(--note-accent);
+    background: color-mix(in srgb, var(--note-paper) 94%, var(--note-accent));
+    span { display: flex; align-items: center; gap: 8px; padding: 16px; max-width: 400px; font-weight: 600; }
+  }
   svg { flex: none; }
   button, input { font: inherit; color: inherit; border: 0; background: transparent; }
   button {
@@ -81,7 +89,7 @@
     svg { margin-top: 2px; }
   }
   .notes-name {
-    display: block; margin: 6px max(20px, ~"(100% - 840px) / 2") 16px; padding: 0;
+    display: block; margin: 6px 0 16px; padding: 0 16px;
     min-width: 0; font-size: 1.65em; font-weight: 650; line-height: 1.5;
     outline: none; box-shadow: none;
     &::placeholder { color: var(--note-muted); font-weight: 500; }
@@ -103,6 +111,15 @@
     span { flex: 1 1 9em; max-width: 400px; overflow-wrap: anywhere; }
     button { color: var(--note-accent); font-weight: 600; }
   }
+}
+
+.notes-file-menu .ant-dropdown-menu {
+  .thread-scrollbar(var(--muted, var(--app-muted, #718078)));
+}
+.notes-mobile-menu .ant-dropdown-menu {
+  padding: 5px; border-radius: 12px;
+  .ant-dropdown-menu-item { min-height: 44px; padding: 8px 12px; border-radius: 8px; }
+  .ant-dropdown-menu-item-icon { margin-inline-end: 10px; }
 }
 
 :is([data-theme='dark'], [data-theme-mode='dark'], .dark) .notes-page .notes-primary { color: var(--note-paper); }
@@ -131,7 +148,7 @@
     > span { justify-content: space-between; }
     small, time { font-size: 13px; }
   }
-  .notes-name { font-size: 22px; margin: 4px 18px 14px; }
+  .notes-name { font-size: 22px; margin: 4px 0 14px; }
   .notes-editor { font-size: 16px; }
   .notes-welcome { margin-top: 72px; }
   .notes-welcome strong { font-size: 18px; }

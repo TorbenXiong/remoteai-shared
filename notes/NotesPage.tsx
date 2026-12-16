@@ -1,24 +1,30 @@
 import { Modal, Spin, theme } from 'antd';
-import { ArrowLeft, Check, ChevronLeft, Clipboard, FileDown, FileText, LockKeyhole, NotebookPen,
-  Plus, RefreshCw, Search, Trash2, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronLeft, Clipboard, Download, FileDown, FileText, LockKeyhole, NotebookPen,
+  Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
+import { ThreadContextMenu } from '../chat/ThreadContextMenu';
 import { copyText } from '../clipboard';
 import { displayText as t } from '../localization/messages';
+import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { NoteLibrary } from './library';
 import { useNotes, type NotesView } from './useNotes';
 import { BrowserEditor } from './BrowserEditor';
+import { browserNoteFiles, useNoteDrop } from './browserFiles';
 import './notes.less';
 
-type PageProps = { library: NoteLibrary; onBack: () => void; mobile?: boolean };
+type PageProps = { library: NoteLibrary; onBack: () => void; mobile?: boolean; nativeDrop?: NativeFileDrop };
 
-export function NotesPage({ library, onBack, mobile = false }: PageProps) {
-  const view = useNotes(library, onBack);
+export function NotesPage({ library, onBack, mobile = false, nativeDrop }: PageProps) {
+  const view = useNotes(library, onBack, browserNoteFiles);
+  const drop = useNoteDrop(view, nativeDrop);
   const { token } = theme.useToken();
-  return <section className={mobile ? 'notes-page notes-mobile' : 'notes-page'}
+  return <section ref={drop.target} {...drop.handlers} hidden={!view.active}
+    className={mobile ? 'notes-page notes-mobile' : 'notes-page'}
     style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={t('client.notes.title')}>
     {(!mobile || !view.row) && <NoteList view={view} mobile={mobile} />}
     {(!mobile || view.row) && <div className="notes-workspace">
-      {view.row ? <NoteEditor view={view} mobile={mobile} /> : <Welcome view={view} />}
+      {view.row ? <NoteEditor view={view} mobile={mobile} nativeDrop={!!nativeDrop} /> : <Welcome view={view} />}
     </div>}
+    {drop.dragging && <div className="notes-drop"><span><Upload size={22} />{t('client.notes.drop')}</span></div>}
     <Modal open={view.deleting} title={t('client.notes.delete')} width={380} centered
       onCancel={view.cancel} onOk={view.remove} cancelText={t('client.notes.cancel')}
       okText={t('client.notes.delete')} okButtonProps={{ danger: true }}>
@@ -64,6 +70,8 @@ function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
       </button>
       <h1>{t('client.notes.title')}</h1>
       <Sync view={view} />
+      <button type="button" aria-label={t('client.notes.import')} title={t('client.notes.import')}
+        disabled={!library.loaded || view.files.busy} onClick={view.files.pick}><Upload size={18} /></button>
       <button type="button" aria-label={t('client.notes.create')} title={t('client.notes.create')}
         className="notes-add" disabled={!library.loaded} onClick={view.create}><Plus size={21} /></button>
     </header>
@@ -77,23 +85,40 @@ function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
       {!library.loaded && !library.storageError && <Spin />}
       {library.loaded && !entries.length && (view.search.trim() ? <p>{t('client.notes.noResults')}</p>
         : mobile ? <Welcome view={view} /> : null)}
-      {entries.map(item => <button key={item.id} className="notes-row" type="button" aria-current={item.selected}
-        onClick={() => void library.open(item.id)}>
-        {item.local ? <FileText size={19} /> : <FileDown size={19} />}
-        <span><strong>{item.title}</strong><small>{item.status}</small><time>{item.date}</time></span>
-      </button>)}
+      {entries.map(item => <NoteRow key={item.id} item={item} view={view} mobile={mobile} />)}
     </div>
     {(view.row || mobile && entries.length > 0) && <footer><LockKeyhole size={14} />{view.privacy}</footer>}
   </aside>;
 }
 
-function NoteEditor({ view, mobile }: { view: NotesView; mobile: boolean }) {
+function NoteRow({ item, view, mobile }: { item: NotesView['entries'][number]; view: NotesView; mobile: boolean }) {
+  const { files, library } = view;
+  const menu = mobile ? 'notes-file-menu notes-mobile-menu' : 'notes-file-menu';
+  return <ThreadContextMenu disabled={!view.active} overlayClassName={menu} menu={{ items: [
+    { key: 'import', icon: <Upload size={mobile ? 18 : 16} />, label: t('client.notes.import'),
+      disabled: files.busy, onClick: files.pick },
+    { key: 'export', icon: <Download size={mobile ? 18 : 16} />, label: t('client.notes.export'),
+      disabled: files.busy, onClick: () => files.exportNote(item.id) },
+  ] }}>
+    <button className="notes-row" type="button" aria-current={item.selected} aria-keyshortcuts="Shift+F10"
+      onClick={() => void library.open(item.id)}>
+      {item.local ? <FileText size={19} /> : <FileDown size={19} />}
+      <span><strong>{item.title}</strong><small>{item.status}</small><time>{item.date}</time></span>
+    </button>
+  </ThreadContextMenu>;
+}
+
+function NoteEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {
   const { copy, library, row } = view;
   return <>
     <header className="notes-heading">
       <button type="button" aria-label={t('client.notes.back')} onClick={view.back}><ArrowLeft size={19} /></button>
       <span className="notes-status" role="status">{view.status}</span>
       {mobile && <Sync view={view} />}
+      <button type="button" title={t('client.notes.export')} aria-label={t('client.notes.export')}
+        disabled={!copy || view.files.busy} onClick={() => row && view.files.exportNote(row.id)}>
+        <Download size={18} />
+      </button>
       <button type="button" title={t('client.notes.copyText')} aria-label={t('client.notes.copyText')} disabled={!copy}
         onClick={() => void view.copyText(copyText)}>
         {library.notice === 'copied' ? <Check size={18} /> : <Clipboard size={18} />}
@@ -110,7 +135,8 @@ function NoteEditor({ view, mobile }: { view: NotesView; mobile: boolean }) {
     <input className="notes-name" type="text" placeholder={t('client.notes.titleHint')}
       aria-label={t('client.notes.titleHint')} value={copy?.title ?? row?.remote?.title ?? ''} readOnly={!copy}
       onChange={event => library.edit({ title: event.currentTarget.value })} />
-    {copy ? <BrowserEditor key={library.editorKey + view.language} mobile={mobile} view={view} />
+    {copy ? <BrowserEditor key={library.editorKey + view.language + mobile} mobile={mobile} view={view}
+      nativeDrop={nativeDrop} />
       : <div className="notes-welcome">{library.fetching ? <Spin /> : <FileDown size={32} />}</div>}
   </>;
 }
