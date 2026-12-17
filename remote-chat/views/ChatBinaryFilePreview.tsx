@@ -1,4 +1,5 @@
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import { useContext, useEffect, useState, useSyncExternalStore } from 'react';
+import { PdfDownloadContext } from '../../file-preview/PdfDownload';
 import { FilePreviewPanel } from '../../file-preview/workspace/FilePreviewPanel';
 import { filePreviewKind } from '../../file-preview/kinds';
 import type { FilePreviewData } from '../files';
@@ -15,6 +16,7 @@ export function ChatBinaryFilePreview({ path, context, active = true, actions }:
   const [data, setData] = useState<FilePreviewData>();
   const [failed, setFailed] = useState(false);
   const [progress, setProgress] = useState(0);
+  const pdfDownload = useContext(PdfDownloadContext);
   const limit = useSyncExternalStore(subscribeChatPolicy,
     () => filePreviewKind(path) === 'pdf' ? textPreviewByteLimit() : 0);
   useEffect(() => {
@@ -37,6 +39,7 @@ export function ChatBinaryFilePreview({ path, context, active = true, actions }:
   if (failed) return <p role="status" className="chat-file-preview-note">{t('client.filePreview.unavailable')}</p>;
   if (!data) return <p role="status" className="chat-file-preview-note">
     {t('client.chat.loadingFile')} {Math.round(progress)}%</p>;
+  const download = data.kind === 'pdf' && pdfDownload ? false : <FileDownloadButton path={path} context={context} />;
   return <FilePreviewPanel data={data} active={active} embedded remoteActions={actions}
-    fileActions={actions ? undefined : <FileDownloadButton path={path} context={context} />} />;
+    fileActions={actions ? undefined : download} />;
 }

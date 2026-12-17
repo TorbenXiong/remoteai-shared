@@ -5,6 +5,9 @@ import { readPageIcons } from '../icons/pageIcons';
 import { rememberWebsiteIcons } from '../icons/websiteIcons';
 import { WebsiteDownloadsContext } from '../downloads/context';
 import { observeFrameDownloads } from '../downloads/frameDownloads';
+import { websitePdfResource } from '../downloads/pdfResource';
+import { BrowserNavigationContext } from '../BrowserNavigationProvider';
+import { PdfDownloadContext } from '../../file-preview/PdfDownload';
 import { isHostedWebApp } from '../../platform/localBackend';
 import { HostedBrowserSurface } from './HostedBrowserSurface';
 import { restoreBrowserFrame, takeBrowserFrame, transferredAddress } from '../tabWindows/frameTransfer';
@@ -21,14 +24,22 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
   const frame = useRef<HTMLIFrameElement>(null);
   const titleObserver = useRef<MutationObserver>();
   const downloads = useContext(WebsiteDownloadsContext);
-  const current = useRef({ onLoadingChange, downloads, active }); current.current = { onLoadingChange, downloads, active };
+  const browser = useContext(BrowserNavigationContext);
+  const pdf = Boolean(useContext(PdfDownloadContext) && browser);
+  const latest = { onLoadingChange, downloads, active, browser };
+  const current = useRef(latest);
+  current.current = latest;
+  const managed = Boolean(downloads);
   const stopObserving = useRef<() => void>();
   const observeDownloads = useCallback(() => {
     stopObserving.current?.();
-    stopObserving.current = current.current.downloads ? observeFrameDownloads(frame.current, (url, name) => {
-      current.current.downloads?.enqueue(url, name);
-    }, () => Boolean(current.current.downloads && current.current.active)) : undefined;
-  }, []);
+    if (!managed && !pdf) return;
+    stopObserving.current = observeFrameDownloads(frame.current, {
+      active: () => current.current.active,
+      enqueue: managed ? (url, name) => current.current.downloads?.enqueue(url, name) : undefined,
+      previewPdf: pdf ? (url, name) => current.current.browser?.openResource(websitePdfResource(url, name)) : undefined,
+    });
+  }, [managed, pdf]);
   const lastCommand = useRef(command?.sequence ?? 0);
   const [attempt, setAttempt] = useState(0);
   const owner = ownerDocument ?? document;
@@ -36,7 +47,6 @@ function WebBrowserFrame({ tab, active, command, onLoadingChange, onVisit, onPag
   if (!arrival.current || arrival.current.requested !== tab.url) {
     arrival.current = { requested: tab.url, url: transferredAddress(owner, tab.id, tab.url) };
   }
-  const managed = Boolean(downloads);
   useEffect(() => {
     observeDownloads();
     return () => stopObserving.current?.();

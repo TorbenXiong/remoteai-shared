@@ -1,8 +1,8 @@
-import { AlertCircle, ArrowDown, CheckCircle2, Download, ExternalLink, FolderOpen, MoreVertical,
+import { AlertCircle, ArrowDown, CheckCircle2, Download, FolderOpen, MoreVertical,
   Pause, Play, RotateCw, Share2, Trash2 } from 'lucide-react';
 import { Dropdown } from 'antd';
 import { displayError } from '../../localization/browserClient';
-import { isMapDownload } from '../../mind-map/exportDownloads';
+import { DownloadOpenButton } from './DownloadOpenButton';
 import { exportTitleKey } from '../exportSource';
 import type { DownloadOperation, DownloadTask } from '../types';
 import { formatBytes } from '../DownloadCard';
@@ -17,7 +17,7 @@ export interface DownloadItemProps {
   task: DownloadTask; busy: boolean; connected: boolean; selected: boolean; selecting: boolean;
   retryAttempt: number; text: DownloadText; toggle: () => void;
   run: (task: DownloadTask, operation?: DownloadOperation) => void;
-  allowShare?: boolean; allowReveal?: boolean;
+  allowShare?: boolean; allowReveal?: boolean; externalOpenLabel?: string;
 }
 
 function TaskMenu({ task, busy, run, text, allowShare, retryAttempt }: DownloadItemProps) {
@@ -132,10 +132,7 @@ export function ReadyDownloadRow(props: DownloadItemProps) {
         count: task.sync.result.completedCount, skipped: task.sync.result.skippedCount })}</p>}
     </div>
     <div className="dw-row-actions">
-      {!task.sync && <><button type="button" className="dw-button dw-open" onClick={() => run(task, 'open')}
-        title={isMapDownload(task) ? text('client.mindMap.importMapHint') : undefined}
-        disabled={busy || task.status === 'saving'}><ExternalLink size={17} />
-        {text('client.portForwarding.open')}</button>
+      {!task.sync && <><DownloadOpenButton {...props} />
       {allowReveal && <button type="button" className="dw-button" onClick={() => run(task, 'reveal')}
         disabled={busy || task.status === 'saving'}><FolderOpen size={17} />
         {text('client.projectBrowser.openInExplorer')}</button>}

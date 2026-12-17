@@ -15,6 +15,7 @@ import './taskItems.css';
 interface WorkspaceProps {
   tasks: DownloadTask[]; owner: string; busy: boolean; error: string; text?: DownloadText;
   run: DownloadItemProps['run']; removeTasks: (ids: string[]) => void;
+  externalOpenLabel?: string;
   onBack?: () => void; backLabel?: string; sources?: ReactNode; allowShare?: boolean; allowReveal?: boolean;
 }
 
@@ -23,7 +24,7 @@ const FILTER_LABELS = {
 };
 
 export function DownloadWorkspace({ tasks, owner, busy, error, run, removeTasks,
-  text = displayText, onBack, backLabel, sources, allowShare, allowReveal }: WorkspaceProps) {
+  text = displayText, onBack, backLabel, sources, allowShare, allowReveal, externalOpenLabel }: WorkspaceProps) {
   const [filter, setFilter] = useState<DownloadFilter>('all');
   const [sort, setSort] = useState<DownloadSort>('recent');
   const [query, setQuery] = useState('');
@@ -43,7 +44,8 @@ export function DownloadWorkspace({ tasks, owner, busy, error, run, removeTasks,
     });
   };
   const itemProps = (task: DownloadTask): DownloadItemProps => ({
-    task, busy, text, run, allowShare, allowReveal, selecting, selected: selection.selected.has(task.id),
+    task, busy, text, run, allowShare, allowReveal, externalOpenLabel, selecting,
+    selected: selection.selected.has(task.id),
     toggle: () => { setBatch(true); selection.toggle(task.id); },
     connected: downloadManager.taskConnected(task),
     retryAttempt: downloadManager.retryAttempt(task.id),

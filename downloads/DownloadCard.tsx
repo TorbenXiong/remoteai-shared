@@ -3,6 +3,7 @@ import { Download, ExternalLink, FileImage, FileText, Network, Pause, Play, Shar
 import { displayText, displayError } from '../localization/browserClient';
 import type { DownloadTask } from './types';
 import { archivePercent, archiveStatus } from '../remote-chat/archiveDownload';
+import { canPreviewCompletedDownload } from './previewCompletedDownload';
 import { canShareDownload } from './shareDownload';
 import { downloadCompletionDetails } from './completion';
 import { isMapDownload } from '../mind-map/exportDownloads';
@@ -37,12 +38,14 @@ export function DownloadCard({ task, busy, connected, action, open, share, remov
     <ExternalLink size={17} />{text('client.portForwarding.open')}</button>);
   const deleteButton = <button type="button" className="download-button download-danger" disabled={busy}
     onClick={remove}><Trash2 size={17} />{text('client.projectBrowser.deleted')}</button>;
-  const card = titleKey ? 'download-card download-export' : 'download-card';
+  const compact = !!titleKey || (completed && !!openMenu && !task.sync && canPreviewCompletedDownload(task, 'direct'));
+  const card = compact ? 'download-card download-export' : 'download-card';
   return <article className={`${card}${toggleSelection ? ' is-selectable' : ''}${selected ? ' is-selected' : ''}`}
     aria-label={task.name} onClick={event => {
       if (!busy && !(event.target as HTMLElement).closest('button, input')) toggleSelection?.();
     }}>
-    {titleKey ? <ExportDetails task={task} selection={selection} text={text} title={text(titleKey)} />
+    {compact ? <ExportDetails task={task} selection={selection} text={text}
+      title={titleKey ? text(titleKey) : task.source.deviceName} />
       : <TransferDetails task={task} selection={selection} text={text} completed={completed} />}
     {completion?.summary && <p className="download-completion">{completion.summary}</p>}
     {task.message && task.status !== 'completed' && <p role="status" className="download-notice">
@@ -51,14 +54,14 @@ export function DownloadCard({ task, busy, connected, action, open, share, remov
       ? 'client.downloads.browser.unavailable' : task.source.attachment
       ? 'client.lounge.fileUnavailable' : 'client.downloads.reconnectToTheOriginalComputerToResume')}</p>}
     <div className="download-actions">
-      {titleKey ? deleteButton : openButton}
+      {compact ? deleteButton : openButton}
       {completed && !task.sync && !task.browser && share && canShareDownload(task) &&
         <button type="button" className="download-button" onClick={share} disabled={busy || task.status === 'saving'}>
           <Share2 size={17} />{text("client.downloads.share")}</button>}
       {!(completed && (task.sync || task.browser)) && <button type="button" className="download-button" onClick={action}
         disabled={busy || task.status === 'saving' || (!running && !completed && !connected)}>
         <Icon size={17} />{text(label)}</button>}
-      {titleKey ? openButton : deleteButton}
+      {compact ? openButton : deleteButton}
     </div>
   </article>;
 }

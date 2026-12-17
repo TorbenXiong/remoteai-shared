@@ -55,6 +55,8 @@
 .browser-tab-empty { grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-secondary, #667085); }
 .browser-gesture-edge { position: absolute; top: 0; bottom: 0; width: 24px; z-index: 2;
   touch-action: pan-y; overscroll-behavior-x: none; }
+/* Toolbar taps take priority over edge swipes. Keep navigation gestures along the document itself. */
+.pm-browser-pages:has(> .browser-gesture-edge) .file-pdf-toolbar { position: relative; z-index: 3; }
 .browser-gesture-left { left: 0; }
 .browser-gesture-right { right: 0; }
 .browser-site-desktop .pm-browser-surface { overflow: hidden; }

@@ -57,6 +57,11 @@
   line-height: 1.6; white-space: nowrap; overflow-x: auto; scrollbar-width: thin; }
 .dw-row-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
 .dw-row-actions .dw-open { color: var(--dw-accent); }
+.dw-open-pdf { display: inline-flex; }
+.dw-open-pdf .dw-open:first-child { border-end-end-radius: 0; border-start-end-radius: 0; }
+.dw-open-pdf .dw-open:last-child { border-inline-start: 0; padding-inline: 6px;
+  border-end-start-radius: 0; border-start-start-radius: 0; }
+.dw-open[aria-expanded="true"] { background: var(--dw-soft); }
 .dw-row-notice { grid-column: 3 / -1; }
 .dw-row-notice .dw-notice { margin-top: 0; }
 @container (max-width: 1150px) {

@@ -4,6 +4,7 @@ import { useWebsiteTabs } from '../file-preview/workspace/useWebsiteTabs';
 import type { BrowserResource } from '../file-preview/workspace/browserResources';
 import type { BrowserClient, ManagedBrowserTab } from './automation';
 import { BrowserClientContext } from '../file-preview/workspace/browserClient';
+import { PdfDownloads } from '../downloads/PdfDownloads';
 
 export const BrowserNavigationContext = createContext<{
   browser: ReturnType<typeof useWebsiteTabs>;
@@ -13,7 +14,9 @@ export const BrowserNavigationContext = createContext<{
 } | null>(null);
 
 /** Application-owned tabs survive leaving a conversation and reserve a new tab for every preview click. */
-export function BrowserNavigationProvider({ children, onOpen }: { children: ReactNode; onOpen: () => void }) {
+export function BrowserNavigationProvider({ children, onOpen, downloadOwner }: {
+  children: ReactNode; onOpen: () => void; downloadOwner?: string;
+}) {
   const browser = useWebsiteTabs({ reuseTabs: false });
   const client = useContext(BrowserClientContext);
   const subscriptions = useRef(new Map<BrowserClient, () => void>()).current;
@@ -45,6 +48,7 @@ export function BrowserNavigationProvider({ children, onOpen }: { children: Reac
       browser.adopt(tab, owner, reveal); if (reveal) onOpen();
     },
   }), [browser, onOpen]);
-  return <BrowserNavigationContext.Provider value={value}><ImageAnnotationsProvider>{children}</ImageAnnotationsProvider>
+  return <BrowserNavigationContext.Provider value={value}>
+    <PdfDownloads owner={downloadOwner}><ImageAnnotationsProvider>{children}</ImageAnnotationsProvider></PdfDownloads>
   </BrowserNavigationContext.Provider>;
 }

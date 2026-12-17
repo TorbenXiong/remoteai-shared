@@ -2,6 +2,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import type { BrowserSurfaceProps } from '../../provider-market/ProviderBrowser';
 import { WebsiteBrowserSurface } from './ManagedBrowserSurface';
 import type { FilePreviewTarget } from './usePreviewHistory';
+import './websitePreview.css';
 export { fileResourceUrl } from '../resourceAddress';
 
 export interface BrowserResource {
