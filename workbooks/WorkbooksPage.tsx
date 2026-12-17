@@ -1,34 +1,30 @@
 import { useMemo } from 'react';
 import { Input, Modal, Spin, theme } from 'antd';
-import { ChevronLeft, Download, FileSpreadsheet, LayoutGrid, LockKeyhole, Pencil, Plus, Search,
+import { ChevronLeft, CloudOff, Download, FileSpreadsheet, LayoutGrid, LockKeyhole, Pencil, Plus, RefreshCw, Search,
   Trash2, Upload, X } from 'lucide-react';
 import { ThreadContextMenu } from '../chat/ThreadContextMenu';
-import { randomUUID } from '../crypto/randomUUID';
 import { displayText as t } from '../localization/messages';
 import { BrowserEditor } from './BrowserEditor';
-import { browserWorkbookFiles } from './browserFiles';
-import { browserWorkbooks } from './browserStore';
-import { WorkbookLibrary } from './library';
+import type { WorkbookLibrary } from './library';
 import { maxNameLength, workbookName, type WorkbookInfo } from './model';
+import { localBrowserWorkbooks } from './useBrowserWorkbooks';
 import { useWorkbooks, type WorkbookView } from './useWorkbooks';
 import './workbooks.less';
 
-interface Props {
-  scope: string;
-  owner: string;
+type Props = {
   mobile?: boolean;
   onBack(): void;
-}
+} & ({ library: WorkbookLibrary; scope?: never; owner?: never }
+  | { library?: never; scope: string; owner: string });
 
-export function WorkbooksPage({ scope, owner, mobile = false, onBack }: Props) {
-  const library = useMemo(() => new WorkbookLibrary({
-    store: browserWorkbooks(scope), files: browserWorkbookFiles(owner), randomId: randomUUID,
-  }), [scope, owner]);
+export function WorkbooksPage({ library: provided, scope, owner, mobile = false, onBack }: Props) {
+  const library = useMemo(() => provided ?? localBrowserWorkbooks(scope, owner), [provided, scope, owner]);
   const view = useWorkbooks(library, onBack);
   // Start the local editor while the list is open so the first selection also works after disconnecting.
   const preload = view.active && library.loaded && !library.issue;
   const { token } = theme.useToken();
   return <section className={mobile ? 'workbook-page workbook-phone' : 'workbook-page'} hidden={!view.active}
+    aria-busy={library.locked}
     style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={t('client.workbooks.title')}>
     {(!mobile || !view.current) && <Library view={view} mobile={mobile} />}
     <div className="workbook-space" hidden={mobile && !view.current}>
@@ -45,7 +41,7 @@ function Welcome({ view, mobile }: { view: WorkbookView; mobile?: boolean }) {
   return <div className="workbook-welcome">
     <div><Icon size={36} /></div>
     <strong>{t(view.library.rows.length ? 'client.workbooks.select' : 'client.workbooks.empty')}</strong>
-    <p>{t('client.workbooks.localOnly')}</p>
+    <p>{view.hint}</p>
     <button type="button" className="workbook-create" disabled={!view.library.loaded || view.library.locked}
       onClick={() => view.run('create')}><Plus size={17} />{t('client.workbooks.create')}</button>
   </div>;
@@ -54,13 +50,11 @@ function Welcome({ view, mobile }: { view: WorkbookView; mobile?: boolean }) {
 function Notice({ view }: { view: WorkbookView }) {
   if (!view.message) return null;
   const { library } = view;
-  const retry = library.issue === 'saveFailed' || library.issue === 'loadFailed';
+  const close = t(library.fetching ? 'client.workbooks.cancel' : 'client.workbooks.dismiss');
   return <div role="status" className="workbook-notice">
     <span>{view.message}</span>
-    {retry && <button type="button" onClick={() => library.loaded ? void library.flush() : void library.refresh()}>
-      {t('client.workbooks.retry')}
-    </button>}
-    <button type="button" aria-label={t('client.workbooks.dismiss')} onClick={view.dismiss}><X size={16} /></button>
+    {view.action && <button type="button" onClick={view.action}>{view.label}</button>}
+    <button type="button" aria-label={close} onClick={view.dismiss}><X size={16} /></button>
   </div>;
 }
 
@@ -72,6 +66,11 @@ function Library({ view, mobile }: { view: WorkbookView; mobile: boolean }) {
       <button type="button" onClick={() => view.current ? void library.leave(view.onBack) : view.onBack()}
         aria-label={t('client.discovery.back')}><ChevronLeft size={22} /></button>
       <h1>{t('client.workbooks.title')}</h1>
+      {library.signedIn && <button type="button" title={t('client.workbooks.refresh')}
+        aria-label={t('client.workbooks.refresh')} disabled={library.syncing || library.fetching}
+        onClick={() => void library.refresh()}>
+        {library.syncing ? <Spin size="small" /> : <RefreshCw size={16} />}
+      </button>}
       <button type="button" title={t('client.workbooks.import')} aria-label={t('client.workbooks.import')}
         disabled={disabled} onClick={() => run('import')}><Upload size={18} /></button>
       <button type="button" title={t('client.workbooks.create')} aria-label={t('client.workbooks.create')}
@@ -89,7 +88,7 @@ function Library({ view, mobile }: { view: WorkbookView; mobile: boolean }) {
       {rows.map(row => <Row key={row.id} {...{ row, view, mobile }} />)}
     </div>
     {(view.current || mobile && !!library.rows.length) && <footer>
-      <LockKeyhole size={14} />{t('client.workbooks.localOnly')}
+      {library.offline ? <CloudOff size={14} /> : <LockKeyhole size={14} />}{view.hint}
     </footer>}
   </aside>;
 }
@@ -110,7 +109,7 @@ function Row({ row, view, mobile }: { row: WorkbookInfo; view: WorkbookView; mob
       onClick={() => void library.open(row.id)}>
       <RowIcon size={19} />
       <span><strong>{row.name}</strong>
-        <small>{t(selected && library.session?.saving ? 'client.workbooks.saving' : 'client.workbooks.saved')}</small>
+        <small>{view.status(row)}</small>
         <time>{view.date.format(row.updated)}</time>
       </span>
     </button>
@@ -128,7 +127,7 @@ function FileDialog({ view, mobile }: { view: WorkbookView; mobile: boolean }) {
     okButtonProps={{ danger: deleting, disabled, autoInsertSpace: mobile ? false : undefined }}
     cancelButtonProps={mobile ? { autoInsertSpace: false } : undefined}
     onCancel={view.cancel} onOk={view.confirm}>
-    {deleting ? t('client.workbooks.confirmDelete', { name: dialog.info.name })
+    {deleting ? view.deletePrompt
       : <Input value={name} autoFocus maxLength={maxNameLength} aria-label={t('client.workbooks.name')}
         onFocus={event => event.target.select()} onChange={event => view.setName(event.target.value)}
         onPressEnter={() => { if (!disabled) view.confirm(); }} />}

@@ -1,4 +1,5 @@
-import type { WorkbookData, WorkbookInfo, WorkbookStore } from './model';
+import type { WorkbookData, WorkbookInfo } from './model';
+import type { Update, WorkbookDatabase } from './store';
 
 let connection: Promise<IDBDatabase> | undefined;
 const index = 'workbooks';
@@ -31,24 +32,30 @@ async function transaction<T>(mode: IDBTransactionMode, start: (tx: IDBTransacti
   });
 }
 
-function mutate(scope: string, info: WorkbookInfo, remove: boolean, bytes?: Uint8Array) {
+function mutate(scope: string, id: string, update: Update) {
   return transaction('readwrite', tx => {
-    const key = [scope, info.id];
+    const key = [scope, id];
     const meta = tx.objectStore(index);
     const content = tx.objectStore(bodies);
     const before = meta.get(key);
     let applied = false;
     before.onsuccess = () => {
-      const current: WorkbookInfo | undefined = before.result;
-      const expected = remove ? info.version : info.version - 1;
-      if ((current?.version ?? 0) !== expected || (!current && !bytes)) return;
-      if (remove) {
-        meta.delete(key);
-        content.delete(key);
-      } else {
-        meta.put(info, key);
-        if (bytes) content.put(bytes, key);
+      const change = update(before.result);
+      if (!change) return;
+      const { info, bytes, fork } = change;
+      if (fork) {
+        const target = [scope, fork.id];
+        const original = content.get(key);
+        original.onsuccess = () => {
+          if (!original.result) return tx.abort();
+          meta.add(fork, target);
+          content.add(original.result, target);
+        };
       }
+      if (info) meta.put(info, key);
+      else meta.delete(key);
+      if (bytes) content.put(bytes, key);
+      else if (!info || fork || bytes === null) content.delete(key);
       applied = true;
     };
     return () => applied;
@@ -56,7 +63,7 @@ function mutate(scope: string, info: WorkbookInfo, remove: boolean, bytes?: Uint
 }
 
 /** Listing titles never loads the compressed packages into memory. */
-export function browserWorkbooks(scope: string): WorkbookStore {
+export function browserWorkbooks(scope: string): WorkbookDatabase {
   return {
     list: () => transaction('readonly', tx => {
       const query = tx.objectStore(index).getAll(IDBKeyRange.bound([scope], [scope, []]));
@@ -67,7 +74,6 @@ export function browserWorkbooks(scope: string): WorkbookStore {
       const bytes = tx.objectStore(bodies).get([scope, id]);
       return () => info.result && bytes.result ? { info: info.result, bytes: bytes.result } : undefined;
     }),
-    write: (info, bytes) => mutate(scope, info, false, bytes),
-    remove: info => mutate(scope, info, true),
+    mutate: (id, update) => mutate(scope, id, update),
   };
 }
