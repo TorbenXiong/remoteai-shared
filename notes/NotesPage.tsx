@@ -1,13 +1,14 @@
 import { Input, type InputRef, Modal, Spin, theme, Typography } from 'antd';
 import { useRef } from 'react';
-import { ArrowLeft, Check, ChevronLeft, Clipboard, Download, FileDown, FileText, LockKeyhole, NotebookPen,
-  Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
-import { ThreadContextMenu } from '../chat/ThreadContextMenu';
+import { ArrowLeft, Check, ChevronLeft, Clipboard, Download, FileDown, LockKeyhole, NotebookPen,
+  Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { copyText } from '../clipboard';
 import { displayText as t } from '../localization/messages';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { NoteLibrary } from './library';
-import { noteActions, useNotes, type NoteDownloads, type NotesView } from './useNotes';
+import { useNotes, type NoteDownloads, type NotesView } from './useNotes';
+import { useTreeDrag } from './useTreeDrag';
+import { DestinationList, DragPreview, NoteRow, TreeTools } from './NoteTree';
 import { BrowserEditor } from './BrowserEditor';
 import { browserNoteFiles, useNoteDrop } from './browserFiles';
 import './notes.less';
@@ -35,14 +36,15 @@ export function NotesPage({ library, onBack, downloads, mobile = false, nativeDr
 function NoteDialog({ dialog, mobile }: { dialog: NonNullable<NotesView['dialog']>; mobile: boolean }) {
   const { heading, submit, deleting, cancel, confirm, busy, disabled } = dialog;
   const field = useRef<InputRef>(null);
-  const label = t('client.notes.titleHint');
+  const { label } = dialog;
   return <Modal open centered width={mobile ? 'min(90%, 380px)' : 380} title={heading}
     afterOpenChange={open => { if (open) field.current?.focus({ cursor: 'all' }); }}
-    className={mobile ? 'notes-mobile-dialog' : undefined} closable={!mobile && !busy}
+    className={[mobile && 'notes-mobile-dialog', dialog.choices && 'notes-move-dialog'].filter(Boolean).join(' ')}
+    closable={!mobile && !busy}
     onCancel={cancel} cancelText={t('client.notes.cancel')} onOk={confirm} okText={submit} confirmLoading={busy}
     okButtonProps={{ danger: deleting, disabled, autoInsertSpace: mobile ? false : undefined }}
     cancelButtonProps={{ disabled: busy, autoInsertSpace: mobile ? false : undefined }}>
-    {deleting ? <>
+    {dialog.choices ? <DestinationList dialog={dialog} /> : deleting ? <>
       <strong className="notes-delete-target">{dialog.title}</strong>
       {dialog.message}
     </> : <Input ref={field} aria-label={label} placeholder={label} value={dialog.value} disabled={busy}
@@ -86,7 +88,8 @@ function Notice({ view }: { view: NotesView }) {
 
 function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
   const { entries, library } = view;
-  return <aside className="notes-library">
+  const drag = useTreeDrag(view);
+  return <aside className="notes-library" onPointerDownCapture={drag.start}>
     <header className="notes-heading">
       <button type="button" aria-label={t('client.discovery.back')} onClick={view.onBack}>
         <ChevronLeft size={22} />
@@ -103,33 +106,17 @@ function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
       <input type="search" value={view.search} placeholder={t('client.notes.search')}
         aria-label={t('client.notes.search')} onChange={event => view.setSearch(event.currentTarget.value)} />
     </label>
+    <TreeTools view={view} />
     {!view.row && <Notice view={view} />}
-    <div className="notes-rows" aria-label={t('client.notes.title')}>
+    <div className="notes-rows" role="tree" aria-label={t('client.notes.title')}>
       {!library.loaded && !library.storageError && <Spin />}
       {library.loaded && !entries.length && (view.search.trim() ? <p>{t('client.notes.noResults')}</p>
         : mobile ? <Welcome view={view} /> : null)}
       {entries.map(item => <NoteRow key={item.id} item={item} view={view} mobile={mobile} />)}
     </div>
+    <DragPreview preview={drag.preview} />
     {(view.row || mobile && entries.length > 0) && <footer><LockKeyhole size={14} />{view.privacy}</footer>}
   </aside>;
-}
-
-function NoteRow({ item, view, mobile }: { item: NotesView['entries'][number]; view: NotesView; mobile: boolean }) {
-  const { files, library } = view;
-  const menu = mobile ? 'notes-file-menu notes-mobile-menu' : 'notes-file-menu';
-  const icons = { rename: Pencil, import: Upload, export: Download, delete: Trash2 };
-  const items = noteActions(view, item.id).map(({ key, label, run }) => {
-    const Icon = icons[key];
-    return { key, label, icon: <Icon size={mobile ? 18 : 16} />, danger: key === 'delete',
-      disabled: files.busy, onClick: run };
-  });
-  return <ThreadContextMenu disabled={!view.active || !!view.dialog} overlayClassName={menu} menu={{ items }}>
-    <button className="notes-row" type="button" aria-current={item.selected} aria-keyshortcuts="Shift+F10"
-      onClick={() => void library.open(item.id)}>
-      {item.local ? <FileText size={19} /> : <FileDown size={19} />}
-      <span><strong>{item.title}</strong><small>{item.status}</small><time>{item.date}</time></span>
-    </button>
-  </ThreadContextMenu>;
 }
 
 function NoteEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {

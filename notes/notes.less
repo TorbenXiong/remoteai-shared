@@ -21,6 +21,7 @@
 
   &[hidden] { display: none; }
   .notes-drop {
+    pointer-events: none;
     position: absolute; inset: 8px; z-index: 1; display: grid; place-items: center; text-align: center;
     border: 2px dashed var(--note-accent); border-radius: 12px; color: var(--note-accent);
     background: color-mix(in srgb, var(--note-paper) 94%, var(--note-accent));
@@ -59,7 +60,7 @@
   h1 { margin: 0; font-size: 1.25em; font-weight: 650; color: var(--note-ink); flex: 1; }
   .notes-status { flex: 1; min-width: 0; color: var(--note-muted); overflow-wrap: anywhere; }
   .notes-search {
-    display: flex; align-items: center; gap: 8px; margin: 2px 14px 12px;
+    display: flex; align-items: center; gap: 8px; margin: 2px 14px 2px;
     border: 1px solid var(--note-line); border-radius: 9px; padding: 7px 10px;
     color: var(--note-muted); background: var(--note-paper);
     &:focus-within { border-color: var(--note-accent); }
@@ -73,7 +74,7 @@
     > .ant-spin { width: 100%; padding-top: 22px; }
   }
   .notes-row {
-    width: calc(100% - 20px); margin: 2px 10px; border-radius: 10px; padding: 12px 10px;
+    width: 100%; border-radius: 10px; padding: 12px 10px;
     align-items: flex-start; gap: 10px; text-align: start;
     > svg { margin-top: 2px; color: var(--note-accent); }
     > span { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 4px 8px; }
@@ -161,12 +162,12 @@
   .notes-heading .notes-add { color: var(--note-accent); }
   h1 { font-size: 18px; }
   .notes-search {
-    padding: 10px 12px; margin: 4px 16px 12px;
+    padding: 10px 12px; margin: 4px 16px 2px;
     background: var(--app-elevated, #f3f6f5); border: 0;
     input { font-size: 16px; }
   }
   .notes-row {
-    width: 100%; margin: 0; padding: 14px 18px; gap: 12px; border-radius: 0;
+    padding: 14px 18px; gap: 12px; border-radius: 0;
     strong { font-size: 17px; }
     > span { justify-content: space-between; }
     small, time { font-size: 13px; }
@@ -179,3 +180,5 @@
   .notes-status { font-size: 13px; }
   footer { font-size: 13px; }
 }
+
+@import './tree.less';
