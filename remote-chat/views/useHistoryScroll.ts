@@ -1,19 +1,20 @@
-import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent, type TouchEvent, type WheelEvent } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ChatMessagesProps } from '../client/messageProps';
-import { isNearHistoryStart, shouldFollowScroll, shouldShowScrollToBottom }
+import { historyEndId } from '../historyPage';
+import { isNearHistoryEnd, isNearHistoryStart, shouldFollowScroll, shouldShowScrollToBottom }
   from '../../chat/scrollPosition';
 import { useScrollMovement } from '../../chat/useScrollMovement';
 import { restoreVirtualScroll, useVirtualScroll } from '../../chat/virtualScroll';
-import { useHistoryPull } from '../../chat/useHistoryPull';
+import { useHistoryGestures, useShortHistoryFollow } from '../../chat/useHistoryGestures';
+import { useNewerHistory } from '../../chat/useNewerHistory';
 import { useHistoryContinuation } from '../../chat/useHistoryContinuation';
 import { useCommittedCallback } from '../../chat/useCommittedCallback';
-import { canScrollWithin } from '../../chat/canScrollWithin';
 import { useReadingPosition } from './useReadingPosition';
 
 const TOP_TOLERANCE = 1;
 
 export function useHistoryScroll(
-  { thread, loading, loadingMore, hasMore, loadOlder, historyLoad, scrollPositions, showLatest,
+  { thread, loading, loadingMore, hasMore, loadOlder, loadNewer, historyLoad, scrollPositions, showLatest,
     hasNewer = Boolean(showLatest) }: ChatMessagesProps,
 ) {
   const list = useRef<HTMLDivElement>(null);
@@ -55,28 +56,46 @@ export function useHistoryScroll(
       offset: list.current.scrollTop, viewportHeight: list.current.clientHeight,
     })),
   });
-  const pull = useHistoryPull(() => Boolean(list.current && list.current.scrollTop <= TOP_TOLERANCE), more);
-  const touchPoint = (event: TouchEvent<HTMLDivElement>) => {
-    const touch = event.touches.length === 1 ? event.touches[0] : undefined;
-    return touch && !event.defaultPrevented && !canScrollWithin(event.target, event.currentTarget, -1)
-      ? { x: touch.pageX, y: touch.pageY } : undefined;
+  const pause = () => {
+    following.current = false;
+    remember();
   };
-  const onTouchStart = (event: TouchEvent<HTMLDivElement>) => pull.begin(touchPoint(event));
-  const onTouchMove = (event: TouchEvent<HTMLDivElement>) => pull.move(touchPoint(event));
+  const nearEnd = () => Boolean(list.current && isNearHistoryEnd({ contentHeight: list.current.scrollHeight,
+    offset: list.current.scrollTop, viewportHeight: list.current.clientHeight }));
+  const newer = useNewerHistory({
+    threadId: thread?.id, latestItemId: hasNewer ? historyEndId(thread?.turns) : undefined,
+    loading: Boolean(loading || loadingMore), loadNewer: hasNewer ? loadNewer : undefined, nearEnd, pause,
+  });
+  const gestures = useHistoryGestures({
+    atTop: () => Boolean(list.current && list.current.scrollTop <= TOP_TOLERANCE),
+    atBottom: () => hasNewer && nearEnd(), older: more, newer: newer.request,
+    onUp: () => { newer.cancel(); pause(); },
+  });
+  useShortHistoryFollow(list, thread?.id, hasNewer, () => {
+    if (following.current) return;
+    following.current = true;
+    positions.forget(scope.current);
+    showLatest?.();
+  });
   const onScroll = useCommittedCallback(() => {
     const node = list.current;
     if (!node?.clientHeight) return;
     const offsetChange = movement.read(node);
     // Layout and resize effects already remember their restored position before the scroll event arrives.
     if (offsetChange === 0) return;
+    const paused = !following.current;
     following.current = !hasNewer && shouldFollowScroll({ contentHeight: node.scrollHeight,
       viewportHeight: node.clientHeight, offset: node.scrollTop, movement: offsetChange });
     if (following.current) {
       positions.forget(scope.current);
-      if (loadingMore) showLatest?.();
+      if (paused || loadingMore) showLatest?.();
     } else remember();
     updateScrollButton();
-    if (offsetChange < 0 && isNearHistoryStart({ offset: node.scrollTop, viewportHeight: node.clientHeight })) more();
+    if (offsetChange > 0) newer.request();
+    else {
+      newer.cancel();
+      if (isNearHistoryStart({ offset: node.scrollTop, viewportHeight: node.clientHeight })) more();
+    }
   });
   const follow = useCallback(() => {
     const node = list.current;
@@ -98,17 +117,8 @@ export function useHistoryScroll(
     if (list.current) observer.observe(list.current);
     return () => observer.disconnect();
   }, [follow]);
-  const onWheel = (event: WheelEvent<HTMLDivElement>) => {
-    if (event.deltaY >= 0 || event.ctrlKey || event.defaultPrevented
-      || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
-    if (canScrollWithin(event.target, event.currentTarget, event.deltaY)) return;
-    following.current = false;
-    remember();
-    if (event.currentTarget.scrollTop > 0) return;
-    // At the top (including short histories), upward wheels do not produce a scroll event.
-    more();
-  };
   const toBottom = () => {
+    newer.cancel();
     positions.forget(scope.current);
     following.current = true;
     setShowBottom(false);
@@ -122,6 +132,5 @@ export function useHistoryScroll(
     remember();
   };
   return { list, content, body, following, restoreReading: restore,
-    onScroll, onWheel, more, showBottom, toBottom, onDisclosureClick,
-    onTouchStart, onTouchMove, onTouchEnd: pull.clear, onTouchCancel: pull.clear };
+    onScroll, more, showBottom, toBottom, onDisclosureClick, ...gestures };
 }

@@ -315,8 +315,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       <ChatMessages thread={state.olderView?.thread ?? thread} offline={!ready}
         active={conversationActive && foreground}
         welcome={!hub.installed && !hub.id ? <div className="cli-gui-install-region"><CliInstaller /></div> : undefined}
-        hasNewer={Boolean(state.olderView || cli.state.olderView)}
-        showLatest={cli.state.olderView ? cli.controller.showLatest : controller.showLatest}
+        hasNewer={Boolean(hub.loadNewer)} loadNewer={hub.loadNewer} showLatest={hub.showLatest}
         scrollPositions={controller.scrollPositions}
         footer={scrollableComposer ? composer : undefined}
         renderUserMessage={!codexActions ? undefined : renderUserMessage ?? (desktop ? props =>

@@ -20,7 +20,7 @@ export function processHistoryWork(work: HistoryWork, hash = contentHash): Histo
     return reference;
   });
   // Budget the wire representation: image bytes live on the host and never occupy the client's history window.
-  const { thread, cut } = work.window?.bounded ? residentHistory(snapshot, work.window.older)
+  const { thread, cut } = work.window?.bounded ? residentHistory(snapshot, work.window.older || work.window.newer)
     : { thread: snapshot, cut: false };
   return { action: 'delta', delta: historyDelta(thread, work.known, hash), images,
     page: residentPage(thread, false), cut };
