@@ -3,7 +3,6 @@ import { message } from 'antd';
 import { PdfDownloadContext, type PdfDownload } from '../file-preview/PdfDownload';
 import { uiText } from '../localization/uiText';
 import { animateDownloadToNavigation, downloadOrigin } from './downloadFeedback';
-import { downloadManager } from './manager';
 import { portableFilename } from './portableFilename';
 
 /** Preserve the exact bytes shown to the user, even if the remote file changes or goes offline. */
@@ -11,6 +10,9 @@ export function managedPdfDownload(owner: string, deviceName?: string): PdfDownl
   return async (file, name, button) => {
     const origin = downloadOrigin({ currentTarget: button });
     const path = portableFilename(/\.pdf$/i.test(name) ? name : name + '.pdf');
+    // Chat links also import the navigation context. Load the manager and mobile
+    // sharing dependencies only when the reader actually saves a PDF.
+    const { downloadManager } = await import('./manager');
     await downloadManager.addExport({ owner, deviceId: 'browser', scope: 'computer', path,
       deviceName: deviceName || uiText('client.configLabels.builtInBrowser') },
     file.slice(0, file.size, 'application/pdf'));
