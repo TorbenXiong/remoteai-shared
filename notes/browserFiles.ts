@@ -35,7 +35,7 @@ export function useNoteDrop(view: NotesView, native?: NativeFileDrop) {
   const target = useRef<HTMLElement>(null);
   const { active, files, library } = view;
   const drop = useFileDrop({
-    target, active, scope: library.options.scope, disabled: files.busy || !library.loaded || view.deleting,
+    target, active, scope: library.options.scope, disabled: files.busy || !library.loaded || !!view.dialog,
     subscribe: native?.subscribe,
     addFiles: selected => files.importFiles(async () => browserMarkdown(selected)),
     addPaths: native && (async (paths, current) => {

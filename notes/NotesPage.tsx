@@ -1,12 +1,13 @@
-import { Modal, Spin, theme } from 'antd';
+import { Input, type InputRef, Modal, Spin, theme, Typography } from 'antd';
+import { useRef } from 'react';
 import { ArrowLeft, Check, ChevronLeft, Clipboard, Download, FileDown, FileText, LockKeyhole, NotebookPen,
-  Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
+  Pencil, Plus, RefreshCw, Search, Trash2, Upload, X } from 'lucide-react';
 import { ThreadContextMenu } from '../chat/ThreadContextMenu';
 import { copyText } from '../clipboard';
 import { displayText as t } from '../localization/messages';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { NoteLibrary } from './library';
-import { useNotes, type NoteDownloads, type NotesView } from './useNotes';
+import { noteActions, useNotes, type NoteDownloads, type NotesView } from './useNotes';
 import { BrowserEditor } from './BrowserEditor';
 import { browserNoteFiles, useNoteDrop } from './browserFiles';
 import './notes.less';
@@ -27,12 +28,28 @@ export function NotesPage({ library, onBack, downloads, mobile = false, nativeDr
       {view.row ? <NoteEditor view={view} mobile={mobile} nativeDrop={!!nativeDrop} /> : <Welcome view={view} />}
     </div>}
     {drop.dragging && <div className="notes-drop"><span><Upload size={22} />{t('client.notes.drop')}</span></div>}
-    <Modal open={view.deleting} title={t('client.notes.delete')} width={380} centered
-      onCancel={view.cancel} onOk={view.remove} cancelText={t('client.notes.cancel')}
-      okText={t('client.notes.delete')} okButtonProps={{ danger: true }}>
-      {view.deleteMessage}
-    </Modal>
+    {view.dialog && <NoteDialog dialog={view.dialog} mobile={mobile} />}
   </section>;
+}
+
+function NoteDialog({ dialog, mobile }: { dialog: NonNullable<NotesView['dialog']>; mobile: boolean }) {
+  const { heading, submit, deleting, cancel, confirm, busy, disabled } = dialog;
+  const field = useRef<InputRef>(null);
+  const label = t('client.notes.titleHint');
+  return <Modal open centered width={mobile ? 'min(90%, 380px)' : 380} title={heading}
+    afterOpenChange={open => { if (open) field.current?.focus({ cursor: 'all' }); }}
+    className={mobile ? 'notes-mobile-dialog' : undefined} closable={!mobile && !busy}
+    onCancel={cancel} cancelText={t('client.notes.cancel')} onOk={confirm} okText={submit} confirmLoading={busy}
+    okButtonProps={{ danger: deleting, disabled, autoInsertSpace: mobile ? false : undefined }}
+    cancelButtonProps={{ disabled: busy, autoInsertSpace: mobile ? false : undefined }}>
+    {deleting ? <>
+      <strong className="notes-delete-target">{dialog.title}</strong>
+      {dialog.message}
+    </> : <Input ref={field} aria-label={label} placeholder={label} value={dialog.value} disabled={busy}
+      onChange={event => dialog.change(event.target.value)}
+      onPressEnter={event => { if (!event.nativeEvent.isComposing) void confirm(); }} />}
+    {dialog.error && <Typography.Text type="danger" role="alert">{dialog.error}</Typography.Text>}
+  </Modal>;
 }
 
 function Welcome({ view }: { view: NotesView }) {
@@ -100,12 +117,13 @@ function NoteList({ view, mobile }: { view: NotesView; mobile: boolean }) {
 function NoteRow({ item, view, mobile }: { item: NotesView['entries'][number]; view: NotesView; mobile: boolean }) {
   const { files, library } = view;
   const menu = mobile ? 'notes-file-menu notes-mobile-menu' : 'notes-file-menu';
-  return <ThreadContextMenu disabled={!view.active} overlayClassName={menu} menu={{ items: [
-    { key: 'import', icon: <Upload size={mobile ? 18 : 16} />, label: t('client.notes.import'),
-      disabled: files.busy, onClick: files.pick },
-    { key: 'export', icon: <Download size={mobile ? 18 : 16} />, label: t('client.notes.export'),
-      disabled: files.busy, onClick: () => files.exportNote(item.id) },
-  ] }}>
+  const icons = { rename: Pencil, import: Upload, export: Download, delete: Trash2 };
+  const items = noteActions(view, item.id).map(({ key, label, run }) => {
+    const Icon = icons[key];
+    return { key, label, icon: <Icon size={mobile ? 18 : 16} />, danger: key === 'delete',
+      disabled: files.busy, onClick: run };
+  });
+  return <ThreadContextMenu disabled={!view.active || !!view.dialog} overlayClassName={menu} menu={{ items }}>
     <button className="notes-row" type="button" aria-current={item.selected} aria-keyshortcuts="Shift+F10"
       onClick={() => void library.open(item.id)}>
       {item.local ? <FileText size={19} /> : <FileDown size={19} />}
@@ -130,7 +148,7 @@ function NoteEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boo
         {library.notice === 'copied' ? <Check size={18} /> : <Clipboard size={18} />}
       </button>
       <button type="button" title={t('client.notes.delete')} aria-label={t('client.notes.delete')}
-        className="notes-delete" onClick={view.askDelete}><Trash2 size={18} /></button>
+        className="notes-delete" onClick={() => row && view.ask('delete', row.id)}><Trash2 size={18} /></button>
     </header>
     <Notice view={view} />
     {view.newer && <div className="notes-notice"><span>{view.newer}</span>

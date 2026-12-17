@@ -26,7 +26,7 @@ function settings(host: HTMLIFrameElement, language: NotesView['language']) {
 }
 
 function shortcutFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFrameElement) {
-  if (!view.active || view.deleting || event.defaultPrevented) return;
+  if (!view.active || view.dialog || event.defaultPrevented) return;
   if (!event.ctrlKey && !event.metaKey && !event.altKey) return;
   const target = event.target;
   if (target !== document.body) {
@@ -61,7 +61,7 @@ export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; m
     };
     const receive = (event: MessageEvent) => {
       if (event.origin !== 'null' || event.source !== host.contentWindow || library.editorKey !== key) return;
-      if (event.data?.type === 'drop' && !nativeDrop && latest.current.active && !latest.current.deleting) {
+      if (event.data?.type === 'drop' && !nativeDrop && latest.current.active && !latest.current.dialog) {
         const files: unknown = event.data.files;
         if (Array.isArray(files) && files.every(file => file instanceof File)) {
           void latest.current.files.importFiles(async () => browserMarkdown(files));
