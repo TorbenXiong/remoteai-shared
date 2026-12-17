@@ -53,8 +53,36 @@
     small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--mail-muted); white-space: nowrap; }
   }
   .mail-folder-actions { flex: none; display: flex; align-items: center; gap: 8px; }
-  .mail-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain;
+  .mail-list { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; overflow-anchor: none;
     .thread-scrollbar(var(--mail-muted)); }
+  .mail-directory-skeleton {
+    pointer-events: none;
+    .mail-rail::before, .mail-folder-head::before {
+      content: ''; background: var(--mail-line); border-radius: 6px; height: 1em; width: 6em;
+    }
+    .mail-rail::before { width: 68%; height: 2.6em; margin: .65em 12px; }
+    .mail-search { height: calc(2.7em + 2px); }
+  }
+  .mail-list-skeleton {
+    flex: 1; min-height: 0; overflow: hidden; background: var(--mail-bg); pointer-events: none;
+    > div { display: flex; align-items: center; gap: 1em; height: 4.7em;
+      padding-inline: clamp(14px, 2.5%, 26px); border-bottom: 1px solid var(--mail-rule); }
+    > div::before, span::before, span::after { content: ''; background: var(--mail-line); }
+    > div::before { width: 2.6em; height: 2.6em; border-radius: 50%; }
+    span { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+    span::before, span::after { width: 36%; height: 10px; border-radius: 5px; }
+    span::after { width: 72%; }
+    > div:nth-child(even) span::after { width: 56%; }
+    @container (min-width: 920px) {
+      span { display: grid; grid-template-columns: 28% 1fr; gap: 14px; }
+      span::before { width: 62%; }
+    }
+    @media (max-width: 860px) {
+      > div { height: 72px; gap: 12px; padding-inline: 20px; border: 0; }
+      > div::before { width: 40px; height: 40px; }
+      span { align-self: stretch; justify-content: center; border-bottom: 1px solid var(--mail-rule); }
+    }
+  }
   .mail-row {
     display: flex; position: relative; align-items: center; gap: 1em; width: 100%;
     padding: .95em clamp(14px, 2.5%, 26px); min-height: 4.7em; border: 0;

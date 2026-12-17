@@ -9,6 +9,7 @@ import { MailAccounts } from './MailAccounts';
 import { MailFolderChoice } from './MailChoice';
 import { MailButton, MailHeading, MailWelcome } from './MailElements';
 import { MailInbox } from './MailInbox';
+import { MailListSkeleton } from './MailList';
 import { useMailbox } from './useMailbox';
 import type { MailboxCacheStorage } from './cache';
 import './mailbox.less';
@@ -59,6 +60,8 @@ export function MailboxPage({ client, openUrl, openConnectionUrl, openMessageUrl
     setPanel('read');
   };
   const hasInbox = Boolean(account || mail.allInboxes);
+  const placeholder = panel === 'list' && (!mail.catalogLoaded || mail.busy) && !mail.loadingMore && !mail.error &&
+    !mail.messages.length && <MailListSkeleton directory={desktop && !hasInbox} />;
   const loading = inbox && (mail.busy && !mail.loadingMore)
     || panel === 'connect' && mail.changingAccount || panel === 'compose' && mail.sending;
   const accountSwitch = <MailAccounts mail={mail} account={account} compact={!desktop}
@@ -96,11 +99,13 @@ export function MailboxPage({ client, openUrl, openConnectionUrl, openMessageUrl
       initialSubject={isReply ? replySubject(mail.message?.subject ?? '') : ''} onSent={() => {
         mail.closeMessage(); setSent(true); setPanel('list'); void mail.refreshMessages();
       }} />}
-    {inbox && hasInbox && <MailInbox mail={mail} refreshLoading={refreshLoading}
+    {!hasInbox && placeholder}
+    {inbox && hasInbox && <MailInbox mail={mail} refreshLoading={refreshLoading} placeholder={placeholder}
       desktop={desktop} reading={panel === 'read'} readerBack={readerBack} notificationAction={notificationAction}
       accountSwitch={accountSwitch} compose={() => compose(false)} read={read} openUrl={openMessageUrl ?? openUrl}
       handleAuxClick={!!openMessageUrl}
       downloadAttachment={mail.features.attachments ? downloadAttachment : undefined} reply={() => compose(true)} exitReader={list} />}
-    {panel === 'list' && !mail.accounts.length && !mail.busy && !mail.error && <MailWelcome action={add} />}
+    {panel === 'list' && mail.catalogLoaded && !mail.accounts.length && !mail.busy && !mail.error &&
+      <MailWelcome action={add} />}
   </section>;
 }

@@ -1,8 +1,10 @@
 import type { MailboxCacheStorage } from './cache';
 import { requestValue, useMailRecords } from './browserCacheRecords';
+import type { MailRecordChange, MailRecordEdit, MailRecordMode } from './cacheRecords';
 
 interface Owner { id: string; key: CryptoKey; detailEpoch: number }
 interface Ciphertext { iv: ArrayBuffer; bytes: ArrayBuffer; revision: number }
+interface Bundle { owner: Owner; index?: Ciphertext; list?: Ciphertext }
 const sessions = new Map<string, BrowserMailboxCache>();
 const removals = new Map<string, Promise<void>>();
 const encoder = new TextEncoder();
@@ -15,6 +17,20 @@ export function mailboxCacheScope(baseUrl?: string | null, userId?: string | nul
 
 function getOwner(store: IDBObjectStore, scope: string): Promise<Owner | undefined> {
   return requestValue(store.get([scope, 'owner']));
+}
+
+function detailRange(scope: string, prefix: string) {
+  return IDBKeyRange.bound([scope, 'detail', prefix], [scope, 'detail', prefix + '\uffff']);
+}
+
+async function putBody(store: IDBObjectStore, key: string[], encrypted: Ciphertext, replace: boolean) {
+  // Previews never overwrite a reader's newer copy from another window.
+  if (!replace && await requestValue(store.getKey(key))) return;
+  if (replace) {
+    const old: Ciphertext | undefined = await requestValue(store.get(key));
+    encrypted.revision = (old?.revision ?? 0) + 1;
+  }
+  await requestValue(store.put(encrypted, key));
 }
 
 class BrowserMailboxCache implements MailboxCacheStorage {
@@ -37,10 +53,15 @@ class BrowserMailboxCache implements MailboxCacheStorage {
     });
   }
 
-  private async load(key: string[]) {
+  private async session() {
     this.owner ??= this.openOwner().catch(error => { this.owner = undefined; throw error; });
     const session = await this.owner;
-    if (!session || !this.active()) return;
+    return this.active() ? session : undefined;
+  }
+
+  private async load(key: string[]) {
+    const session = await this.session();
+    if (!session) return;
     return useMailRecords('readonly', async store => {
       const owner = await getOwner(store, this.scope);
       if (owner?.id !== session.id) return;
@@ -75,6 +96,7 @@ class BrowserMailboxCache implements MailboxCacheStorage {
       const current: Ciphertext | undefined = await requestValue(store.get(key));
       if ((current?.revision ?? 0) + 1 !== encrypted.revision) return 'conflict';
       await requestValue(store.put(encrypted, key));
+      if (key[1] === 'lists') await requestValue(store.delete([this.scope, 'preview-index']));
       return 'saved';
     });
   }
@@ -102,14 +124,74 @@ class BrowserMailboxCache implements MailboxCacheStorage {
   readDetail = (id: string) => this.readKey([this.scope, 'detail', id]);
   writeDetail = (id: string, value: string) => this.change([this.scope, 'detail', id], value);
 
+  private async readBundle(mode: MailRecordMode): Promise<Bundle | undefined> {
+    const session = await this.session();
+    if (!session) return;
+    return useMailRecords('readonly', async store => {
+      const owner = await getOwner(store, this.scope);
+      if (owner?.id !== session.id) return;
+      const index: Ciphertext | undefined = await requestValue(store.get([this.scope, 'preview-index']));
+      const list = mode === 'preview' && index ? undefined : await requestValue(store.get([this.scope, 'lists']));
+      return { owner, index, list };
+    });
+  }
+
+  private async commit(previous: Bundle, next: MailRecordChange) {
+    const { owner } = previous;
+    const indexKey = [this.scope, 'preview-index'];
+    const listKey = [this.scope, 'lists'];
+    const index = await this.encrypt(indexKey, owner, next.index, (previous.index?.revision ?? 0) + 1);
+    const list = next.list && await this.encrypt(listKey, owner, next.list, (previous.list?.revision ?? 0) + 1);
+    const bodies = await Promise.all(next.bodies.map(async ([id, value]) => {
+      const key = [this.scope, 'detail', id];
+      return { key, encrypted: await this.encrypt(key, owner, value, 1) };
+    }));
+    return useMailRecords('readwrite', async store => {
+      const live = await getOwner(store, this.scope);
+      if (!this.active() || live?.id !== owner.id) return 'retired';
+      if (live.detailEpoch !== owner.detailEpoch) return list ? 'conflict' : 'retired';
+      const current: Ciphertext | undefined = await requestValue(store.get(indexKey));
+      if (current?.revision !== previous.index?.revision) return 'conflict';
+      if (list || !current) {
+        const snapshot: Ciphertext | undefined = await requestValue(store.get(listKey));
+        if (snapshot?.revision !== previous.list?.revision) return 'conflict';
+      }
+      await Promise.all(bodies.map(({ key, encrypted }) => putBody(store, key, encrypted, !!list)));
+      for (const prefix of next.clearedPrefixes ?? []) {
+        await requestValue(store.delete(detailRange(this.scope, prefix)));
+      }
+      await Promise.all((next.removed ?? []).map(id => requestValue(store.delete([this.scope, 'detail', id]))));
+      if (next.removed?.length || next.clearedPrefixes?.length) {
+        await requestValue(store.put({ ...live, detailEpoch: live.detailEpoch + 1 }, [this.scope, 'owner']));
+      }
+      if (list) await requestValue(store.put(list, listKey));
+      await requestValue(store.put(index, indexKey));
+      return 'saved';
+    });
+  }
+
+  async records(mode: MailRecordMode, change: MailRecordEdit) {
+    for (let attempt = 0; attempt < MAX_CONCURRENT_RETRIES; attempt++) {
+      const previous = await this.readBundle(mode);
+      if (!previous) return;
+      const { owner, index, list } = previous;
+      const current = {
+        index: await this.decrypt([this.scope, 'preview-index'], owner, index).catch(() => null),
+        list: await this.decrypt([this.scope, 'lists'], owner, list).catch(() => null),
+      };
+      const edit = change(current);
+      if (!edit || await this.commit(previous, edit) !== 'conflict') return;
+    }
+    throw new Error('mail-cache-contention');
+  }
+
   clearDetails = async (prefix: string) => {
     const session = await (this.owner ??= this.openOwner());
     if (!session) return;
     await useMailRecords('readwrite', async store => {
       const owner = await getOwner(store, this.scope);
       if (!this.active() || owner?.id !== session.id) return;
-      const range = IDBKeyRange.bound([this.scope, 'detail', prefix], [this.scope, 'detail', prefix + '\uffff']);
-      await requestValue(store.delete(range));
+      await requestValue(store.delete(detailRange(this.scope, prefix)));
       await requestValue(store.put({ ...owner, detailEpoch: owner.detailEpoch + 1 }, [this.scope, 'owner']));
     });
   };

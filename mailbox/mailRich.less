@@ -21,7 +21,7 @@
     button { border: 0; background: transparent; color: var(--mail-muted); width: 2.7em; height: 2.7em;
       display: grid; place-items: center; }
   }
-  .mail-total { color: var(--mail-muted); margin-inline-start: auto; white-space: nowrap; }
+  .mail-total, .mail-syncing { color: var(--mail-muted); margin-inline-start: auto; white-space: nowrap; }
   .mail-format-tools {
     display: flex; flex-wrap: wrap; align-items: center; gap: 2px; margin: 10px 20px 0;
     button { display: grid; place-items: center; width: 2.6em; height: 2.65em; padding: 0; border: 0;
@@ -53,7 +53,7 @@
   @media (max-width: 860px) {
     .mail-search-row { padding: 8px 20px 12px; gap: 6px; flex-wrap: nowrap; justify-content: flex-end; }
     .mail-search { flex: 1; }
-    .mail-total { font-size: 13px; }
+    .mail-total, .mail-syncing { font-size: 13px; }
     .mail-search input { font-size: 16px; }
     .mail-search button, .mail-format-tools button { width: 40px; height: 42px; }
     .mail-format-tools { margin: 4px 0 0; }

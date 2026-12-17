@@ -1,4 +1,4 @@
-import { CircleAlert, Inbox, LoaderCircle, PencilLine, RefreshCw, Reply } from 'lucide-react';
+import { CircleAlert, PencilLine, RefreshCw, Reply } from 'lucide-react';
 import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { displayText as t } from '../localization/messages';
 import type { LocatedMailMessage, LocatedMailSummary, MailAccount, MailAttachmentDownload } from './client';
@@ -8,50 +8,17 @@ import { AccountMark } from './MailAccountOptions';
 import { MailAvatar, MailButton, mailDate, MailFolderIcon } from './MailElements';
 import { MailMessageBody } from './MailMessageBody';
 import { MailSearch } from './MailSearch';
-import { useMailPagination } from './useMailPagination';
+import { MailList } from './MailList';
 import type { MailboxState } from './useMailbox';
 
 interface InboxProps {
   mail: MailboxState; accountSwitch: ReactNode; compose: () => void;
   read: (item: LocatedMailSummary) => void; reply: () => void; exitReader: () => void;
   desktop: boolean; reading: boolean; refreshLoading: boolean;
-  readerBack?: ReactNode; notificationAction?: ReactNode;
+  readerBack?: ReactNode; notificationAction?: ReactNode; placeholder?: ReactNode;
   openUrl: (url: string) => Promise<void>;
   handleAuxClick?: boolean;
   downloadAttachment?: MailAttachmentDownload;
-}
-
-function MailRow({ item, source, selected, open, busy }: {
-  item: LocatedMailSummary; source?: MailAccount; selected: boolean; busy: boolean;
-  open: (row: HTMLButtonElement) => void;
-}) {
-  const sender = mailSender(item.from);
-  const mouseStart = useRef<{ x: number; y: number } | null>(null);
-  return <button type="button" className={'mail-row' + (item.unread ? ' is-unread' : '')}
-    aria-current={selected ? 'true' : undefined} disabled={busy}
-    onMouseDown={event => { mouseStart.current = { x: event.clientX, y: event.clientY }; }}
-    onClick={event => {
-      const start = mouseStart.current;
-      mouseStart.current = null;
-      const dragged = start && (start.x !== event.clientX || start.y !== event.clientY);
-      const selection = window.getSelection();
-      if (event.detail && dragged && selection && !selection.isCollapsed
-        && event.currentTarget.contains(selection.anchorNode)) return;
-      open(event.currentTarget);
-    }}>
-    <MailAvatar {...sender} />
-    <span className={'mail-summary' + (source ? ' has-source' : '')}>
-      <span className="mail-summary-meta"><strong title={item.from}>{sender.name}</strong>
-        <time dateTime={item.date} title={mailDate(item.date)}>{mailDate(item.date, true)}</time></span>
-      <span className="mail-summary-subject">
-        <span>{item.subject || t('client.mail.noSubject')}</span>
-        {item.unread && <i className="mail-dot" role="img" aria-label={t('client.mail.unread')} />}
-      </span>
-      {source && <small className="mail-row-source" aria-label={t('client.mail.sourceAccount', { email: source.email })}
-        title={t('client.mail.sourceAccount', { email: source.email })}>
-        <Inbox size={12} aria-hidden="true" /><span>{source.email}</span></small>}
-    </span>
-  </button>;
 }
 
 function MessageReader({ message, source, reply, title, back, openUrl, handleAuxClick, downloadAttachment }: {
@@ -87,8 +54,7 @@ function InboxStatus({ mail }: { mail: MailboxState }) {
   const unavailable = !mail.messages.length && mail.partialAccountIds.length === mail.accounts.length;
   return <div className={'mail-feedback mail-inbox-notice' + (unavailable ? '' : ' mail-partial')}
     role={unavailable ? 'alert' : 'status'}>
-    <CircleAlert size={16} />{t(mail.showingCached ? 'client.mail.showingCached'
-      : unavailable ? 'client.mail.unavailable' : 'client.mail.partialInbox')}
+    <CircleAlert size={16} />{t(mail.inboxNotice)}
     <button type="button" onClick={() => void mail.retryInboxes()} disabled={mail.busy}>
       {t('client.mail.retryInboxes')}</button>
   </div>;
@@ -116,19 +82,11 @@ function FolderRail({ mail, accountSwitch, compose, exitReader }: Pick<InboxProp
 
 export function MailInbox(props: InboxProps) {
   const { mail, compose, read, reply, reading, desktop } = props;
-  const list = useRef<HTMLDivElement>(null);
-  const { end, onScroll } = useMailPagination(mail, list);
+  const scope = JSON.stringify([mail.accountId, mail.folderId, mail.query]);
   const title = useRef<HTMLHeadingElement>(null);
-  const origin = useRef<{ row: HTMLButtonElement; offset: number } | null>(null);
   const loading = useRef<HTMLDivElement>(null);
-  const wasReading = useRef(false);
   useLayoutEffect(() => {
     if (reading) (title.current ?? loading.current)?.focus({ preventScroll: true });
-    else if (wasReading.current && origin.current?.row.isConnected && list.current) {
-      list.current.scrollTop = origin.current.offset;
-      origin.current.row.focus({ preventScroll: true });
-    }
-    wasReading.current = reading;
   }, [reading, mail.message?.key]);
   const source = (id?: string) => mail.allInboxes ? mail.accounts.find(item => item.id === id) : undefined;
   const folder = mail.folders.find(item => item.id === mail.folderId)?.label ?? t('client.mail.folders');
@@ -142,32 +100,12 @@ export function MailInbox(props: InboxProps) {
         <h1>{mail.allInboxes ? t('client.mail.allAccounts') : folder}</h1>
         {mail.allInboxes && <small>{t('client.mail.allInboxesHint')}</small>}
       </div><div className="mail-folder-actions">{!reading && props.notificationAction}{refresh}</div></div>}
-      {(!desktop || mail.features.search || mail.total !== null) &&
+      {(!desktop || mail.features.search || mail.total !== null || mail.syncingInboxes) &&
         <MailSearch key={JSON.stringify([mail.accountId, mail.folderId])}
           mail={mail} exitReader={props.exitReader} refresh={!desktop && refresh} />}
       {!reading && <InboxStatus mail={mail} />}
-      <div className="mail-list" ref={list} key={JSON.stringify([mail.accountId, mail.folderId, mail.query])}
-        onScroll={onScroll} aria-busy={mail.busy && !mail.loadingMore}>
-        {mail.messages.map(item => <MailRow key={item.key} item={item} source={source(item.accountId)}
-          selected={reading && (mail.openingKey || mail.message?.key) === item.key}
-          busy={!mail.canOpenMessage(item)} open={row => {
-            origin.current = { row, offset: list.current?.scrollTop ?? 0 };
-            read(item);
-          }} />)}
-        {!mail.messages.length && !mail.next && !mail.busy && !mail.error && !mail.partialAccountIds.length &&
-          <div className="mail-empty-folder"><Inbox aria-hidden="true" />
-            <p>{t(mail.query ? 'client.mail.noSearchResults'
-              : mail.allInboxes ? 'client.mail.allInboxesEmpty' : 'client.mail.empty')}</p></div>}
-        {(mail.next || mail.paginationLabel) && <div className="mail-list-footer">
-          {mail.paginationLabel ? <div role="status" className="mail-page-status">
-            {mail.busy && <LoaderCircle aria-hidden="true" />}
-            {t(mail.paginationLabel)}
-          </div> : <button type="button" ref={end} disabled={mail.busy} onClick={() => void mail.more()}
-            className={'mail-more' + (desktop && !mail.error && typeof IntersectionObserver !== 'undefined'
-              ? ' is-automatic' : '')}>
-            {t('client.mail.more')}</button>}
-        </div>}
-      </div>
+      {props.placeholder || <MailList key={scope} scope={scope} mail={mail}
+        desktop={desktop} reading={reading} read={read} />}
     </div>
     {reading && !mail.message && mail.openingKey && <div className="mail-reader mail-reader-loading"
       ref={loading} tabIndex={-1} role="status" aria-label={t('client.projectBrowser.loading')}>{props.readerBack}</div>}

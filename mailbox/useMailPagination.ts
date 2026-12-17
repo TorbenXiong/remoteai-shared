@@ -1,26 +1,36 @@
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useCommittedCallback } from '../chat/useCommittedCallback';
+import { MailPagingPace } from './pagingDistance';
 import type { MailboxState } from './useMailbox';
 
-const PRELOAD_DISTANCE = 140;
-
-export function useMailPagination(mail: MailboxState, list: RefObject<HTMLDivElement>) {
-  const end = useRef<HTMLButtonElement>(null);
-  const eligible = !!mail.next && !mail.busy && !mail.error;
-  useEffect(() => {
-    if (!eligible || !end.current || !list.current || typeof IntersectionObserver === 'undefined') return;
-    const observer = new IntersectionObserver(entries => {
-      if (!entries.some(entry => entry.isIntersecting)) return;
-      observer.disconnect();
-      void mail.more();
-    }, { root: list.current, rootMargin: `0px 0px ${PRELOAD_DISTANCE}px` });
-    observer.observe(end.current);
-    return () => observer.disconnect();
-  }, [eligible, list, mail.next, mail.messages.length, mail.more, mail.accountId, mail.folderId, mail.query]);
-  const onScroll = () => {
+/** Only user movement earns a speculative next page. On mount and resize, fill a short viewport. */
+export function useMailPagination(
+  mail: MailboxState, list: RefObject<HTMLDivElement>, content: RefObject<HTMLDivElement>,
+) {
+  const [pace] = useState(() => new MailPagingPace());
+  const pending = useRef(false);
+  const more = useCommittedCallback(async () => {
+    if (!mail.next || mail.busy || pending.current) return;
+    pending.current = true;
+    const start = performance.now();
+    try {
+      if (await mail.more()) pace.loaded(performance.now() - start);
+    } finally {
+      pending.current = false;
+    }
+  });
+  const check = useCommittedCallback((scrolling = false) => {
     const viewport = list.current;
-    if (!eligible || !viewport) return;
-    const remaining = viewport.scrollHeight - viewport.scrollTop - viewport.clientHeight;
-    if (remaining <= PRELOAD_DISTANCE) void mail.more();
-  };
-  return { end, onScroll };
+    if (!viewport?.clientHeight || !content.current || !mail.next || mail.busy || mail.error) return;
+    if (document.visibilityState === 'hidden' || (mail.messages.length && !content.current.firstElementChild)) return;
+    const { scrollTop, clientHeight } = viewport;
+    if (scrolling) pace.scroll(scrollTop, performance.now());
+    const remaining = content.current.offsetHeight - scrollTop - clientHeight;
+    const lead = scrolling && scrollTop > 0 ? pace.distance(clientHeight) : 0;
+    if (remaining <= lead) void more();
+  });
+  useEffect(() => {
+    check();
+  }, [check, mail.next, mail.busy, mail.error, mail.messages.length]);
+  return { more, check, pace };
 }

@@ -26,6 +26,7 @@ export function MailSearch({ mail, exitReader, refresh }: {
         title={t('client.mail.clearSearch')} onClick={() => { setDraft(''); if (mail.query) submit(''); }}>
         <X size={15} /></button>}
     </form>}
+    {mail.syncingInboxes && <small className="mail-syncing">{t('client.app.syncing')}</small>}
     {mail.total !== null && <small className="mail-total">{t('client.mail.messageCount', { count: mail.total })}</small>}
     {refresh}
   </div>;
