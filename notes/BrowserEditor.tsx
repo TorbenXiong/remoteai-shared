@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useStandaloneLink } from '../browser/useStandaloneLink';
 import { copyText } from '../clipboard';
 import { randomUUID } from '../crypto/randomUUID';
 import { displayText as t } from '../localization/messages';
@@ -44,8 +45,9 @@ function shortcutFromPage(event: KeyboardEvent, view: NotesView, host: HTMLIFram
 export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {
   const { library, language } = view;
   const frame = useRef<HTMLIFrameElement>(null);
-  const latest = useRef(view);
-  latest.current = view;
+  const openLink = useStandaloneLink('notes');
+  const latest = useRef({ view, openLink });
+  latest.current = { view, openLink };
   const html = useMemo(editorSource, []);
   useLayoutEffect(() => {
     const host = frame.current!;
@@ -59,26 +61,29 @@ export function BrowserEditor({ view, mobile, nativeDrop }: { view: NotesView; m
       const message = { type: 'render', ...settings(host, language), mobile, dropLabel, ...content };
       host.contentWindow?.postMessage(message, '*');
     };
+    const active = () => host.isConnected && library.editorKey === key &&
+      latest.current.view.active && !latest.current.view.dialog;
     const receive = (event: MessageEvent) => {
       if (event.origin !== 'null' || event.source !== host.contentWindow || library.editorKey !== key) return;
-      if (event.data?.type === 'drop' && !nativeDrop && latest.current.active && !latest.current.dialog) {
+      if (event.data?.type === 'drop' && !nativeDrop && active()) {
         const files: unknown = event.data.files;
         if (Array.isArray(files) && files.every(file => file instanceof File)) {
-          void latest.current.files.importFiles(async () => browserMarkdown(files));
+          void latest.current.view.files.importFiles(async () => browserMarkdown(files));
         }
         return;
       }
       const data = editorMessage(event.data);
+      if (data?.type === 'openLink' && active()) void latest.current.openLink?.(data.url, active);
       if (data?.type === 'ready') send(true);
       if (data?.type === 'failed') library.notify('invalid');
       if (data?.type === 'save') void library.refresh();
-      if (data?.type === 'copyTable') void latest.current.copyText(copyText, data.markdown);
+      if (data?.type === 'copyTable') void latest.current.view.copyText(copyText, data.markdown);
       if (data?.type === 'mode') preferences.saveMode(data.mode);
       if (data?.type === 'split') preferences.saveSplitRatio(mobile, data.ratio);
       if (data?.type === 'shortcuts') preferences.saveShortcuts(data.shortcuts);
       if (data?.type === 'input') library.edit({ markdown: data.markdown });
     };
-    const keydown = (event: KeyboardEvent) => shortcutFromPage(event, latest.current, host);
+    const keydown = (event: KeyboardEvent) => shortcutFromPage(event, latest.current.view, host);
     const observer = new MutationObserver(() => send(false));
     observer.observe(document.documentElement, { attributes: true });
     window.addEventListener('message', receive);

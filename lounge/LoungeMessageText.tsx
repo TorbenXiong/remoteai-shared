@@ -1,32 +1,12 @@
-import { useContext, useMemo, useRef } from 'react';
-import { message } from 'antd';
-import { BrowserNavigationContext } from '../browser/BrowserNavigationProvider';
-import { openHostedStandalone } from '../browser/hostedStandalone';
-import { BrowserClientContext } from '../file-preview/workspace/browserClient';
-import { displayText as t } from '../localization/messages';
+import { useMemo } from 'react';
+import { useStandaloneLink } from '../browser/useStandaloneLink';
 import { isHostedWebApp } from '../platform/localBackend';
 import { loungeTextParts } from './messageLinks';
 
 function LoungeLink({ text, url }: { text: string; url: string }) {
-  const navigation = useContext(BrowserNavigationContext);
-  const client = useContext(BrowserClientContext);
-  const pending = useRef(false);
-  if (!navigation) return <>{text}</>;
-  const open = async (anchor: HTMLAnchorElement) => {
-    if (!isHostedWebApp) return navigation.openWebsite(url, { resolved: true });
-    if (pending.current) return;
-    pending.current = true;
-    try {
-      const tab = await openHostedStandalone(client, 'lounge', url);
-      // Keep the tab without pulling the user back after they have left the chat.
-      navigation.openManaged(tab, client, anchor.isConnected);
-    } catch {
-      if (anchor.isConnected) void message.error({
-        content: t('client.conversation.couldNotOpenTheLinkPleaseTryAgainShortly'),
-        style: { maxWidth: 400, marginInline: 'auto' },
-      });
-    } finally { pending.current = false; }
-  };
+  const openLink = useStandaloneLink('lounge');
+  if (!openLink) return <>{text}</>;
+  const open = (anchor: HTMLAnchorElement) => openLink(url, () => anchor.isConnected);
   return <a className="lounge-message-link" title={url} draggable={false}
     href={isHostedWebApp ? undefined : url} role={isHostedWebApp ? 'link' : undefined}
     tabIndex={isHostedWebApp ? 0 : undefined}

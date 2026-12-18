@@ -18,6 +18,10 @@ import { BrowserClientContext } from '../file-preview/workspace/browserClient';
 import { useBrowserTabWindows } from './tabWindows/useBrowserTabWindows';
 import type { BrowserPopup } from './tabWindows/popup';
 
+const backLabels = {
+  lounge: 'client.lounge.backToChat', mailbox: 'client.mail.back', notes: 'client.mobile.back',
+} as const;
+
 function DetachedWindow({ popup, children }: {
   popup: BrowserPopup; children: (fullscreen: boolean, toggle: () => void) => ReactNode;
 }) {
@@ -42,7 +46,7 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   language: Language; active?: boolean; onClose?: () => void; onReferenced?: () => void; homeBaseUrl?: string;
   homeTransport?: BrowserHomeTransport; sidebarToggle?: ReactNode;
   tabBarHost?: HTMLElement | null; windowControls?: ReactNode; returnAtStart?: boolean;
-  returnTo?: 'mailbox' | 'lounge';
+  returnTo?: keyof typeof backLabels;
   detachedWindowControls?: (target: NativeWindow) => ReactNode;
 }) {
   const navigation = useContext(BrowserNavigationContext);
@@ -53,8 +57,7 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   const host = useRef<HTMLElement>(null);
   const windows = useBrowserTabWindows(browser, () => (!expanded && tabBarHost) || host.current, marketText(language));
   const compact = useCompactBrowser() && !isTauri();
-  const backLabel = returnTo && uiText(returnTo === 'lounge' ? 'client.lounge.backToChat' : 'client.mail.back',
-    {}, language);
+  const backLabel = returnTo && uiText(backLabels[returnTo], {}, language);
   const tabBarStart = backLabel ? <>{sidebarToggle}
     <button type="button" title={backLabel} aria-label={backLabel} onClick={onClose}>
       <ArrowLeft size={17} /></button></> : sidebarToggle;
@@ -78,8 +81,8 @@ export function BrowserPage({ language, active = true, onClose, onReferenced, ho
   useEffect(() => {
     if (initialized.current) return;
     initialized.current = true;
-    if (!browser.tabs.length) browser.onNewTab();
-  }, [browser.onNewTab]);
+    if (!browser.tabs.length) browser.ensureInitialTab();
+  }, [browser.ensureInitialTab]);
   const contents = (fullscreen: boolean, toggle: () => void, popup?: BrowserPopup) => {
     const model = windows.forWindow(popup?.id);
     const tab = model.tabs.find(entry => entry.id === model.activeId);

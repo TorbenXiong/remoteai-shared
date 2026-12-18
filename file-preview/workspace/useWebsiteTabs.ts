@@ -105,6 +105,11 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     return tab.id;
   }, [navigate]);
   const onNewTab = useCallback((incognito = false) => add('', { incognito }), [add]);
+  const ensureInitialTab = useCallback(() => {
+    // A link can queue its tab before the browser view mounts but render after it.
+    const tab = { ...createBrowserTab(), incognito: false };
+    setState(current => current.tabs.length ? current : { ...current, tabs: [tab], activeId: tab.id });
+  }, []);
   const open = useCallback((url: string, resolved = false, resolve?: (url: string) => Promise<string>) => {
     if (!pageUrl(url)) return;
     const source = `${resolved}:${url}`;
@@ -209,7 +214,7 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
   return { ...state, open, reset, adopt, remove, resources, openResource, selectResource, onTabTitle, showTab, onOpenFile: openFile,
     onOpenExtensionOptions: (page: ExtensionOptionsPage, url: string) =>
       setState(current => ({ ...current, ...openExtensionOptionsTab(current.tabs, page, url) })),
-    onCloseTab: close, onCloseTabs: closeTabs, onNewTab,
+    onCloseTab: close, onCloseTabs: closeTabs, onNewTab, ensureInitialTab,
     onExitIncognito: (id: string, windowTabs = currentTabs.current) => {
       if (!windowTabs.find(tab => tab.id === id)?.incognito) return;
       const regular = nearestRegularTab(windowTabs, id);
