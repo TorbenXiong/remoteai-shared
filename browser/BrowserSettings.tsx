@@ -1,7 +1,11 @@
-import { createContext, useState, type CSSProperties, type ReactNode } from 'react';
+import { createContext, useContext, useState, type CSSProperties, type ReactNode } from 'react';
 import { theme } from 'antd';
 import type { LucideIcon } from 'lucide-react';
 import './browserSettings.css';
+import './browserSettingsScroll.less';
+
+/** Only an installed browser host can offer system settings. */
+export const BrowserSystemSettingsContext = createContext<((dismiss: () => void) => ReactNode) | null>(null);
 
 export const BrowserSettingsSubmenuContext = createContext<{
   active: string; change: (id: string, open: boolean) => void;
@@ -23,10 +27,11 @@ export function BrowserSettingsPanel({ children, footer }: {
   children: ReactNode; footer: ReactNode;
 }) {
   const colors = useBrowserSettingsColors();
+  const systemSettings = useContext(BrowserSystemSettingsContext);
   const [active, setActive] = useState('');
   const change = (id: string, open: boolean) => setActive(current => open ? id : current === id ? '' : current);
   return <BrowserSettingsSubmenuContext.Provider value={{ active, change }}>
-    <div className="browser-bookmark-settings" style={colors}>
+    <div className="browser-bookmark-settings" data-system-actions={!!systemSettings} style={colors}>
       <div className="browser-settings-list">{children}</div>
       <div className="browser-settings-footer">{footer}</div>
     </div>

@@ -18,6 +18,7 @@ import { pickBrowserMap, readBrowserMap, useMapFileDrop } from './browserFiles';
 import { useFileSidebar, useFrameSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { LibraryWelcome } from '../library/LibrarySidebar';
 import { LibraryDialog } from '../library/LibraryDialog';
+import { useOpenLibraryFile } from '../library/useOpenLibraryFile';
 import { MapSidebar } from './MapSidebar';
 import { useMapList } from './useMapList';
 import type { FileHost, MapSidebarHost } from './fileSession';
@@ -108,6 +109,10 @@ function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary })
   const { token } = theme.useToken();
   const page = useRef<HTMLElement>(null);
   const drop = useMapFileDrop(page, view, props.nativeDrop);
+  useOpenLibraryFile(list, files && (async file => {
+    await files.dropFile(file);
+    return !!library.current() && library.current() !== current;
+  }));
   const className = 'library-page mind-map-page' + (mobile ? ' notes-mobile' : '');
   return <section className={className} hidden={!active} ref={page} aria-label={list.title}
     data-list-ready={!current && !!view.files && !library.syncing}

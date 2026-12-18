@@ -10,7 +10,8 @@ import { useFileSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar, LibraryWelcome } from '../library/LibrarySidebar';
 import { LibraryDialog } from '../library/LibraryDialog';
 import { BrowserEditor } from './BrowserEditor';
-import { browserNoteFiles, useNoteDrop } from './browserFiles';
+import { browserMarkdown, browserNoteFiles, useNoteDrop } from './browserFiles';
+import { useOpenLibraryFile } from '../library/useOpenLibraryFile';
 
 interface PageProps {
   library: NoteLibrary; onBack(): void; downloads: NoteDownloads; mobile?: boolean; nativeDrop?: NativeFileDrop;
@@ -19,6 +20,11 @@ interface PageProps {
 export function NotesPage({ library, onBack, downloads, mobile = false, nativeDrop }: PageProps) {
   const view = useNotes(library, onBack, browserNoteFiles, downloads);
   const drop = useNoteDrop(view, nativeDrop);
+  useOpenLibraryFile(view.list, async file => {
+    const previous = library.active;
+    await view.files.importFiles(async () => browserMarkdown([file]));
+    return !!library.active && library.active !== previous;
+  });
   const sidebar = useFileSidebar(mobile, view.list.selected, view.back);
   const { token } = theme.useToken();
   return <section ref={drop.target} {...drop.handlers} hidden={!view.active}

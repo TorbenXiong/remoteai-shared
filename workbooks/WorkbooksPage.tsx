@@ -2,10 +2,12 @@ import { useMemo } from 'react';
 import { theme } from 'antd';
 import { X } from 'lucide-react';
 import { LibraryDialog } from '../library/LibraryDialog';
+import { useOpenLibraryFile } from '../library/useOpenLibraryFile';
 import { useFileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar, LibraryWelcome } from '../library/LibrarySidebar';
 import { displayText as t } from '../localization/messages';
 import { BrowserEditor } from './BrowserEditor';
+import { openBrowserWorkbook } from './browserFiles';
 import type { WorkbookLibrary } from './library';
 import { localBrowserWorkbooks } from './useBrowserWorkbooks';
 import { useWorkbooks, type WorkbookView } from './useWorkbooks';
@@ -20,6 +22,7 @@ type Props = {
 export function WorkbooksPage({ library: provided, scope, owner, mobile = false, onBack }: Props) {
   const library = useMemo(() => provided ?? localBrowserWorkbooks(scope, owner), [provided, scope, owner]);
   const view = useWorkbooks(library, onBack);
+  useOpenLibraryFile(view.list, file => openBrowserWorkbook(library, file));
   // Start the local editor while the list is open so the first selection also works after disconnecting.
   const preload = view.active && library.loaded && !library.issue;
   const sidebar = useFileSidebar(mobile, view.list.selected, view.back);

@@ -1,7 +1,7 @@
 import { useMenuSelection, type BrowserReferenceActions } from '../references/menuSelection';
 import { IncognitoIcon } from '../IncognitoIcon';
 import { randomUUID } from '../../crypto/randomUUID';
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
 import { Button, Modal, Popover, Switch, theme } from 'antd';
 import { isTauri } from '@tauri-apps/api/core';
 import { BookMarked, Link, Quote, PencilLine, Check, ChevronRight, Cloud, PanelTop, RotateCw, Settings, Star } from 'lucide-react';
@@ -17,7 +17,7 @@ import { BookmarkDrawer } from './BookmarkDrawer';
 import { useCompactBrowser } from './useCompactBrowser';
 import { useCurrentBookmark } from './useCurrentBookmark';
 import { useBookmarkDrag } from './useBookmarkDrag';
-import { BrowserSettingsAction, BrowserSettingsPanel } from '../BrowserSettings';
+import { BrowserSettingsAction, BrowserSettingsPanel, BrowserSystemSettingsContext } from '../BrowserSettings';
 import './bookmarks.css';
 
 
@@ -31,6 +31,7 @@ export function useBrowserBookmarks(options: {
   settingsContent?: (dismiss: () => void) => ReactNode;
 }) {
   const { tab, t } = options;
+  const systemSettings = useContext(BrowserSystemSettingsContext);
   const narrow = useCompactBrowser();
   const compact = narrow && !isTauri();
   const { token } = theme.useToken();
@@ -72,7 +73,7 @@ export function useBrowserBookmarks(options: {
     settings: <Popover trigger="click" placement="bottomRight" open={settings} destroyOnHidden onOpenChange={value => {
       selection.open(value ? options.reference : undefined); setSettings(value);
     }}
-      align={{ overflow: { adjustX: true, adjustY: true, shiftY: true } }}
+      align={{ ...(systemSettings && { offset: [0, 0] }), overflow: { adjustX: true, adjustY: true, shiftY: true } }}
       overlayClassName="browser-bookmark-settings-popup" zIndex={1700} arrow={false}
       styles={{ body: { padding: 6, borderRadius: 12, border: `1px solid ${token.colorBorderSecondary}` } }}
       content={<BrowserSettingsPanel footer={<>
@@ -102,6 +103,7 @@ export function useBrowserBookmarks(options: {
           {t('market.bookmarkAdd')}</BrowserSettingsAction>
         {current.invalid && <span role="alert">{t('market.bookmarkInvalid')}</span>}
         {options.settingsContent?.(() => setSettings(false))}
+        {systemSettings?.(() => setSettings(false))}
         <div className="browser-settings-divider" />
         <div className="browser-settings-row"><PanelTop size="1.25em" />
           <span className="browser-settings-label">{t('market.bookmarkShowBar')}</span>
