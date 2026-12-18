@@ -9,6 +9,7 @@ import type { TerminalPanelState } from '../../terminal/views/useTerminalPanel';
 import { Installer } from '../Installer';
 import { CliUpdateIcon } from '../CliUpdateIcon';
 import { GuiChatSettingsButton } from '../GuiChatSettingsButton';
+import { textOnlyChat } from '../imageGeneration';
 import { PanelToggleButton } from '../../chat/PanelToggleButton';
 import type { useRemoteCliInstaller } from './useRemoteCliInstaller';
 import { useCliGui } from '../../cli-gui/context';
@@ -37,7 +38,8 @@ export function RemoteGuiTools({ controller, state, installer, terminal, active,
   };
   return <div className="gui-remote-tools">
     {settings === undefined
-      ? <GuiChatSettingsButton active={active} settings={controller.guiTools.settings} /> : settings}
+      ? <GuiChatSettingsButton active={active} settings={controller.guiTools.settings}
+        textOnly={!external && textOnlyChat(state.models, state.settings.model)} /> : settings}
     {external ? <CliRuntimeTools refreshModels={controller.refreshModels} /> : <><Tooltip title={uiText("client.workspaceActions.reconnectRemoteCodex")} styles={{ root: { maxWidth: 400 } }}>
       <Button type="text" className="gui-remote-secondary-tool"
         icon={<RefreshCw size={16} />} aria-label={uiText("client.workspaceActions.reconnectRemoteCodex")}

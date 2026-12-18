@@ -7,13 +7,16 @@ import { uiText } from '../localization/uiText';
 import { GuiAppearanceSettings } from './GuiAppearanceSettings';
 import { GuiMessageSettings } from './GuiMessageSettings';
 import { AgentHubHomeSettings } from './AgentHubHomeSettings';
+import { ImageAccountSettings } from './ImageAccountSettings';
 import type { GuiSettingsClient } from '../remote-chat/guiSettings';
 import styles from './GuiChatSettingsButton.module.less';
 
 const CodexConfigEditor = lazy(() => import('../codex-config/CodexConfigEditor')
   .then(module => ({ default: module.CodexConfigEditor })));
 
-export function GuiChatSettingsButton({ active, settings }: { active: boolean; settings: GuiSettingsClient }) {
+export function GuiChatSettingsButton({ active, settings, textOnly }: {
+  active: boolean; settings: GuiSettingsClient; textOnly?: boolean;
+}) {
   const [open, setOpen] = useState(false);
   const [tab, setTab] = useState('messages');
   const language = useGuiLanguage();
@@ -35,6 +38,8 @@ export function GuiChatSettingsButton({ active, settings }: { active: boolean; s
           children: open && active && configuring && <Suspense fallback={<Spin />}>
             <CodexConfigEditor client={settings.codexConfig} />
           </Suspense> },
+        { key: 'images', label: uiText('client.imageGeneration.title'),
+          children: open && <ImageAccountSettings api={settings.images} textOnly={textOnly} /> },
         { key: 'appearance', label: uiText('client.workspaceSettings.appearance.785d65'),
           children: <GuiAppearanceSettings /> },
       ]} />

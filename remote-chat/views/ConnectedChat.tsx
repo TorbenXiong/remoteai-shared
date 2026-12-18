@@ -213,7 +213,8 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       projectPicker={!composerHeader && <ChatProjectSwitch state={state} controller={controller}
         active={active && foreground} workspace={hub.workspace} />}
       readClipboardImages={readClipboardImages} nativeFileDrop={nativeFileDrop}
-      connection={{ client: controller.guiAccounts, deviceName: device?.name ?? t("client.settings.chooseAComputer"),
+      connection={{ client: controller.guiAccounts, images: controller.guiTools.settings.images,
+        deviceName: device?.name ?? t("client.settings.chooseAComputer"),
         chooseDevice: () => setPickingDevice(true) }}
       goals={codexActions ? controller.goals : undefined}
       goal={codexActions && state.selected ? state.goals?.[state.selected.id] : null} goalBusy={!!state.goalBusy}

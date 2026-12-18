@@ -1,0 +1,127 @@
+@import (reference) '../chat/threadScrollbar.less';
+
+.panel {
+  --image-ink: var(--ink, var(--app-ink, currentColor));
+  --image-muted: var(--muted, var(--app-muted, #697a72));
+  --image-border: var(--line, var(--app-border, #dce5e1));
+  --image-accent: var(--app-accent, var(--green-dark, #087c5b));
+  --image-tint: var(--app-accentSoft, color-mix(in srgb, var(--image-accent) 10%, transparent));
+  display: flex; flex-direction: column; gap: 16px; min-width: 0; color: var(--image-ink);
+  p { margin: 0; line-height: 1.6; color: var(--image-muted); overflow-wrap: anywhere; }
+  button, input { font: inherit; }
+  button { display: inline-flex; align-items: center; justify-content: center;
+    color: var(--image-accent); cursor: pointer; border: 0; background: transparent; }
+  button:disabled { opacity: .65; cursor: default; }
+  svg { flex-shrink: 0; }
+  .warning, .error { display: flex; align-items: center; gap: 8px; max-width: 400px; }
+  .warning { color: var(--image-muted); }
+  .error { color: var(--ant-color-error, var(--app-danger, #cb4242)); button { flex-shrink: 0; } }
+}
+.top, .heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.routes {
+  display: flex; min-width: 0; max-width: 100%; gap: 3px; padding: 3px;
+  border-radius: 10px; background: color-mix(in srgb, var(--image-muted) 11%, transparent);
+  button { min-width: 0; padding: 6px 18px; border-radius: 8px; line-height: 1.5;
+    color: var(--image-muted); font-weight: 500; overflow-wrap: anywhere; }
+  button[aria-pressed='true'] {
+    color: var(--image-accent); background: var(--panel, var(--app-surface, #fff)); font-weight: 600;
+    box-shadow: 0 1px 3px #0001;
+  }
+}
+.panel .refresh { flex-shrink: 0; width: 32px; height: 32px; border: 1px solid var(--image-border);
+  color: var(--image-muted); background: var(--panel, var(--app-panel, transparent)); border-radius: 9px;
+  &:hover { color: var(--image-accent); }
+}
+.card { border: 1px solid var(--image-border); border-radius: 14px;
+  background: var(--panel, var(--app-panel, transparent)); overflow: hidden; }
+.heading {
+  padding: 14px 18px; flex-wrap: wrap; border-block: 1px solid var(--image-border);
+  strong { font-weight: 600; }
+  strong span { font-weight: 400; margin-inline-start: 4px; color: var(--image-muted); }
+}
+.search { display: flex; align-items: center; min-width: 0; width: min(100%, 248px); padding: 6px 10px;
+  gap: 7px; border: 1px solid var(--image-border); border-radius: 8px; color: var(--image-muted);
+  &:focus-within { border-color: var(--image-accent); }
+  input { flex: 1; min-width: 0; line-height: 1.5; padding: 0; background: none;
+    color: var(--image-ink); border: 0; outline: none; }
+  input::placeholder { color: var(--image-muted); }
+}
+// Use one scroll viewport even on narrow desktops with a large font or a long warning.
+.panel[aria-busy]:not([data-compact]) {
+  height: 100%; box-sizing: border-box; padding: var(--image-panel-padding, 0);
+  overflow-y: auto; overscroll-behavior: contain;
+  .thread-scrollbar(var(--image-muted));
+  > * { flex: none; }
+  .card { overflow: clip; }
+  .heading { position: sticky; top: 0; z-index: 1;
+    background: var(--panel, var(--card, var(--app-surface))); }
+  .option { scroll-margin-top: 5em; }
+}
+:global(.ant-tabs-tabpane) > .panel {
+  height: auto;
+  max-height: calc(75dvh - 4.5em);
+}
+.option { cursor: pointer; display: flex; gap: 12px; align-items: center; padding: 14px 18px;
+  color: var(--image-muted); margin: 0;
+  &:hover { background: color-mix(in srgb, var(--image-muted) 6%, transparent); }
+  &[data-active='true'] { color: var(--image-accent); background: var(--image-tint);
+    strong { color: inherit; }
+  }
+  &:has(input:disabled) { cursor: default; }
+  input { margin: 0; flex-shrink: 0; width: 1.25em; height: 1.25em; accent-color: var(--image-accent); }
+}
+.list > * + * { border-top: 1px solid var(--image-border); }
+.panel button.option {
+  display: flex; width: 100%; color: var(--image-muted); text-align: start;
+  &[data-active='true'] { color: var(--image-accent); background: var(--image-tint); }
+  &[aria-expanded='true'] > svg:last-child { transform: rotate(180deg); }
+}
+.model { overflow-wrap: anywhere; text-align: end; max-width: 44%; color: var(--image-accent); }
+.models {
+  background: color-mix(in srgb, var(--image-muted) 4%, transparent);
+  .option, p { padding: 10px 18px 10px 48px; border-top: 1px solid var(--image-border); }
+  .option { line-height: 1.5; }
+  .option strong { font-weight: 400; }
+  .option[data-active='true'] strong { font-weight: 600; }
+}
+.identity { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 3px; line-height: 1.5;
+  strong { font-weight: 500; overflow-wrap: anywhere; color: var(--image-ink); }
+  span { font-size: .94em; color: var(--image-muted); overflow-wrap: anywhere; }
+}
+.empty { text-align: center; padding: 24px 16px; }
+:global(:root[data-theme='dark']) .panel {
+  color-scheme: dark;
+  --image-accent: var(--app-accent, color-mix(in srgb, var(--green, #28837f) 75%, white));
+}
+.panel[data-compact] {
+  --image-accent: var(--app-accent, var(--chat-green, #0b8065));
+  font-size: 14px; gap: 12px;
+  .heading { flex-direction: column; align-items: stretch; gap: 10px; padding: 12px; }
+  .search { width: auto; min-height: 38px; box-sizing: border-box; }
+  .routes { flex: 1; button { flex: 1; padding: 6px 8px; } }
+  .option { padding: 12px; gap: 10px; }
+  .model { font-size: .94em; }
+  .models .option, .models p { padding: 10px 12px 10px 40px; }
+  .identity strong { font-weight: 600; }
+  .identity { gap: 1px; }
+  .option input[type=radio] { appearance: none; width: 18px; height: 18px;
+    border: 1px solid currentColor; color: var(--image-muted); border-radius: 50%;
+    &:checked { color: var(--image-accent); background: radial-gradient(circle, currentColor 43%, transparent 47%); }
+  }
+}
+
+// Match the native sheet with one scrolling viewport and a fixed heading.
+:global(.mobile-popup.chat-image-accounts-sheet) {
+  padding-inline: 0; max-height: 82dvh;
+  :global(.sheet-header) { margin-inline: 20px; align-items: flex-start; border-bottom: 0; padding: 0 0 14px; }
+  :global(.sheet-header h2) { font-size: 21px; line-height: 1.48; font-weight: 800; letter-spacing: 0; }
+  :global(.sheet-close) { border-radius: 50%; }
+  :global(.adaptive-sheet-content) {
+    .thread-scrollbar(var(--app-muted, #718078));
+    padding: 4px 20px 16px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .refresh svg[data-spinning='true'] { animation: refresh .9s linear infinite; }
+}
+@keyframes refresh { to { transform: rotate(360deg); } }

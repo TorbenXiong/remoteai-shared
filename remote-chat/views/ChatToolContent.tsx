@@ -14,6 +14,7 @@ import { ChatMarkdown } from './ChatMarkdown';
 import { ChatDiff } from './ChatDiff';
 import { ChatToolResult } from './ChatToolResult';
 import { ChatImage } from './ChatImage';
+import { ImageFailureNotice } from '../../conversation/ImageFailureNotice';
 import { ChatFileLink } from './ChatFileLink';
 import { CommandOutput } from '../../chat/CommandOutput';
 import { ChatCopyButton } from './ChatCopyButton';
@@ -79,7 +80,8 @@ function ChatToolBody({ item }: { item: Item }) {
     <ChatImage source={generatedImageSource(item)} compact={item.type === 'imageView'}
       description={item.type === 'imageView' ? t("client.chat.viewedImage") : t("client.chat.generatedImage")} />
     <p className="chat-muted">{item.path || item.savedPath}</p>
-    {item.failure?.message && <p className="chat-error">{item.failure.message}</p>}
+    {item.type === 'imageView' && item.failure?.message && <p className="chat-error">{item.failure.message}</p>}
+    <ImageFailureNotice item={item} />
     {item.revisedPrompt && <ChatMarkdown text={item.revisedPrompt} />}
   </>;
   if (item.type === 'contextCompaction') return <p>{t("client.chat.earlierMessagesHaveBeenSummarizedYouCanContinueYourCurrent")}</p>;

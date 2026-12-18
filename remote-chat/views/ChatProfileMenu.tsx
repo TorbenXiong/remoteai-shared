@@ -15,6 +15,7 @@ import { MobileEngineSelector } from '../../cli-gui/MobileEngineSelector';
 const ACCOUNT_REFRESH_MS = 60_000;
 export interface ChatConnectionProps {
   client: GuiAccountsClient; deviceName: string; chooseDevice: () => void;
+  images?: GuiToolsClient['settings']['images'];
 }
 type Props = ChatConnectionProps & { ready: boolean; active?: boolean } & (
   { variant: 'settings'; compact?: boolean; cliLocked?: boolean; cliCwd?: string } | { variant?: 'profile'; email: string;

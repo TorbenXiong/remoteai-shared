@@ -1,6 +1,9 @@
 import { displayError } from '../../localization/browserClient';
 import { t, useLanguage } from '../../localization/browserClient';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { ImageAccountSettings } from '../../conversation/ImageAccountSettings';
+import { textOnlyChat } from '../../conversation/imageGeneration';
+import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { useCliGui } from '../../cli-gui/context';
 import { cliSettingsFields, cliSettingsPatch } from '../../cli-gui/settingsFields';
@@ -46,6 +49,10 @@ export function ChatSettings({ models, selection, saving, ready, error, updateSe
   const desktop = useDesktopLayout();
   const [field, setField] = useState<SettingField | null>(null);
   const [contextOpen, setContextOpen] = useState(false);
+  const [imagesOpen, setImagesOpen] = useState(false);
+  useEffect(() => { if (!ready || external || !connection.images) setImagesOpen(false); },
+    [ready, external, connection.images]);
+  const nestedOpen = field !== null || contextOpen || imagesOpen;
   const warning = error === MODEL_CATALOG_TIMEOUT ? error : undefined;
   const notice = settingsNotice({ saving, ready, error });
   const fields = external ? cliSettingsFields(cli.state, ready) : composerSettingsFields(models, selection);
@@ -59,15 +66,19 @@ export function ChatSettings({ models, selection, saving, ready, error, updateSe
     else if (value !== selection[field] || error) await updateSettings({ [field]: value });
     setField((current) => current === field ? null : current);
   };
-  const usage = <ChatUsage read={readUsage} active={!field && !contextOpen} ready={ready} tokenUsage={tokenUsage}
+  const usage = <ChatUsage read={readUsage} active={!nestedOpen} ready={ready} tokenUsage={tokenUsage}
     card={!desktop} readConversationMetrics={readConversationMetrics} threadId={metricsId}
     onContextSettings={threadId && !external ? () => setContextOpen(true) : undefined} />;
   return <ChatSettingsSheet hideHeader onClose={onClose}>
-    <div className={`chat-settings${desktop ? '' : ' chat-settings-mobile'}`} aria-hidden={field !== null || contextOpen}>
+    <div className={`chat-settings${desktop ? '' : ' chat-settings-mobile'}`} aria-hidden={nestedOpen}>
       {!desktop && usage}
       <ChatProfileMenu {...connection} variant="settings" compact={!desktop} ready={ready}
         cliLocked={cliLocked} cliCwd={cwd} />
-      <ChatSettingsFields fields={fields} compact={!desktop} inactive={field !== null || contextOpen}
+      {!external && connection.images && <button type="button" className="chat-setting-entry"
+        disabled={!ready} tabIndex={nestedOpen ? -1 : 0} onClick={() => setImagesOpen(true)}>
+        <strong>{t('client.imageGeneration.title')}</strong><span /><span aria-hidden="true">›</span>
+      </button>}
+      <ChatSettingsFields fields={fields} compact={!desktop} inactive={nestedOpen}
         openModel={() => setField('model')} change={selectInline} />
       {external && <button type="button" className="chat-button" disabled={fields[0].disabled}
         onClick={() => { onClose(); void cli.controller.install(); }}>{t('client.cliGui.update')}</button>}
@@ -80,6 +91,10 @@ export function ChatSettings({ models, selection, saving, ready, error, updateSe
     </div>
     {field && <ChatSettingsModelSheet field={fields[0]} ready={ready} refresh={refreshModels} warning={warning}
       choose={value => { void choose(value); }} close={() => setField(null)} />}
+    {imagesOpen && connection.images && <AdaptiveSheet open title={t('client.imageGeneration.title')} width={400}
+      className="chat-image-accounts-sheet" onBack={() => setImagesOpen(false)} onClose={() => setImagesOpen(false)}>
+      <ImageAccountSettings api={connection.images} compact textOnly={textOnlyChat(models, selection.model)} />
+    </AdaptiveSheet>}
     {contextOpen && threadId && <ChatContextSettings threadId={threadId} api={contextSettings}
       onClose={() => setContextOpen(false)} />}
   </ChatSettingsSheet>;

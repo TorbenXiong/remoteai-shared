@@ -6,6 +6,7 @@ import type { Turn } from './types';
 import { completedTurnFiles } from '../../chat/turnPresentation';
 import { generatedImageSource } from '../../chat/imageSources';
 import { ChatImage } from './ChatImage';
+import { ImageFailureNotices } from '../../conversation/ImageFailureNotice';
 import thumbnailStyles from '../../chat/imageThumbnail.module.css';
 import { useTaskReviewAvailable } from '../TaskReviewContext';
 import { processOutputs } from '../../conversation/processDetails';
@@ -43,6 +44,7 @@ export function ChatTurnSummary({ turn, threadId, onOpen, hideStopped = false }:
       {generated.map(source => <ChatImage key={source} source={source} thumbnail={generated.length > 1}
         description={t("client.chat.generatedImage")} />)}
     </div>}
+    <ImageFailureNotices items={turn.items} />
     {!!turn.plan?.length && <button type="button" className="chat-plan-summary" aria-label={t("client.chat.viewTaskPlan")}
       onClick={() => onOpen('plan')}><strong>{t("client.chat.taskPlan")}</strong>
       <span>{turn.plan.filter(step => step.status === 'completed').length}/{turn.plan.length}</span>
