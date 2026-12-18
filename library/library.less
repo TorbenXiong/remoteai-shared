@@ -48,6 +48,7 @@
     display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden;
   }
   .notes-library {
+    &[hidden] { display: none; }
     flex: 0 0 clamp(max(244px, 14em), 25%, 336px);
     box-shadow: inset -1px 0 var(--note-line);
     background: color-mix(in srgb, var(--note-muted) 5%, var(--note-paper));

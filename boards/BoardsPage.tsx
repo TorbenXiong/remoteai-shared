@@ -1,5 +1,7 @@
 import { Spin, theme } from 'antd';
-import { ArrowLeft, CloudDownload, RefreshCw, Trash2, X } from 'lucide-react';
+import { CloudDownload, RefreshCw, Trash2, X } from 'lucide-react';
+import { FileSidebarButton } from '../library/FileSidebarButton';
+import { useFileSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar, LibraryWelcome } from '../library/LibrarySidebar';
 import { LibraryDialog } from '../library/LibraryDialog';
 import { displayText as t } from '../localization/messages';
@@ -10,11 +12,10 @@ import './boards.less';
 
 interface Props { library: BoardLibrary; onBack(): void; mobile?: boolean }
 
-function EditorHeader({ view, mobile }: { view: BoardsView; mobile: boolean }) {
+function EditorHeader({ view, mobile, sidebar }: { view: BoardsView; mobile: boolean; sidebar?: FileSidebar }) {
   const { library, row, copy } = view;
-  const back = t('client.boards.back');
   return <header className="board-toolbar notes-heading">
-    <button type="button" aria-label={back} title={back} onClick={view.back}><ArrowLeft size={20} /></button>
+    <FileSidebarButton sidebar={sidebar} backLabel={t('client.boards.back')} onBack={view.back} />
     <div className="boards-info">
       <input className="boards-name" type="text" readOnly={!copy}
         aria-label={t('client.boards.titleHint')} placeholder={t('client.boards.titleHint')}
@@ -48,17 +49,18 @@ function Notice({ view }: { view: BoardsView }) {
 
 export function BoardsPage({ library, onBack, mobile = false }: Props) {
   const view = useBoards(library, onBack);
+  const sidebar = useFileSidebar(mobile, view.list.selected, view.back);
   const { token } = theme.useToken();
   const className = 'library-page boards-page' + (mobile ? ' notes-mobile boards-mobile' : '');
   return <section className={className} hidden={!view.active}
     style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={view.list.title}>
-    {(!mobile || !view.row) && <LibrarySidebar view={view.list} mobile={mobile}>
+    {(!mobile || !view.row) && <LibrarySidebar view={view.list} mobile={mobile} sidebar={sidebar}>
       {!view.row && <Notice view={view} />}
     </LibrarySidebar>}
     {(!mobile || view.row) && <div className="notes-workspace">
       {!view.row && <LibraryWelcome view={view.list} />}
       {view.row && <>
-        <EditorHeader view={view} mobile={mobile} />
+        <EditorHeader view={view} mobile={mobile} sidebar={sidebar} />
         <Notice view={view} />
         {view.copy ? <BrowserBoard key={view.editorKey} view={view} /> : <div className="boards-placeholder">
           {library.fetching ? <Spin /> : <CloudDownload size={40} />}

@@ -15,6 +15,7 @@ import { saveLoungeImage } from '../lounge/saveImage';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import { downloadBlob } from '../remote-chat/views/fileDownloadTarget';
 import { pickBrowserMap, readBrowserMap, useMapFileDrop } from './browserFiles';
+import { useFileSidebar, useFrameSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { LibraryWelcome } from '../library/LibrarySidebar';
 import { LibraryDialog } from '../library/LibraryDialog';
 import { MapSidebar } from './MapSidebar';
@@ -93,7 +94,7 @@ interface PageProps {
 type Props = PageProps & (
   { library: MapLibrary; controller?: never } | { controller: MapController; library?: never }
 );
-type FrameProps = Props & { owner?: MapLibrary; sidebar?: MapSidebarHost };
+type FrameProps = Props & { owner?: MapLibrary; sidebar?: MapSidebarHost; fileSidebar?: FileSidebar };
 
 export function MindMapPage(props: Props) {
   return props.library ? <FileBrowser {...props} /> : <MapFrame {...props} />;
@@ -102,7 +103,8 @@ export function MindMapPage(props: Props) {
 function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary }) {
   const { mobile = false, active = true } = props;
   const view = useMapList(library, active, props.onBack);
-  const { current, list, sidebar } = view;
+  const { current, list, sidebar, files } = view;
+  const fileSidebar = useFileSidebar(mobile, list.selected, files && (() => files.closeFile()));
   const { token } = theme.useToken();
   const page = useRef<HTMLElement>(null);
   const drop = useMapFileDrop(page, view, props.nativeDrop);
@@ -110,10 +112,10 @@ function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary })
   return <section className={className} hidden={!active} ref={page} aria-label={list.title}
     data-list-ready={!current && !!view.files && !library.syncing}
     style={{ fontSize: mobile ? undefined : token.fontSize }} {...drop.handlers}>
-    {(!mobile || !current) && <MapSidebar view={view} mobile={mobile} />}
+    {(!mobile || !current) && <MapSidebar view={view} mobile={mobile} sidebar={fileSidebar} />}
     <div className={mobile && !current ? 'map-background' : 'notes-workspace map-space'}>
       {current ? <MapFrame key={current.file.id} {...props} controller={current} sidebar={sidebar}
-        owner={library} onBack={cover => library.back(cover)} />
+        fileSidebar={fileSidebar} owner={library} onBack={cover => library.back(cover)} />
         : <>
           {!mobile && <LibraryWelcome view={list} />}
           <MapFrame key="library" {...props} library={library} sidebar={sidebar} />
@@ -134,6 +136,7 @@ function useMapFrame(props: FrameProps) {
   const paused = props.active === false && phase === 'ready';
   const { open, current } = useMapImageViewer(controller);
   const frame = useRef<HTMLIFrameElement>(null);
+  useFrameSidebar(frame, props.fileSidebar, !!owner && !!controller && !paused && phase === 'ready');
   const back = useRef(onBack);
   back.current = onBack;
   const viewingImage = !!current;

@@ -6,9 +6,10 @@ import { displayText as t } from '../localization/messages';
 import type { LibraryList } from './actions';
 import { DragPreview, LibraryRow, TreeTools, type FilePreview } from './LibraryTree';
 import { useTreeDrag } from './useTreeDrag';
+import type { FileSidebar } from './useFileSidebar';
 import './library.less';
 
-type Props = { view: LibraryList; mobile: boolean; children?: ReactNode; preview?: FilePreview };
+type Props = { view: LibraryList; mobile: boolean; sidebar?: FileSidebar; children?: ReactNode; preview?: FilePreview };
 
 export function LibraryWelcome({ view, mobile = false }: { view: LibraryList; mobile?: boolean }) {
   const icons = { notes: NotebookPen, workbooks: mobile ? LayoutGrid : FileSpreadsheet,
@@ -52,12 +53,14 @@ function Header({ view, prefix }: { view: LibraryList; prefix: string }) {
   </>;
 }
 
-export function LibrarySidebar({ view, mobile, children, preview }: Props) {
+export function LibrarySidebar({ view, mobile, sidebar, children, preview }: Props) {
   const { tree, selected, offline, kind } = view;
   const { entries, search } = tree;
   const drag = useTreeDrag(view);
+  const hidden = sidebar?.expanded === false;
   const prefix = kind === 'workbooks' ? 'workbook' : kind;
-  return <aside className={'notes-library ' + prefix + '-library'} onPointerDownCapture={drag.start}>
+  return <aside id={sidebar?.id} hidden={hidden}
+    className={'notes-library ' + prefix + '-library'} onPointerDownCapture={drag.start}>
     <Header view={view} prefix={prefix} />
     <TreeTools view={view} />
     {children}
@@ -65,7 +68,8 @@ export function LibrarySidebar({ view, mobile, children, preview }: Props) {
       {!view.loaded && !view.loadingFailed && <Spin />}
       {view.loaded && !entries.length && (search.trim() ? <p>{view.noResults}</p>
         : mobile ? <LibraryWelcome view={view} mobile /> : null)}
-      {entries.map(item => <LibraryRow key={item.id} item={item} view={view} mobile={mobile} preview={preview} />)}
+      {entries.map(item => <LibraryRow key={item.id} item={item} view={view} mobile={mobile} preview={preview}
+        hidden={hidden} closeFile={item.kind === 'file' && item.selected ? sidebar?.closeFile : undefined} />)}
     </div>
     <DragPreview preview={drag.preview} />
     {(selected || mobile && entries.length > 0) && <footer>

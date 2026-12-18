@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { theme } from 'antd';
 import { X } from 'lucide-react';
 import { LibraryDialog } from '../library/LibraryDialog';
+import { useFileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar, LibraryWelcome } from '../library/LibrarySidebar';
 import { displayText as t } from '../localization/messages';
 import { BrowserEditor } from './BrowserEditor';
@@ -21,17 +22,19 @@ export function WorkbooksPage({ library: provided, scope, owner, mobile = false,
   const view = useWorkbooks(library, onBack);
   // Start the local editor while the list is open so the first selection also works after disconnecting.
   const preload = view.active && library.loaded && !library.issue;
+  const sidebar = useFileSidebar(mobile, view.list.selected, view.back);
   const { token } = theme.useToken();
   const className = 'library-page workbook-page' + (mobile ? ' notes-mobile workbook-phone' : '');
   return <section className={className} hidden={!view.active}
     aria-busy={library.locked}
     style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={t('client.workbooks.title')}>
-    {(!mobile || !view.current) && <LibrarySidebar view={view.list} mobile={mobile}>
+    {(!mobile || !view.current) && <LibrarySidebar view={view.list} mobile={mobile} sidebar={sidebar}>
       {!view.current && <Notice view={view} />}
     </LibrarySidebar>}
     <div className="notes-workspace workbook-space" hidden={mobile && !view.current}>
       {view.current && <Notice view={view} />}
-      {(preload || view.current || library.attached) && <BrowserEditor view={view} mobile={mobile} />}
+      {(preload || view.current || library.attached) &&
+        <BrowserEditor view={view} mobile={mobile} sidebar={sidebar} />}
       {!mobile && !view.current && <LibraryWelcome view={view.list} />}
     </div>
     {view.dialog && <LibraryDialog dialog={view.dialog} mobile={mobile} />}

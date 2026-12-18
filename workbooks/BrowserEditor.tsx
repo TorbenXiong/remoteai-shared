@@ -1,6 +1,7 @@
-import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { DEFAULT_FONT_SIZE, useGlobalFontSize } from '../appearance/fontSize';
 import { randomUUID } from '../crypto/randomUUID';
+import { useFrameSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { displayText as t } from '../localization/messages';
 import { workbookDocument } from './document';
 import { editorEvent, preferences } from './editorMessages';
@@ -13,7 +14,9 @@ function editorHtml() {
   return workbookDocument(randomUUID().replaceAll('-', ''), { url });
 }
 
-export function BrowserEditor({ view, mobile }: { view: WorkbookView; mobile: boolean }) {
+type Props = { view: WorkbookView; mobile: boolean; sidebar?: FileSidebar };
+
+export function BrowserEditor({ view, mobile, sidebar }: Props) {
   const { library, language } = view;
   const ref = useRef<HTMLIFrameElement>(null);
   const html = useMemo(editorHtml, []);
@@ -21,6 +24,8 @@ export function BrowserEditor({ view, mobile }: { view: WorkbookView; mobile: bo
   latest.current = view;
   const scale = useGlobalFontSize() / DEFAULT_FONT_SIZE;
   const update = useRef<() => void>();
+  const [ready, setReady] = useState(false);
+  useFrameSidebar(ref, sidebar, view.active && ready);
 
   useLayoutEffect(() => {
     const frame = ref.current!;
@@ -32,6 +37,7 @@ export function BrowserEditor({ view, mobile }: { view: WorkbookView; mobile: bo
       if (!data) return;
       if (data.type !== 'ready') return latest.current.receive(data);
       detach?.();
+      setReady(true);
       update.current?.();
       detach = library.attach(send);
     };

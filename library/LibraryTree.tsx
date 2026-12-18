@@ -3,18 +3,18 @@ import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import {
   ArrowRight, ChevronDown, ChevronRight, ChevronsDown, ChevronsUp, Download, FileArchive, FileDown, FilePlus2,
   Copy, Ellipsis, FileSpreadsheet, FileText, Folder, FolderOpen, FolderPlus, FolderRoot, GripVertical,
-  LayoutGrid, Network, Pencil, Presentation, Trash2, Upload,
+  LayoutGrid, Network, Pencil, Presentation, Trash2, Upload, X,
 } from 'lucide-react';
 import { ThreadContextMenu } from '../chat/ThreadContextMenu';
 import { displayText as t } from '../localization/messages';
 import { rootFolder } from './tree';
 import type { TreeRow } from './treeRows';
-import type { LibraryDialogModel, TreeView } from './actions';
+import type { LibraryAction, LibraryDialogModel, TreeView } from './actions';
 import type { useTreeDrag } from './useTreeDrag';
 
 const icons = {
   create: FilePlus2, folder: FolderPlus, rename: Pencil, import: Upload, export: Download, archive: FileArchive,
-  delete: Trash2, duplicate: Copy,
+  delete: Trash2, duplicate: Copy, close: X,
 };
 
 export function TreeTools({ view }: { view: TreeView }) {
@@ -54,7 +54,9 @@ function navigate(event: KeyboardEvent, view: TreeView, item: TreeRow) {
 }
 
 export type FilePreview = (id: string) => ReactNode;
-type RowProps = { item: TreeRow; view: TreeView; mobile: boolean; preview?: FilePreview };
+type RowProps = {
+  item: TreeRow; view: TreeView; mobile: boolean; preview?: FilePreview; hidden?: boolean; closeFile?(): void;
+};
 
 function RowContents({ item, view, mobile, preview }: RowProps) {
   if (item.kind === 'folder') return <>
@@ -72,18 +74,33 @@ function RowContents({ item, view, mobile, preview }: RowProps) {
   </>;
 }
 
-export function LibraryRow({ item, view, mobile, preview }: RowProps) {
+type MenuAction = Omit<LibraryAction, 'key'> & { key: keyof typeof icons };
+
+function menuItems({ view, item, mobile, closeFile }: RowProps) {
+  const actions: MenuAction[] = [...view.actions(item)];
+  if (closeFile) {
+    const remove = actions.findIndex(action => action.key === 'delete');
+    actions.splice(remove < 0 ? actions.length : remove, 0,
+      { key: 'close', label: t('client.projectBrowser.closeFile'), run: closeFile });
+  }
+  return actions.map(({ key, label, run, disabled }) => {
+    const Icon = icons[key];
+    return { key, label, icon: <Icon size={mobile ? 18 : 16} />, danger: key === 'delete',
+      disabled: view.busy || disabled, onClick: () => run() };
+  });
+}
+
+export function LibraryRow(props: RowProps) {
+  const { item, view, mobile, preview } = props;
   const { busy, tree, kind } = view;
   const prefix = kind === 'workbooks' ? 'workbook' : kind;
   const menu = 'notes-file-menu ' + prefix + '-menu' + (mobile ? ' notes-mobile-menu' : '');
-  const items = view.actions(item).map(({ key, label, run, disabled }) => {
-    const Icon = icons[key];
-    return { key, label, icon: <Icon size={mobile ? 18 : 16} />, danger: key === 'delete',
-      disabled: busy || disabled, onClick: () => run() };
-  });
+  const items = menuItems(props);
   const folder = item.kind === 'folder';
   const options = !folder && kind === 'mind-map';
   const blocked = !view.active || busy || !!view.dialog;
+  // A click inside an editor iframe does not reach the menu's outside-click listener.
+  const open = props.hidden || !view.active ? false : undefined;
   const keyDown = (event: KeyboardEvent) => {
     if (event.key !== 'F2') return navigate(event, view, item);
     const rename = items.find(action => action.key === 'rename');
@@ -97,14 +114,14 @@ export function LibraryRow({ item, view, mobile, preview }: RowProps) {
     data-file={options ? item.id : undefined} data-note-id={item.id} data-note-drop={folder ? item.id : undefined}
     data-label={item.title}
     style={{ '--notes-depth': item.depth } as CSSProperties} onKeyDown={keyDown}>
-    <ThreadContextMenu disabled={blocked} overlayClassName={menu} menu={{ items }}>
+    <ThreadContextMenu open={open} disabled={blocked} overlayClassName={menu} menu={{ items }}>
       <button className={folder ? 'notes-row notes-folder' : 'notes-row ' + prefix + '-row'} type="button"
         aria-current={!folder && item.selected} aria-keyshortcuts="Shift+F10" title={item.title}
         aria-label={options ? item.title : undefined} onClick={() => { if (!blocked) tree.select(item); }}>
         <RowContents {...{ item, view, mobile, preview }} />
       </button>
     </ThreadContextMenu>
-    {options && <Dropdown trigger={['click']} menu={{ items }} overlayClassName={menu} disabled={blocked}>
+    {options && <Dropdown open={open} trigger={['click']} menu={{ items }} overlayClassName={menu} disabled={blocked}>
       <button type="button" className="map-options" aria-haspopup="menu"
         aria-label={t('client.mindMap.fileMenu', { name: item.title })}><Ellipsis size={16} /></button>
     </Dropdown>}

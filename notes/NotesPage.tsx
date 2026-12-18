@@ -1,10 +1,12 @@
 import { Spin, theme } from 'antd';
-import { ArrowLeft, Check, Clipboard, Download, FileDown, RefreshCw, Trash2, Upload, X } from 'lucide-react';
+import { Check, Clipboard, Download, FileDown, RefreshCw, Trash2, Upload, X } from 'lucide-react';
 import { copyText } from '../clipboard';
 import { displayText as t } from '../localization/messages';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import type { NoteLibrary } from './library';
 import { useNotes, type NoteDownloads, type NotesView } from './useNotes';
+import { FileSidebarButton } from '../library/FileSidebarButton';
+import { useFileSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar, LibraryWelcome } from '../library/LibrarySidebar';
 import { LibraryDialog } from '../library/LibraryDialog';
 import { BrowserEditor } from './BrowserEditor';
@@ -17,15 +19,16 @@ interface PageProps {
 export function NotesPage({ library, onBack, downloads, mobile = false, nativeDrop }: PageProps) {
   const view = useNotes(library, onBack, browserNoteFiles, downloads);
   const drop = useNoteDrop(view, nativeDrop);
+  const sidebar = useFileSidebar(mobile, view.list.selected, view.back);
   const { token } = theme.useToken();
   return <section ref={drop.target} {...drop.handlers} hidden={!view.active}
     className={mobile ? 'library-page notes-page notes-mobile' : 'library-page notes-page'}
     style={{ fontSize: mobile ? undefined : token.fontSize }} aria-label={t('client.notes.title')}>
-    {(!mobile || !view.row) && <LibrarySidebar view={view.list} mobile={mobile}>
+    {(!mobile || !view.row) && <LibrarySidebar view={view.list} mobile={mobile} sidebar={sidebar}>
       {!view.row && <Notice view={view} />}
     </LibrarySidebar>}
     {(!mobile || view.row) && <div className="notes-workspace">
-      {view.row ? <NoteEditor view={view} mobile={mobile} nativeDrop={!!nativeDrop} />
+      {view.row ? <NoteEditor view={view} mobile={mobile} sidebar={sidebar} nativeDrop={!!nativeDrop} />
         : <LibraryWelcome view={view.list} />}
     </div>}
     {drop.dragging && <div className="notes-drop"><span><Upload size={22} />{t('client.notes.drop')}</span></div>}
@@ -54,11 +57,13 @@ function Notice({ view }: { view: NotesView }) {
   </div>;
 }
 
-function NoteEditor({ view, mobile, nativeDrop }: { view: NotesView; mobile: boolean; nativeDrop: boolean }) {
+function NoteEditor({ view, mobile, nativeDrop, sidebar }: {
+  view: NotesView; mobile: boolean; nativeDrop: boolean; sidebar?: FileSidebar;
+}) {
   const { copy, library, row } = view;
   return <>
     <header className="notes-heading">
-      <button type="button" aria-label={t('client.notes.back')} onClick={view.back}><ArrowLeft size={19} /></button>
+      <FileSidebarButton sidebar={sidebar} backLabel={t('client.notes.back')} onBack={view.back} />
       <span className="notes-status" role="status">{view.status}</span>
       {mobile && <Sync view={view} />}
       <button type="button" title={t('client.notes.export')} aria-label={t('client.notes.export')}

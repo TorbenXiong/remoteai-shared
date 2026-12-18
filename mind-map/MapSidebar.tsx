@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { FileDown, Network, X } from 'lucide-react';
+import type { FileSidebar } from '../library/useFileSidebar';
 import { LibrarySidebar } from '../library/LibrarySidebar';
 import { displayText as t } from '../localization/messages';
 import type { MapController } from './controller';
@@ -26,7 +27,7 @@ function MapCover({ library, file }: { library: MapLibrary; file: MapController 
   </span>;
 }
 
-export function MapSidebar({ view, mobile }: { view: MapListView; mobile: boolean }) {
+export function MapSidebar({ view, mobile, sidebar }: { view: MapListView; mobile: boolean; sidebar?: FileSidebar }) {
   const { library, list } = view;
   const selected = list.selected;
   const last = library.lastFile;
@@ -35,7 +36,7 @@ export function MapSidebar({ view, mobile }: { view: MapListView; mobile: boolea
     const row = document.querySelector<HTMLElement>('.mind-map-library [data-file="' + last + '"]');
     row?.scrollIntoView({ block: 'nearest' });
   }, [last, selected, list.active]);
-  return <LibrarySidebar view={list} mobile={mobile}
+  return <LibrarySidebar view={list} mobile={mobile} sidebar={sidebar}
     preview={id => <MapCover library={library} file={view.records.get(id)!} />}>
     {view.notice && <div className="notes-notice map-notice" role="status">
       <span>{view.notice}</span>
