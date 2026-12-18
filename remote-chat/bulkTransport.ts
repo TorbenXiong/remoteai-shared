@@ -42,7 +42,7 @@ export class BulkTransport {
   private readonly invalidated = new Set<() => void>();
   private outgoing = Promise.resolve();
   private generation = 0;
-  private independent = false;
+  private negotiation: 'initial' | 'shared' | 'independent' = 'initial';
   private relayBlocked = false;
   private closed = false;
   constructor(private readonly relay?: BulkRelay) {}
@@ -52,21 +52,25 @@ export class BulkTransport {
     return limit && Number.isFinite(limit) ? Math.min(limit, BULK_LIMITS.recordBytes) : BULK_LIMITS.recordBytes;
   }
   get nativeRtcHandle() { return this.path === 'direct' ? this.channel?.nativeRtcHandle : undefined; }
+  get shared() { return this.negotiation === 'shared'; }
+  private get independent() { return this.negotiation === 'independent'; }
 
   get path(): BulkPath | undefined {
     if (this.closed) return undefined;
-    if (this.independent) {
-      if (this.channel?.readyState === 'open') return 'direct';
-      if (!this.relayBlocked && this.relay?.available()) return 'relay';
-      return undefined;
-    }
-    if (this.mode === 'direct' && this.channel?.readyState === 'open') return 'direct';
-    if (this.mode === 'relay' && this.relay?.available()) return 'relay';
+    if ((this.independent || this.mode === 'direct') && this.channel?.readyState === 'open') return 'direct';
+    // A TCP-only direct path or an older native bridge may have no binary lane.
+    const canRelay = this.independent || this.mode === 'relay' || this.shared && this.mode === 'direct';
+    if (canRelay && !this.relayBlocked && this.relay?.available()) return 'relay';
     return undefined;
   }
+  share() {
+    if (this.negotiation !== 'initial') return;
+    this.negotiation = 'shared';
+    this.notifyStreams();
+  }
   isolate() {
-    if (this.independent) return;
-    this.independent = true;
+    if (this.negotiation !== 'initial') return;
+    this.negotiation = 'independent';
     for (const channel of this.channels.values()) channel.close();
     this.channels.clear(); this.channel = undefined;
     this.invalidate(); this.notifyStreams();
@@ -80,11 +84,12 @@ export class BulkTransport {
     this.relayBlocked = blocked; this.relayChanged();
   }
   async prepare(signal?: AbortSignal) {
-    if (!this.independent && !this.relay?.independent) return;
+    if (this.negotiation === 'initial' && !this.relay?.independent) return;
     const started = Date.now();
     while (!this.path) {
       bulkAssert(!signal?.aborted, 'CANCELLED');
-      bulkAssert(!this.closed && this.mode !== 'offline' && Date.now() - started < PATH_READY_TIMEOUT_MS, 'PATH_UNAVAILABLE');
+      const waiting = !this.closed && this.mode !== 'offline' && Date.now() - started < PATH_READY_TIMEOUT_MS;
+      bulkAssert(waiting, 'PATH_UNAVAILABLE');
       await new Promise(resolve => setTimeout(resolve, PATH_READY_POLL_MS));
     }
   }
@@ -117,10 +122,12 @@ export class BulkTransport {
     this.notifyStreams();
   }
   setMode(mode: ConnectionMode) {
-    const changed = this.mode !== mode;
-    if (changed && !this.independent) this.invalidate();
+    if (mode === this.mode) return;
+    const previous = this.path;
     this.mode = mode;
-    if (changed) this.notifyStreams();
+    // Upgrading chat to TCP does not change a transfer still using the same binary relay.
+    if (!this.independent && previous !== this.path) this.invalidate();
+    this.notifyStreams();
   }
   onInvalidated(callback: () => void) {
     this.invalidated.add(callback);

@@ -1,7 +1,7 @@
 import type { ChatConnection, ConnectionEvents } from '../../remote-chat/client/connection';
 import { SYNC_OPERATION, type SyncHost, type SyncRequest } from './types';
 
-/** A separate, lazy connection keeps synchronization independent of the visible conversation. */
+/** Hold a logical client for the sync job, independently of the visible conversation's lifetime. */
 export function remoteSyncHost(options: {
   id: string; name: string; connect: (events: ConnectionEvents) => ChatConnection;
   transfer?: SyncHost['transfer'];

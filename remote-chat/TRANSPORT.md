@@ -1,5 +1,31 @@
 # Remote chat transport compatibility
 
+## Client connection reuse
+
+Interactive clients opt into a session pool in their JavaScript runtime. A stable login or adapter
+scope, server URL, account and target device identify a session. Access tokens can rotate while a
+session is active. Native uses its login object, Web uses a login generation and the desktop adapter
+separates hosted and native credentials. Separate tabs, processes and machines have independent pools.
+Assistance grants and tools-only sessions remain isolated because their permissions and event delivery
+differ from ordinary chat.
+
+The first active client owns a lease on one authenticated session. Other clients join it during
+pairing or after a path is ready. They share signaling, host verification, renewal, traversal,
+encrypted delivery, reconnect backoff and one mapping stream multiplexer. ICE, TCP and native UDP
+can still use distinct sockets within that session. Reuse does not force all transports onto one port.
+
+Each client gets its own RPC prefix and pending requests. Only the requester receives replies, task
+receipts and upload progress. Live events go to current listeners. Late joiners receive the current path
+and endpoint state. Concurrent standard handshakes share a single request. The session remembers file
+and mapping capabilities, while a new chat requests a fresh approvals snapshot. A background mapping
+can use the known capabilities without resetting the active chat's directory subscriptions.
+
+Stopping one client cancels its requests and releases its resources. The last client closes the
+authenticated session and removes it from the pool. Resuming a coordinator socket preserves the link.
+Full re-pairing replaces the session keys, RPC routes, mapping cipher and negotiated capabilities.
+Transport v2 peers can also negotiate `sharedBulkV1` inside encrypted probes to reuse the existing
+binary channel. Peers that only support `fileConnectionV1` retain the separate file ICE connection.
+
 ## Native packet compression
 
 Transport v2 peers advertise `packetCompression: "deflate-raw-v1"` in authenticated,
