@@ -285,6 +285,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       {headerEnd}
       {(desktop || draggableHeader) && <RunningConversations threads={state.threads}
         entries={remoteRunningConversations(state)}
+        readAgents={state.runningAgentsSupported ? controller.readRunningAgents : undefined}
         readMetrics={active && foreground && ready && usageSnapshot.visible ? controller.readConversationMetrics : undefined}
         selected={state.selected?.id ?? null} disabled={state.sending || !ready}
         onSelect={id => {

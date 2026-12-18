@@ -8,16 +8,23 @@ import { uiText } from '../localization/uiText';
 import { conversationTps, type ReadConversationMetrics } from '../remote-chat/conversationMetrics';
 import { useConversationMetricsForThreads } from '../remote-chat/client/useConversationMetrics';
 import { linkedRunningConversations, type RunningConversation } from './runningConversationEntries';
+import { RunningAgentGroup } from './runningAgents/RunningAgentGroup';
+import { meanTps, type ReadRunningAgents } from './runningAgents/model';
+import { useRunningAgents } from './runningAgents/useRunningAgents';
+import { useAgentFlyout } from './runningAgents/useAgentFlyout';
 import { sessionKey } from '../cli-gui/threadLinks';
 import type { Thread } from './types';
 import styles from './RunningConversations.module.less';
 
-export function RunningConversations({ entries, threads, selected, disabled, readMetrics, onSelect, onOpen }: {
+export function RunningConversations({
+  entries, threads, selected, disabled, readMetrics, readAgents, onSelect, onOpen,
+}: {
   threads?: Thread[];
   entries: RunningConversation[];
   selected: string | null;
   disabled?: boolean;
   readMetrics?: ReadConversationMetrics;
+  readAgents?: ReadRunningAgents;
   onSelect: (id: string) => void;
   onOpen: () => void;
 }) {
@@ -26,19 +33,21 @@ export function RunningConversations({ entries, threads, selected, disabled, rea
   const { token } = theme.useToken();
   const [collapsed, setCollapsed] = useState(false);
   const listId = useId();
-  const { sessions, items } = linkedRunningConversations(entries, threads, cli?.state);
+  const flyout = useAgentFlyout();
+  const { sessions, items: linked } = linkedRunningConversations(entries, threads, cli?.state);
+  const agents = useRunningAgents(!collapsed && readMetrics ? readAgents : undefined, entries.map(entry => entry.id));
+  const items = linked.filter(entry => !agents.children.has(entry.metricsId ?? entry.id));
   const ids = items.flatMap(item => item.metricsId ? [item.metricsId] : []);
   const metrics = useConversationMetricsForThreads(collapsed ? undefined : readMetrics, ids);
   const speeds = items.map(item => conversationTps(item.metricsId ? metrics.get(item.metricsId) : null));
-  const measured = speeds.filter((speed): speed is number => speed !== null);
-  const mean = measured.length ? measured.reduce((sum, speed) => sum + speed, 0) / measured.length : null;
+  const mean = meanTps(speeds);
   if (!items.length) return null;
   const current = cli?.state.origin ? sessionKey(cli.state.origin) : selected;
   const style = { fontSize: token.fontSize, lineHeight: token.lineHeight,
     '--running-row-height': '4em' } as CSSProperties;
   const label = uiText('client.chat.inProgress');
   return <aside className={`${styles.panel} ${collapsed ? styles.collapsed : ''}`} style={style}
-    aria-label={label} data-running-conversations>
+    aria-label={label} data-running-conversations data-has-agents={agents.byParent.size > 0 || undefined}>
     {collapsed ? <Tooltip title={label} placement="left" styles={{ root: { maxWidth: 400 } }}>
       <button type="button" className={styles.toggle} aria-label={uiText('client.composer.expandConversationList')}
         aria-expanded={false} aria-controls={listId} onClick={() => setCollapsed(false)}>
@@ -52,19 +61,25 @@ export function RunningConversations({ entries, threads, selected, disabled, rea
             <span className={styles.average} data-running-average>{mean.toFixed(1)} TPS</span>
           </Tooltip>}
         <button type="button" className={styles.toggle} aria-label={uiText('client.composer.collapseConversationList')}
-          aria-expanded aria-controls={listId} onClick={() => setCollapsed(true)}>
+          aria-expanded aria-controls={listId} onClick={() => { flyout.close(); setCollapsed(true); }}>
           <ChevronUp size="1.2em" aria-hidden />
         </button>
       </div>
       <div id={listId} className={styles.list} data-running-conversations-list>
-        {items.map((entry, index) => <RunningConversationRow key={entry.id} entry={entry} speed={speeds[index]}
-          selected={current === entry.id}
-          disabled={disabled || cli?.state.busy} onSelect={() => {
-            const session = sessions.get(entry.id);
-            if (session) cli?.controller.open(session);
-            else { cli?.controller.showCodex(); onSelect(entry.id); }
-            onOpen();
-          }} />)}
+        {items.map((entry, index) => {
+          const children = agents.byParent.get(entry.metricsId ?? entry.id);
+          return <div key={entry.id} className={styles.conversation}>
+            <RunningConversationRow entry={entry} speed={speeds[index]} selected={current === entry.id}
+              disabled={disabled || cli?.state.busy} onSelect={() => {
+                const session = sessions.get(entry.id);
+                if (session) cli?.controller.open(session);
+                else { cli?.controller.showCodex(); onSelect(entry.id); }
+                onOpen();
+              }} />
+            {children?.length ? <RunningAgentGroup key={children[0].rootTurnId} agents={children}
+              receivedAt={agents.receivedAt} stale={agents.stale} flyout={flyout} /> : null}
+          </div>;
+        })}
       </div>
     </>}
   </aside>;
@@ -84,7 +99,8 @@ function RunningConversationRow({ entry, selected, speed, disabled, onSelect }: 
       : <LoaderCircle size="1.15em" className={styles.spinner} aria-label={uiText('client.chat.replying')} />}
     <Tooltip title={title} placement="left" styles={{ root: { maxWidth: 400 } }}>
       <span className={styles.text}><span className={styles.title}>{title}</span>
-        {(project || speed !== null) && <span className={styles.details}><span className={styles.project}>{project}</span>
+        {(project || speed !== null) && <span className={styles.details}>
+          <span className={styles.project} data-running-project>{project}</span>
           {speed !== null && <span id={speedId} className={styles.speed}>{speed.toFixed(1)} TPS</span>}
         </span>}
       </span>

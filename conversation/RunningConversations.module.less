@@ -2,17 +2,19 @@
 
 :global([data-running-conversations-host]) { position: relative; }
 .panel {
+  --running-detail-size: .85em;
   position: absolute; z-index: 5; inset-block-start: calc(100% + 16px); inset-inline-end: 16px;
-  width: max(280px, 16.5em); max-width: calc(100% - 32px); padding: 6px;
+  width: max(280px, 16.5em); max-width: calc(100% - 32px); padding: 6px 0;
   color: var(--ink); background: color-mix(in srgb, var(--panel) 92%, transparent);
   border: 1px solid var(--line); border-radius: 14px;
   box-shadow: 0 4px 18px #0000000c; backdrop-filter: blur(14px);
   user-select: none;
   button { font: inherit; color: inherit; cursor: pointer; }
   button:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
+  &[data-has-agents] { width: min(max(308px, 22em), max(290px, calc(100vw - 292px))); }
 }
 .collapsed { width: auto; padding: 3px; }
-.heading { display: flex; align-items: center; gap: 8px; padding-inline-start: 8px; min-height: 2.5em;
+.heading { display: flex; align-items: center; gap: 8px; padding-inline: 14px 6px; min-height: 2.5em;
   > svg { color: var(--green); flex-shrink: 0; }
   > strong { font-weight: 600; }
   .toggle { margin-inline-start: auto; }
@@ -26,9 +28,15 @@
 }
 :global(:root) .panel .list {
   .thread-scrollbar(var(--muted));
-  max-height: calc(5 * var(--running-row-height)); overflow-y: auto; overflow-x: hidden;
+  max-height: min(calc(5 * var(--running-row-height)), calc(100dvh - 12em - 60px));
+  overflow-y: auto;
+  overflow-x: hidden;
   overscroll-behavior: contain;
 }
+:global(:root) .panel[data-has-agents] .list {
+  max-height: min(36em, calc(100dvh - 9em - 60px));
+}
+.conversation { padding-inline: 6px; }
 .row { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--running-row-height);
   box-sizing: border-box; text-align: start; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;
   > svg { flex-shrink: 0; color: var(--green); }
@@ -40,7 +48,7 @@
 .text { display: flex; flex: 1; flex-direction: column; min-width: 0; gap: 2px; }
 .title, .project { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .details { display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
-  color: var(--muted); font-size: .85em; }
+  color: var(--muted); font-size: var(--running-detail-size); }
 .spinner { animation: running-spin 1.2s linear infinite; }
 @keyframes running-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .spinner { animation: none; } }

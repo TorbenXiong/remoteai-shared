@@ -233,6 +233,7 @@ export type ApprovalReply = {
 };
 export type Request =
   | import('./recovery/types').RecoveryRequest
+  | { operation: 'runningAgents'; threadIds: string[] }
   | ({ operation: 'toolDetails' } & NonNullable<Item['detailsRef']>)
   | ({ operation: 'savedTurnReview' } & import('./savedReview').SavedReviewTarget)
   | ({ operation: 'processDetails' } & NonNullable<Item['processRef']>)
