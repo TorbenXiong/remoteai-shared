@@ -7,7 +7,8 @@ import { MAX_REMAINING_PERCENT } from './autoSwitchSettings';
 import styles from './ProxyAccountSummary.module.less';
 
 export function GuiPrimaryQuota({ remainingPercent }: { remainingPercent?: number | null }) {
-  const { usage } = useContext(DesktopUsageContext);
+  const { usage, concurrent } = useContext(DesktopUsageContext);
+  if (concurrent) remainingPercent = usage?.primaryRemainingPercent;
   const remaining = typeof remainingPercent === 'number' && Number.isFinite(remainingPercent)
     ? Math.round(Math.max(0, Math.min(MAX_REMAINING_PERCENT, remainingPercent))) : null;
   if (remaining === null) return <small>{uiText("client.workspaceSettings.primaryUsageRemaining")}</small>;
@@ -26,10 +27,13 @@ export function GuiPrimaryQuota({ remainingPercent }: { remainingPercent?: numbe
 export function GuiAccountSummary({ name, plan, detail }: {
   name: string; plan?: string | null; detail: ReactNode;
 }) {
+  const { concurrent } = useContext(DesktopUsageContext);
   return <span className={styles.current}>
     <span className={styles.identity}>
       <span className={styles.name}>{name}</span>
       {plan && <span className={styles.plan}>{plan}</span>}
+      {concurrent && <span className={`${styles.plan} ${styles.auto}`} translate="no"
+        title={uiText('client.workspaceSettings.concurrentAssignment')}>auto</span>}
     </span>
     {detail}
   </span>;

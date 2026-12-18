@@ -7,6 +7,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { RefreshCw, Settings } from 'lucide-react';
 import type { GuiAccountsClient, SelectableGuiAccount } from '../../remote-chat/guiAccounts';
 import { useGuiAccounts } from '../../remote-chat/client/useGuiAccounts';
+import { DesktopUsageContext } from '../../chat/DesktopUsageContext';
 import { maskAccountEmail } from '../../accounts/privacy';
 import { antigravityDisplayName } from '../../accounts/antigravityAccounts';
 import { GuiAccountMenu } from '../GuiAccountMenu';
@@ -40,12 +41,13 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
   const [notice, noticeContext] = message.useMessage();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
-  const selection = guiAccountSelectionForEngine(accounts.snapshot?.selection,
+  const { concurrent, refresh } = useContext(DesktopUsageContext);
+  const selection = concurrent?.selection ?? guiAccountSelectionForEngine(accounts.snapshot?.selection,
     accounts.snapshot?.choices ?? [], cli?.state.engine);
   const current = accounts.snapshot?.choices.find(choice => isGuiAccountSelected(choice, selection));
   const name = current ? privacyMode && current.kind === 'account' ? maskAccountEmail(current.name)
     : antigravityDisplayName(current.id, current.name, privacyMode)
-    : uiText("client.conversation.chooseGuiAccount");
+    : uiText(concurrent ? "client.workspaceSettings.concurrentAssignment" : "client.conversation.chooseGuiAccount");
   const disabled = !ready || accounts.loading || Boolean(accounts.saving) || !accounts.snapshot?.running;
   useEffect(() => {
     if (!active) { setOpen(false); setSettingsOpen(false); }
@@ -91,6 +93,6 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
     summary={<RemoteAccountSummary name={name} current={current} ready={ready}
       running={accounts.snapshot?.running} />} />
     {noticeContext}
-    {settingsOpen && active && renderSettings?.(() => { setSettingsOpen(false); trigger.current?.focus(); })}
+    {settingsOpen && active && renderSettings?.(() => { setSettingsOpen(false); refresh?.(); trigger.current?.focus(); })}
   </>;
 }

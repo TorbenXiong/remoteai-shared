@@ -8,11 +8,13 @@ export interface GuiAccountChoice {
   kind: 'account' | 'provider' | 'aggregate';
   id: string; name: string; detail: string; selected: boolean; disabled?: boolean;
   accountDetails?: ProxyAccountDetailsProps; searchDetail?: string;
+  accountSource?: string;
   websiteUrl?: string;
 }
 
-export function GuiAccountGroup({ choices, onSelect, disabled }: {
+export function GuiAccountGroup({ choices, onSelect, disabled, concurrent }: {
   choices: GuiAccountChoice[]; onSelect: (choice: GuiAccountChoice) => void; disabled: boolean;
+  concurrent?: boolean;
 }) {
   return <section className={styles.group} aria-label={uiText("client.workspaceSettings.accounts")}>
     {choices.length ? choices.map((choice) => <button key={`${choice.kind}:${choice.id}`} type="button"
@@ -30,7 +32,7 @@ export function GuiAccountGroup({ choices, onSelect, disabled }: {
           : choice.detail && <small>{choice.detail}</small>}
         {choice.disabled && <small>{uiText("client.chat.thisAccountIsUnavailable")}</small>}
       </span>
-      <span className={styles.selectionMark} aria-hidden={!choice.selected}>
+      <span className={styles.selectionMark} aria-hidden={concurrent || !choice.selected}>
         {choice.selected && <Check size={14} aria-label={uiText("client.workspaceSettings.currentlyUsing")} />}
       </span>
     </button>) : <p className={styles.hint}>{uiText("client.workspaceSettings.noMatches")}</p>}

@@ -155,10 +155,11 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   const hasAccountPicker = desktop || Boolean(renderSidebar);
   const accounts = useGuiAccounts(controller.guiAccounts, hasAccountPicker && ready && active && foreground,
     ACCOUNT_REFRESH_MS);
+  const usageSnapshot = useVisibleChatUsage(controller.readUsage, hasAccountPicker && active && foreground && ready,
+    external ? undefined : hub.codexId);
   const accountRequired = hasAccountPicker && ready && accounts.snapshot?.running === true
-    && accounts.snapshot.selection.kind === 'none';
+    && accounts.snapshot.selection.kind === 'none' && !usageSnapshot.concurrent;
   const accountMenu = useOpenGuiAccountMenu(desktop ? () => setSidebar(true) : drawerMotion.openDrawer);
-  const usageSnapshot = useVisibleChatUsage(controller.readUsage, desktop && active && foreground && ready);
   const installer = useRemoteCliInstaller(controller.guiTools,
     cliVersion === undefined && desktop && active && foreground && ready);
   const error = state.error === HOST_KEYRING_REQUIRED && device?.name
@@ -241,7 +242,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     active: conversationActive && foreground && ready }}>
     <ProcessDetailsContext.Provider value={{ load: controller.processDetails,
       active: conversationActive && foreground && ready }}>
-    <DesktopUsageContext.Provider value={usageSnapshot}>
+    <DesktopUsageContext.Provider value={external ? { ...usageSnapshot, concurrent: undefined } : usageSnapshot}>
     <ImageAiContext.Provider value={{ enabled: conversationActive && ready && !state.selectedArchived
     && !state.sending && !state.settingsBusy && !state.workspaceBusy && !state.compacting,
     send: imageAiSender({ snapshot: controller.snapshot, send: hub.send }, prepareImageEdit) }}>

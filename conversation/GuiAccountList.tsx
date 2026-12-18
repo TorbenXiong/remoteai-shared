@@ -1,5 +1,7 @@
 import { uiText } from "../localization/uiText";
-import { useState, type ReactNode } from 'react';
+import { useContext, useState, type ReactNode } from 'react';
+import { DesktopUsageContext } from '../chat/DesktopUsageContext';
+import { isCodexAccount } from '../accounts/source';
 import { Input, Spin } from 'antd';
 import { Search } from 'lucide-react';
 import { GuiAccountGroup, type GuiAccountChoice } from './GuiAccountGroup';
@@ -15,11 +17,22 @@ interface Props {
 
 export function GuiAccountList(props: Props) {
   const [query, setQuery] = useState('');
-  const choices = props.choices.filter((choice) => `${choice.name} ${choice.detail} ${choice.searchDetail ?? ''}`
+  const { concurrent, usage } = useContext(DesktopUsageContext);
+  const disabledIds = new Set(concurrent?.disabledAccountIds);
+  const pool = concurrent ? props.choices.filter(choice => !choice.disabled && (
+    choice.kind === 'account' && isCodexAccount(choice) && !disabledIds.has(choice.id)
+    || choice.kind === 'provider' && choice.id === concurrent.fallbackProviderId
+  )).map(choice => ({
+    ...choice, selected: true,
+    accountDetails: choice.selected && choice.accountDetails && usage
+      ? { ...choice.accountDetails, primaryRemainingPercent: usage.primaryRemainingPercent }
+      : choice.accountDetails,
+  })) : props.choices;
+  const choices = pool.filter((choice) => `${choice.name} ${choice.detail} ${choice.searchDetail ?? ''}`
     .toLowerCase().includes(query.trim().toLowerCase()));
   return <>
     <div className={styles.list} aria-busy={props.loading}>
-      <GuiAccountGroup choices={choices} disabled={props.disabled} onSelect={(choice) => {
+      <GuiAccountGroup choices={choices} concurrent={!!concurrent} disabled={props.disabled} onSelect={(choice) => {
         if (choice.kind === 'account') props.onSelectAccount(choice.id);
         else if (choice.kind === 'aggregate') props.onSelectAggregate?.(choice.id);
         else props.onSelectProvider(choice.id);
