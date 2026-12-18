@@ -1,7 +1,7 @@
 import { uiText } from "../localization/uiText";
 import { useContext, useState, type ReactNode } from 'react';
 import { DesktopUsageContext } from '../chat/DesktopUsageContext';
-import { isCodexAccount } from '../accounts/source';
+import { concurrentAccountFilter } from '../remote-chat/guiAccounts';
 import { Input, Spin } from 'antd';
 import { Search } from 'lucide-react';
 import { GuiAccountGroup, type GuiAccountChoice } from './GuiAccountGroup';
@@ -18,11 +18,7 @@ interface Props {
 export function GuiAccountList(props: Props) {
   const [query, setQuery] = useState('');
   const { concurrent, usage } = useContext(DesktopUsageContext);
-  const disabledIds = new Set(concurrent?.disabledAccountIds);
-  const pool = concurrent ? props.choices.filter(choice => !choice.disabled && (
-    choice.kind === 'account' && isCodexAccount(choice) && !disabledIds.has(choice.id)
-    || choice.kind === 'provider' && choice.id === concurrent.fallbackProviderId
-  )).map(choice => ({
+  const pool = concurrent ? props.choices.filter(choice => !choice.disabled).filter(concurrentAccountFilter(concurrent)).map(choice => ({
     ...choice, selected: true,
     accountDetails: choice.selected && choice.accountDetails && usage
       ? { ...choice.accountDetails, primaryRemainingPercent: usage.primaryRemainingPercent }

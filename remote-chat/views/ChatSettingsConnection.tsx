@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 interface Props {
   deviceName: string;
-  accountName: string;
+  accountName: ReactNode;
   onDevice: () => void;
   onAccount: () => void;
   children?: ReactNode;

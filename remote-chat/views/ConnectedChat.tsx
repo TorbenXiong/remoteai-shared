@@ -7,7 +7,7 @@ import { GuiAccountMenuRef, GuiAccountNotice, useOpenGuiAccountMenu,
 import { ACCOUNT_REFRESH_MS, RemoteGuiAccountsContext } from '../../conversation/remote/RemoteAccountPicker';
 import { useGuiAccounts } from '../client/useGuiAccounts';
 import { ImageAiContext } from '../../chat/ImageAiContext';
-import { DesktopUsageContext } from '../../chat/DesktopUsageContext';
+import { ChatUsageContext } from '../ChatUsageContext';
 import { ProcessDetailsContext } from '../../chat/DeferredProcessDetails';
 import { useVisibleChatUsage } from './useVisibleChatUsage';
 import { imageAiSender } from '../client/imageAiSender';
@@ -155,7 +155,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   const hasAccountPicker = desktop || Boolean(renderSidebar);
   const accounts = useGuiAccounts(controller.guiAccounts, hasAccountPicker && ready && active && foreground,
     ACCOUNT_REFRESH_MS);
-  const usageSnapshot = useVisibleChatUsage(controller.readUsage, hasAccountPicker && active && foreground && ready,
+  const usageSnapshot = useVisibleChatUsage(controller.readUsage, active && foreground && ready,
     external ? undefined : hub.codexId);
   const accountRequired = hasAccountPicker && ready && accounts.snapshot?.running === true
     && accounts.snapshot.selection.kind === 'none' && !usageSnapshot.concurrent;
@@ -242,7 +242,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     active: conversationActive && foreground && ready }}>
     <ProcessDetailsContext.Provider value={{ load: controller.processDetails,
       active: conversationActive && foreground && ready }}>
-    <DesktopUsageContext.Provider value={external ? { ...usageSnapshot, concurrent: undefined } : usageSnapshot}>
+    <ChatUsageContext.Provider value={external ? { ...usageSnapshot, concurrent: undefined } : usageSnapshot}>
     <ImageAiContext.Provider value={{ enabled: conversationActive && ready && !state.selectedArchived
     && !state.sending && !state.settingsBusy && !state.workspaceBusy && !state.compacting,
     send: imageAiSender({ snapshot: controller.snapshot, send: hub.send }, prepareImageEdit) }}>
@@ -356,5 +356,5 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   </ChatQuotesProvider></ChatFileReferencesProvider>
   </ChatDetailsWorkspace></ImageAnnotationsProvider></ChatBrowserProvider>
   </ChatFileContext.Provider></ChatAttachmentMetadata></ChatImageContext.Provider></ImageAiContext.Provider>
-  </DesktopUsageContext.Provider></ProcessDetailsContext.Provider></ToolDetailsContext.Provider>;
+  </ChatUsageContext.Provider></ProcessDetailsContext.Provider></ToolDetailsContext.Provider>;
 }

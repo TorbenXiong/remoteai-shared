@@ -57,11 +57,27 @@ html:has(.app-shell.chat-active), body:has(.app-shell.chat-active) { overscroll-
 .chat-profile-option[aria-pressed="true"] { background: var(--app-canvas, #e6f8f1); }
 .chat-profile-option small { display: block; color: var(--app-muted, #74847b); font-size: 12px; margin-top: 5px; }
 .chat-profile-option:disabled { opacity: .55; cursor: default; }
+.chat-profile-option[aria-pressed="true"]:disabled { opacity: 1; background: var(--app-accentSoft, #e7f5f4); }
+.chat-profile-option[aria-pressed="true"] > svg { flex-shrink: 0; color: var(--app-accent, #0b8065); }
+.chat-account-identity { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px; white-space: normal; }
+.chat-settings-connection .chat-account-identity { justify-content: flex-end; }
+.chat-account-identity > span:first-child { overflow-wrap: anywhere; }
+.chat-account-badges { display: flex; align-items: center; gap: 6px; max-width: 100%; overflow-wrap: anywhere; }
+.chat-account-badge {
+  font-size: 12px; line-height: 18px; padding: 1px 5px; border-radius: 4px;
+  color: var(--app-accent, #0b8065); border: 1px solid var(--app-border, #dfe5df); background: var(--app-accentSoft, #e7f5f4);
+}
+.chat-account-auto { color: #b64b00; }
+[data-theme="dark"] .chat-account-auto { color: #ffab59; }
 .mobile-popup.chat-picker-sheet .sheet-drag-handle { min-height: 24px; }
 .mobile-popup.chat-picker-sheet .adaptive-sheet-content { padding-top: 0; }
 .mobile-popup.chat-picker-sheet .chat-setting-options { max-width: none; gap: 0; }
 .mobile-popup.chat-picker-sheet .chat-setting-option { min-height: 48px; padding: 8px 12px; border: 0; color: var(--chat-ink); }
 .chat-account-choices, .chat-search-results { max-height: 50dvh; }
+.chat-account-choices .chat-profile-option strong { font-size: 16px; line-height: 1.5; overflow-wrap: anywhere; }
+.chat-account-choices .chat-profile-option small { font-size: 13px; line-height: 1.5; margin-top: 0; }
+.chat-picker-sheet .chat-detail-stack:has(.chat-account-choices) { display: flex; flex-direction: column; gap: 12px; }
+.chat-picker-sheet .chat-answer::placeholder { color: var(--app-muted, #718078); opacity: 1; }
 .chat-drawer .chat-thread-list, .chat-sidebar .chat-thread-list { padding: 0 14px 16px; }
 .chat-drawer .chat-project-group h3, .chat-sidebar .chat-project-group h3 {
   color: var(--chat-muted); font-size: 12px; margin: 0;

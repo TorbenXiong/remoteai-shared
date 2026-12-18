@@ -3,6 +3,7 @@ import { getLocale, t, useLanguage } from '../../localization/browserClient';
 import { formatAccountCredits } from '../accountCredits';
 import { Tooltip } from 'antd';
 import { useVisibleChatUsage } from './useVisibleChatUsage';
+import { useConnectedUsage } from '../ChatUsageContext';
 import { formatCost, formatThreadTokens, formatTokens, usageTrailing,
   type ReadUsage } from '../usage';
 import './chatUsage.css';
@@ -25,7 +26,9 @@ export function ChatUsage({ read, active, ready, tokenUsage, onContextSettings,
   readConversationMetrics?: ReadConversationMetrics; threadId?: string | null;
 }) {
   useLanguage();
-  const { usage, error, visible } = useVisibleChatUsage(read, active && ready);
+  const connected = useConnectedUsage();
+  const own = useVisibleChatUsage(read, !connected && active && ready, threadId ?? undefined);
+  const { usage, error, visible } = connected ?? own;
   const metrics = useConversationMetrics(readConversationMetrics, threadId ?? null, active && ready && visible);
   const trailing = usageTrailing(usage, displayText, formatCost, { compactQuota: quotaProgress });
   const notice = ready ? (error ? displayError(error) : t("client.chat.loadingTodaySUsage")) : t("client.chat.connectToViewTodaySUsage");
