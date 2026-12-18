@@ -94,9 +94,9 @@ function RunningConversationRow({ entry, selected, speed, disabled, onSelect }: 
   return <button type="button" className={styles.row} disabled={disabled} aria-label={title}
     aria-current={selected ? 'page' : undefined} aria-describedby={speed !== null ? speedId : undefined}
     onClick={onSelect}>
-    {entry.needsInput ? <CircleAlert size="1.15em" className={styles.attention}
+    {entry.needsInput ? <CircleAlert className={styles.attention}
       aria-label={uiText('client.shared.waitingForYourInput')} />
-      : <LoaderCircle size="1.15em" className={styles.spinner} aria-label={uiText('client.chat.replying')} />}
+      : <LoaderCircle className={styles.spinner} aria-label={uiText('client.chat.replying')} />}
     <Tooltip title={title} placement="left" styles={{ root: { maxWidth: 400 } }}>
       <span className={styles.text}><span className={styles.title}>{title}</span>
         {(project || speed !== null) && <span className={styles.details}>

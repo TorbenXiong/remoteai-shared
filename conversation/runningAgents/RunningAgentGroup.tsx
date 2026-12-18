@@ -2,7 +2,7 @@ import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Tooltip } from 'antd';
 import { ChevronDown, CircleAlert, CircleCheck, CirclePause, CircleX, Clock3, Coins, FileCode2,
-  Gauge, Hourglass, Network, Timer, Wrench } from 'lucide-react';
+  Gauge, Hourglass, Timer, Wrench } from 'lucide-react';
 import { uiText, guiLocale } from '../../localization/uiText';
 import { formatConversationTps, formatConversationTtft } from '../../remote-chat/conversationMetrics';
 import { SECOND_MS } from '../turnTiming';
@@ -42,7 +42,6 @@ export function RunningAgentGroup({ agents, receivedAt, stale, flyout }: GroupPr
   return <div ref={group} className={styles.group} data-agent-group>
     <button type="button" className={styles.summary} aria-expanded={expanded} aria-controls={listId}
       data-agent-toggle onClick={() => { flyout.close(); setNow(Date.now()); setExpanded(value => !value); }}>
-      <Network aria-hidden size="1.35em" />
       <span>{uiText('client.runningAgents.title')}</span>
       <span className={styles.count}>{agents.length}</span>
       <ChevronDown aria-hidden className={styles.chevron} size="1em" />

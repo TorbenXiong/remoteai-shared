@@ -3,6 +3,8 @@
 :global([data-running-conversations-host]) { position: relative; }
 .panel {
   --running-detail-size: .85em;
+  --running-icon-size: 1.15em;
+  --running-icon-gap: 10px;
   position: absolute; z-index: 5; inset-block-start: calc(100% + 16px); inset-inline-end: 16px;
   width: max(280px, 16.5em); max-width: calc(100% - 32px); padding: 6px 0;
   color: var(--ink); background: color-mix(in srgb, var(--panel) 92%, transparent);
@@ -37,9 +39,9 @@
   max-height: min(36em, calc(100dvh - 9em - 60px));
 }
 .conversation { padding-inline: 6px; }
-.row { display: flex; align-items: center; gap: 10px; width: 100%; height: var(--running-row-height);
+.row { display: flex; align-items: center; gap: var(--running-icon-gap); width: 100%; height: var(--running-row-height);
   box-sizing: border-box; text-align: start; padding: 0 8px; border: 0; border-radius: 8px; background: transparent;
-  > svg { flex-shrink: 0; color: var(--green); }
+  > svg { flex-shrink: 0; width: var(--running-icon-size); height: var(--running-icon-size); color: var(--green); }
   &:hover { background: var(--green-selection-hover, var(--chat-pale)); }
   &[aria-current='page'] { background: var(--green-selection, var(--chat-pale)); }
   &:disabled { cursor: default; opacity: .6; }
