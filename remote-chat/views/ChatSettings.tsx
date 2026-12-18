@@ -13,7 +13,7 @@ import type { ContextSettingsApi } from '../contextSettings';
 import type { ReadUsage } from '../usage';
 import type { ReadConversationMetrics } from '../conversationMetrics';
 import type { Model, ThreadTokenUsage } from './types';
-import type { ComposerSettings } from '../composer';
+import { MODEL_CATALOG_TIMEOUT, type ComposerSettings } from '../composer';
 import { composerSettingsFields, settingsNotice,
   type SettingField } from '../settingsMenu';
 
@@ -46,6 +46,7 @@ export function ChatSettings({ models, selection, saving, ready, error, updateSe
   const desktop = useDesktopLayout();
   const [field, setField] = useState<SettingField | null>(null);
   const [contextOpen, setContextOpen] = useState(false);
+  const warning = error === MODEL_CATALOG_TIMEOUT ? error : undefined;
   const notice = settingsNotice({ saving, ready, error });
   const fields = external ? cliSettingsFields(cli.state, ready) : composerSettingsFields(models, selection);
   const selectInline = (field: SettingField, value: string) => {
@@ -70,13 +71,14 @@ export function ChatSettings({ models, selection, saving, ready, error, updateSe
         openModel={() => setField('model')} change={selectInline} />
       {external && <button type="button" className="chat-button" disabled={fields[0].disabled}
         onClick={() => { onClose(); void cli.controller.install(); }}>{t('client.cliGui.update')}</button>}
-      {!external && !!notice && <p role={error ? 'alert' : 'status'}
+      {(!external || warning) && !!notice && <p role={error ? 'alert' : 'status'}
         className={error ? 'chat-error' : 'chat-muted'}>{displayError(notice)}</p>}
-      {!!error && <button type="button" className="chat-button" onClick={() => { void updateSettings(selection); }}>
+      {!!error && !warning && <button type="button" className="chat-button"
+        onClick={() => { void updateSettings(selection); }}>
         {t("client.chat.saveAgain")}</button>}
       {desktop && usage}
     </div>
-    {field && <ChatSettingsModelSheet field={fields[0]} ready={ready} refresh={refreshModels}
+    {field && <ChatSettingsModelSheet field={fields[0]} ready={ready} refresh={refreshModels} warning={warning}
       choose={value => { void choose(value); }} close={() => setField(null)} />}
     {contextOpen && threadId && <ChatContextSettings threadId={threadId} api={contextSettings}
       onClose={() => setContextOpen(false)} />}

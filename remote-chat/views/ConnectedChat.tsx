@@ -227,7 +227,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       uploadProgress={state.upload}
       readUsage={controller.readUsage} readConversationMetrics={controller.readConversationMetrics}
       chooseAccount={accountRequired && !external ? accountMenu.open : undefined}
-      settingsError={external ? '' : visibleAccountError(state.settingsError, accountRequired)}
+      settingsError={visibleAccountError(hub.settingsError, accountRequired)}
       active={conversationActive} />
   </>;
   const profileMenu = !accountPicker && (desktop ? <ChatDesktopAccountPicker client={controller.guiAccounts}

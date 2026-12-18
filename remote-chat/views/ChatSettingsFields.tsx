@@ -1,4 +1,4 @@
-import { displayText, t } from '../../localization/browserClient';
+import { displayError, displayText, t } from '../../localization/browserClient';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import type { SettingsFieldState } from '../settingsMenu';
 import { ChatSettingSegments } from './ChatSettingSegments';
@@ -20,12 +20,14 @@ export function ChatSettingsFields({ fields, compact, inactive, openModel, chang
     </button>)}</>;
 }
 
-export function ChatSettingsModelSheet({ field, ready, refresh, choose, close }: {
+export function ChatSettingsModelSheet({ field, ready, refresh, warning, choose, close }: {
+  warning?: string;
   field: SettingsFieldState; ready: boolean; refresh: () => Promise<void>;
   choose: (value: string) => void; close: () => void;
 }) {
   return <AdaptiveSheet open title={t('client.shared.chooseModel')} width={400}
     titleAction={<ModelRefreshButton ready={ready} refreshModels={refresh} />} onBack={close} onClose={close}>
+    {!!warning && <p role="alert" className="chat-error">{displayError(warning)}</p>}
     <div className="chat-settings chat-setting-options" role="radiogroup">
       {field.options.map(option => <button key={option.value} type="button" role="radio"
         aria-label={option.label} aria-checked={field.value === option.value} disabled={field.disabled}

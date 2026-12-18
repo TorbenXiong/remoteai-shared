@@ -1,5 +1,6 @@
 import { displayText, uiText } from "../localization/uiText";
-import { useEffect, useRef, useState, type ReactNode, type KeyboardEvent } from "react";
+import { useEffect, useState, type ReactNode, type KeyboardEvent } from "react";
+import { useModelRefresh } from "../remote-chat/client/useModelRefresh";
 import { Button, Input, Popover, Tooltip } from "antd";
 import { Check, ChevronLeft, RefreshCw, Search, Zap } from "lucide-react";
 import type { Model } from "../conversation/types";
@@ -12,6 +13,7 @@ const MODEL_SEARCH_THRESHOLD = 8;
 export interface ModelPickerProps extends ModelSelection {
   models: Model[];
   disabled: boolean;
+  canRestart?: boolean;
   speed?: RequestSpeed;
   renderSpeed?: (active: boolean) => ReactNode;
   onChange: (selection: ModelSelection) => void;
@@ -45,8 +47,8 @@ function ModelList({ models, model, onSelect, onBack, onRefresh, refreshing }: {
       </button>
       <Tooltip title={uiText("client.chat.refresh")} styles={{ root: { maxWidth: 400 } }}>
         <Button type="text" size="small" className={styles.refresh} icon={<RefreshCw size={14} />}
-          aria-label={uiText("client.chat.refresh")} aria-busy={refreshing} loading={refreshing}
-          disabled={!onRefresh || refreshing} onClick={onRefresh} />
+          aria-label={uiText("client.chat.refresh")} aria-busy={refreshing}
+          disabled={!onRefresh} onClick={onRefresh} />
       </Tooltip>
     </div>
     {models.length > MODEL_SEARCH_THRESHOLD && <Input size="small" className={styles.search}
@@ -73,14 +75,7 @@ export function ModelPicker(props: ModelPickerProps) {
   const disabled = props.disabled || !model;
   const [open, setOpen] = useState(false);
   const [choosingModel, setChoosingModel] = useState(false);
-  const [refreshing, setRefreshing] = useState(false);
-  const refreshPending = useRef(false);
-  const refresh = async () => {
-    if (!props.onRetry || refreshPending.current) return;
-    refreshPending.current = true; setRefreshing(true);
-    try { await props.onRetry(); }
-    finally { refreshPending.current = false; setRefreshing(false); }
-  };
+  const { refreshing, refresh } = useModelRefresh(props.onRetry);
   const selected = models.find((entry) => entry.model === model);
   const modelLabel = selected?.displayName || model || uiText("client.chat.loadingModels");
   const effortLabel = displayText(EFFORT_LABELS[effort] || effort);
@@ -106,15 +101,17 @@ export function ModelPicker(props: ModelPickerProps) {
         translate={displayText} onChoose={() => setChoosingModel(true)}
         speed={props.renderSpeed?.(open && !disabled)} onChange={effort => onChange({ model, effort })} />}
   </div>;
-  if (!model || (props.disabled && props.error)) {
+  if (!model || !models.length || (props.disabled && (props.error || props.canRestart))) {
     const loading = (props.disabled && !props.error) || refreshing;
     let label = uiText("client.chat.noModelsAvailableClickToRetry");
     if (loading) label = uiText("client.chat.loadingModels");
     else if (props.error) label = uiText("client.chat.couldNotLoadModelsClickToRetry");
     return <button type="button" className={`${styles.trigger} ${styles.catalogStatus}`}
-      disabled={loading || !props.onRetry}
+      disabled={(loading && !props.canRestart) || !props.onRetry}
       aria-busy={loading} onClick={refresh}>
       <span className={styles.triggerModel}>{label}</span>
+      {loading && props.canRestart && <RefreshCw className={styles.refresh} size={14}
+        aria-label={uiText("client.chat.refresh")} />}
     </button>;
   }
   return <Popover trigger="click" placement="topRight" arrow={false} destroyOnHidden open={open && !disabled}

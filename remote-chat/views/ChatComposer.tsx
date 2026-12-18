@@ -10,7 +10,7 @@ import { useCallback, useContext, useEffect, useRef, useState } from 'react';
 import { ArrowUp, ChevronDown, Pause, Play, Plus,
   SlidersHorizontal, Square, X } from 'lucide-react';
 import { COMPOSER_ACTION_LABELS } from '../composerAction';
-import { mobileComposerLabels } from '../composer';
+import { mobileComposerLabels, MODEL_CATALOG_TIMEOUT } from '../composer';
 import { requestSpeedSuffix } from '../requestSpeed';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { isDesktopApp } from '../../platform/localBackend';
@@ -134,10 +134,13 @@ export function ChatComposer(props: ComposerProps) {
         event.target.value = '';
       }} />
       {state.error && <p role="alert" className="chat-error">{displayError(state.error)}</p>}
+      {!desktop && !settings && settingsError === MODEL_CATALOG_TIMEOUT &&
+        <p role="alert" className="chat-error">{displayError(settingsError)}</p>}
       {desktop && settingsError && <p role="alert" className="chat-error">{displayError(settingsError)}
         <ModelRefreshButton ready={ready} refreshModels={props.refreshModels} />
-        <button type="button" className="chat-button" disabled={!ready || !models.length}
-          onClick={() => { void updateSettings(selection); }}>{t("client.chat.saveAgain")}</button></p>}
+        {settingsError !== MODEL_CATALOG_TIMEOUT && <button type="button" className="chat-button"
+          disabled={!ready || !models.length} onClick={() => { void updateSettings(selection); }}>
+          {t("client.chat.saveAgain")}</button>}</p>}
       {props.compacting && <p role="status" className="chat-muted">{t("client.chat.compactingContext")}</p>}
       {(draft.picking || attachments.busy || state.readingClipboard || state.drop.reading)
         && <p role="status" className="chat-muted">{t("client.chat.addingAttachments")}</p>}
