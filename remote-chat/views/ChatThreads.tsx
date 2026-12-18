@@ -27,6 +27,9 @@ import { useCliSidebar } from '../../cli-gui/useCliSidebar';
 import { useCliGui } from '../../cli-gui/context';
 import { CliListMore } from '../../cli-gui/CliListMore';
 import { GroupPageButton } from '../../chat/directory/GroupPageButton';
+import { useProjectPages } from '../../chat/directory/useProjectPages';
+import { keepProjectVisible, ProjectPreview, ProjectMore,
+  useProjectViewport } from '../../chat/directory/ProjectPreview';
 
 interface Props {
   focusMode?: GuiFocusMode;
@@ -55,9 +58,14 @@ function ChatThreadsContent({ state, controller, newChat, onClose, openSearch, p
     archived: state.archived, ready: state.ready });
   const sidebar = useCliSidebar({ threads: searching ? search.threads : state.threads,
     archived: state.archived, query });
+  const pages = useProjectPages({ ready: state.ready && !searching && !state.listRefreshing,
+    archived: state.archived, sending: state.sending,
+    projects: state.sidebar.projects, load: controller.loadProjects,
+    relay: state.mode === 'relay', compact: !desktop });
   const { groups, toggle, toggleCollapse } = useThreadGroups({ ...state,
-    threads: sidebar.threads, selected: sidebar.selected ?? state.selected }, sidebar.hasMore);
+    threads: sidebar.threads, selected: sidebar.selected ?? state.selected }, sidebar.hasMore, pages.entries);
   const pagination = useThreadListScroll(state, controller, !searching);
+  useProjectViewport(pagination.list, pages, groups);
   const ready = state.ready;
   const actions = useThreadActions(state, controller);
   const projectActions = useProjectActions(state, controller);
@@ -127,23 +135,30 @@ function ChatThreadsContent({ state, controller, newChat, onClose, openSearch, p
             onFork={() => { void controller.forkConversation(thread).then(opened => { if (opened) onClose(); }); }}
             onOpenProject={cwd ? () => openProject(cwd) : undefined} />;
           })}
+          {!group.collapsed && <ProjectPreview pages={pages} id={group.id} compact={!desktop} />}
+          {group.expanded && !group.collapsed &&
+            <ProjectMore className="chat-group-more" pages={pages} id={group.id} />}
           {group.expanded && !group.collapsed && <CliListMore className="chat-group-more" threads={group.data} />}
-          {group.expanded && group.kind === 'group' && !group.collapsed && <GroupPageButton className="chat-group-more"
+          {!state.projectDirectory && group.expanded && group.kind === 'group' && !group.collapsed
+            && <GroupPageButton className="chat-group-more"
             enabled={state.directorySync && ready} cursor={state.groupCursors?.[group.id.slice(6)]}
             busy={state.groupLoading?.[group.id.slice(6)]}
             load={more => controller.loadGroup(group.id.slice(6), more)} />}
           {group.canToggle && <button type="button" className="chat-group-more" aria-expanded={group.expanded}
             aria-label={`${group.expanded ? t("client.chat.collapse") : t("client.chat.showMore.83ad87")}：${group.label}`}
-            onClick={() => {
+            onClick={event => {
+              if (group.expanded) keepProjectVisible(event.currentTarget);
               toggle(group.id);
-              if (!group.expanded && group.kind === 'group' && state.groupCursors?.[group.id.slice(6)] === undefined) {
+              if (!group.expanded) pages.expand(group.id);
+              if (!state.projectDirectory && !group.expanded && group.kind === 'group'
+                && state.groupCursors?.[group.id.slice(6)] === undefined) {
                 void controller.loadGroup(group.id.slice(6));
               }
             }}>
             {group.expanded ? t("client.chat.collapse") : t("client.chat.showMore.83ad87")}</button>}
           </div>
         </section>)}
-      {!sidebar.threads.length && <p className="chat-empty chat-muted">
+      {!sidebar.threads.length && !pages.entries.size && <p className="chat-empty chat-muted">
         {ready ? t("client.chat.noChatsYet") : t("client.chat.connectToYourComputerToViewChats")}</p>}
       <div className="chat-thread-pagination">
         {pagination.loadingMore && <span role="status" className="chat-muted chat-row">
