@@ -4,6 +4,15 @@ import type { ConnectionMode } from './protocol';
 
 const PATH_READY_TIMEOUT_MS = 15_000;
 const PATH_READY_POLL_MS = 25;
+// Chat and file DataChannels on a shared RTC peer compete for the same SCTP send queue.
+const SHARED_RTC_HIGH_BYTES = BULK_LIMITS.transportLowBytes + BULK_LIMITS.recordBytes;
+const SHARED_RTC_BURST_BYTES = BULK_LIMITS.transportLowBytes;
+
+function yieldToChat() {
+  // Background WebViews can throttle timers. Prefer the host's cooperative task scheduler when present.
+  const { scheduler } = globalThis as { scheduler?: { yield?(): Promise<void> } };
+  return scheduler?.yield?.() ?? new Promise<void>(resolve => setTimeout(resolve, 0));
+}
 
 export type BulkPath = 'direct' | 'relay';
 export interface BinaryChannel {
@@ -41,6 +50,7 @@ export class BulkTransport {
   private readonly streams = new Map<string, StreamReceiver>();
   private readonly invalidated = new Set<() => void>();
   private outgoing = Promise.resolve();
+  private rtcBurstBytes = 0;
   private generation = 0;
   private negotiation: 'initial' | 'shared' | 'independent' = 'initial';
   private relayBlocked = false;
@@ -117,6 +127,7 @@ export class BulkTransport {
     const selected = channels.find(channel => channel.readyState === 'open');
     if (this.channel === selected) return;
     this.channel = selected;
+    this.rtcBurstBytes = 0;
     // Background RTC retries must not replace a healthy native or relay file channel.
     if (this.independent || this.mode === 'direct') this.invalidate();
     this.notifyStreams();
@@ -137,13 +148,14 @@ export class BulkTransport {
     bulkAssert(this.path === receiver.path && !this.receivers.has(transferId) && !this.streams.has(transferId)
       && this.receivers.size < BULK_LIMITS.activeFiles, 'PATH_UNAVAILABLE');
     this.receivers.set(transferId, receiver);
-    return () => { this.receivers.delete(transferId); };
+    // Cleanup for a failed epoch can arrive after a resumed download reused the same transfer id.
+    return () => { if (this.receivers.get(transferId) === receiver) this.receivers.delete(transferId); };
   }
   /** One authenticated port multiplexer shares the binary path without invalidating sockets on a path change. */
   listenStream(transferId: string, receiver: StreamReceiver) {
     bulkAssert(!this.streams.size && !this.receivers.has(transferId), 'RESOURCE_LIMIT');
     this.streams.set(transferId, receiver);
-    return () => { this.streams.delete(transferId); };
+    return () => { if (this.streams.get(transferId) === receiver) this.streams.delete(transferId); };
   }
   private notifyStreams() { for (const stream of this.streams.values()) stream.changed(); }
   receive(bytes: Uint8Array, path: BulkPath) {
@@ -162,7 +174,9 @@ export class BulkTransport {
 
   failTransfer(transferId: string, epoch: string, error: BulkError) {
     const receiver = this.receivers.get(transferId);
-    if (receiver?.epoch === epoch) receiver.failed(error);
+    if (!receiver || receiver.epoch !== epoch) return;
+    this.receivers.delete(transferId);
+    receiver.failed(error);
   }
 
   send(bytes: Uint8Array, path: BulkPath, signal: AbortSignal) {
@@ -182,24 +196,35 @@ export class BulkTransport {
       if (path === 'direct' && this.channel?.sendBatch) { await this.channel.sendBatch(records); return; }
       for (const record of records) {
         bulkAssert(generation === this.generation, 'PATH_UNAVAILABLE');
-        await this.sendRecord(record, path, signal);
+        await this.sendRecord(record, path, signal, generation);
       }
     });
     // A failed epoch must not poison a newly negotiated transfer on the same connection.
     this.outgoing = sent.catch(() => undefined);
     return sent;
   }
-  private async sendRecord(bytes: Uint8Array, path: BulkPath, signal: AbortSignal) {
+  private async sendRecord(bytes: Uint8Array, path: BulkPath, signal: AbortSignal, generation: number) {
     bulkAssert(!signal.aborted, 'CANCELLED');
     bulkAssert(this.path === path, 'PATH_UNAVAILABLE');
     decodeBulkRecord(bytes);
     if (path === 'relay') { await this.relay!.send(bytes); return; }
     const channel = this.channel!;
-    if (channel.bufferedAmount + bytes.length > BULK_LIMITS.transportHighBytes) {
+    const sharedRtc = this.shared && this.channels.get('rtc') === channel;
+    if (sharedRtc && this.rtcBurstBytes + bytes.length > SHARED_RTC_BURST_BYTES) {
+      // Leave a turn for queued heartbeats and chat acknowledgements between sustained file or port writes.
+      this.rtcBurstBytes = 0;
+      await yieldToChat();
+      bulkAssert(!signal.aborted, 'CANCELLED');
+      bulkAssert(this.generation === generation, 'PATH_UNAVAILABLE');
+    }
+    const high = sharedRtc ? SHARED_RTC_HIGH_BYTES : BULK_LIMITS.transportHighBytes;
+    if (channel.bufferedAmount + bytes.length > high) {
       await this.waitForCapacity(channel, signal);
     }
-    bulkAssert(this.path === path && this.channel === channel && !signal.aborted, 'PATH_UNAVAILABLE');
+    bulkAssert(!signal.aborted, 'CANCELLED');
+    bulkAssert(this.generation === generation && this.path === path && this.channel === channel, 'PATH_UNAVAILABLE');
     channel.send(bytes);
+    if (sharedRtc) this.rtcBurstBytes += bytes.length;
   }
 
   private waitForCapacity(channel: BinaryChannel, signal: AbortSignal) {
@@ -217,6 +242,7 @@ export class BulkTransport {
     });
   }
   invalidate() {
+    this.rtcBurstBytes = 0;
     this.generation += 1;
     for (const receiver of this.receivers.values()) receiver.failed(new BulkError('PATH_UNAVAILABLE'));
     this.receivers.clear();

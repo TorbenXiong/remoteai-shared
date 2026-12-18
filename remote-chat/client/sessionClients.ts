@@ -8,7 +8,7 @@ import type { TransferProgress, UploadProgress } from '../uploadProgress';
 import { ChatRpc } from '../rpc';
 import { chatHandshake } from '../handshake';
 import { CONNECTION_ERRORS } from '../connectionErrors';
-import { ClientRequests } from './clientRequests';
+import { ClientRequests, type InterruptBulk } from './clientRequests';
 
 export interface ConnectionEvents {
   relayIssue?: (issue: RelayIssue | null) => void;
@@ -48,6 +48,8 @@ export class SessionClients {
   private handshake?: Promise<unknown>;
   private capabilities?: { portStreams: boolean; fileBulk: boolean };
 
+  constructor(private readonly interruptBulk?: InterruptBulk) {}
+
   get empty() { return this.members.size === 0; }
   get portStreams() { return this.capabilities?.portStreams === true; }
   get fileBulk() { return this.capabilities?.fileBulk === true; }
@@ -70,7 +72,7 @@ export class SessionClients {
   remove(client: SessionClient) {
     this.members.delete(client);
     if (client.requests) this.routes.delete(client.requests.rpc.prefix);
-    client.requests?.close(!this.empty);
+    client.requests?.close(!this.empty, this.interruptBulk);
     client.requests = undefined;
   }
 

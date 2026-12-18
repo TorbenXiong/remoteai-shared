@@ -5,6 +5,7 @@ import type { ChatRpc } from '../rpc';
 import { hasUpload, uploadProgress, type UploadProgress } from '../uploadProgress';
 
 type Upload = (progress: UploadProgress) => void;
+export type InterruptBulk = (transferId: string, epoch: string) => void;
 type Operation = { operation?: string; id?: string; action?: string; threadId?: string | null;
   epoch?: string; transferId?: string; preparationId?: string };
 
@@ -107,10 +108,16 @@ export class ClientRequests {
     });
   }
 
-  close(shared: boolean) {
+  close(shared: boolean, interruptBulk?: InterruptBulk) {
     this.lifetime.abort();
     this.rpc.close();
-    if (shared) for (const body of this.resources.values()) this.release(body);
+    if (shared) for (const body of this.resources.values()) {
+      // No transport teardown will wake this client's local receivers while another user holds the link.
+      if (body.operation === BULK_OPERATION && body.transferId && body.epoch) {
+        interruptBulk?.(body.transferId, body.epoch);
+      }
+      this.release(body);
+    }
     this.resources.clear();
   }
 }

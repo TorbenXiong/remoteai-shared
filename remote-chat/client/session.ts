@@ -52,7 +52,7 @@ const MAX_RESUME_UNAVAILABLE_REPLIES = 2;
 
 /** Exactly one authenticated signaling session, encrypted link and traversal engine per active device. */
 export class ChatSession {
-  readonly clients = new SessionClients();
+  readonly clients = new SessionClients((id, epoch) => this.failBulk(id, epoch, 'PATH_UNAVAILABLE'));
   get currentLink() { return this.link; }
   get nativeSync() {
     const target = this.link?.nativeSyncHandle, cipher = this.link?.nativeCipher;
@@ -357,12 +357,16 @@ export class ChatSession {
       const event = message.event as { method?: string; params?: Record<string, string> };
       if (event?.method === BULK_ERROR_EVENT && event.params) {
         const { transferId, epoch, code } = event.params;
-        this.options.bulkFailure?.(transferId, epoch, code);
-        this.link?.bulk?.failTransfer(transferId, epoch, new BulkError(code as BulkErrorCode));
+        this.failBulk(transferId, epoch, code as BulkErrorCode);
         return;
       }
     }
     this.clients.receive(message);
+  }
+
+  private failBulk(transferId: string, epoch: string, code: BulkErrorCode) {
+    this.link?.bulk?.failTransfer(transferId, epoch, new BulkError(code));
+    this.options.bulkFailure?.(transferId, epoch, code);
   }
 
   private linkMode(mode: ConnectionMode, legacy: boolean) {
