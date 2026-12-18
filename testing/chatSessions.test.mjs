@@ -30,3 +30,25 @@ test('pairs only the selected account, forwards signalling and relay, and closes
   assert.equal(desktop.frames.at(-1).type, 'peer-close');
   assert.throws(() => sessions.route(desktop, signal), /Unknown fixture session/);
 });
+
+test('enables the hot relay only for two v2 peers and rejects stale resume tokens', () => {
+  const sessions = new ChatSessionsFixture();
+  const host = socket(), viewer = socket(), legacy = socket(), resumed = socket();
+  sessions.join(host, identity('desktop'), { transportVersion: 2 });
+  sessions.join(legacy, identity('mobile'), { transportVersion: 1 });
+  assert.equal(legacy.frames.at(-1).directTimeoutMs, 10_000);
+  assert.throws(() => sessions.route(host, { type: 'relay', sessionId: legacy.frames.at(-1).sessionId }),
+    /Unsupported fixture frame/);
+  sessions.join(viewer, identity('mobile'), { transportVersion: 2 });
+  const pairing = viewer.frames.at(-1);
+  assert.equal(host.frames.at(-1).transportVersion, 2);
+  assert.equal(pairing.transportVersion, 2);
+  assert.equal(pairing.expiresAt, 1000);
+  assert.ok(pairing.resumeToken);
+  const relay = { type: 'relay', sessionId: pairing.sessionId, payload: 'encrypted' };
+  sessions.route(viewer, relay);
+  assert.deepEqual(host.frames.at(-1), relay);
+  sessions.disconnect(viewer);
+  sessions.join(resumed, identity('mobile'), { transportVersion: 2, resume: pairing });
+  assert.equal(resumed.closeCode, 4004);
+});

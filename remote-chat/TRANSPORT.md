@@ -60,13 +60,31 @@ chooses the compression level because that API does not expose one. Both produce
 raw DEFLATE. Browsers without native raw-DEFLATE support advertise no compression capability.
 JavaScript performs framing, size checks and IPC encoding only; it has no compression algorithm.
 
-Pending native work is bounded, heartbeats bypass it, and completion after closing a session
-cannot send or deliver data. The receiving delivery lanes still handle out-of-order fragments,
-retries and duplicates independently.
+Desktop native RTC writes and packet encoding/decoding have separate IPC queues within the same
+pending operation limit. A stalled RTC writer leaves one control slot and enough space for a full
+relay fragment within the 512 KiB data budget. On a path change, all outstanding fragments become
+eligible for retransmission as capacity drains, preserving their sequences and delivery deadlines.
+The receiving delivery lanes still handle out-of-order fragments, retries and duplicates independently.
 
 The coordinator continues to use WebSocket/TCP. No UDP or QUIC transport is introduced.
 
 ## Relay recovery and credential renewal
+
+For transport v2 chat the host queues its signed session key before probing the relay. The viewer
+probes as soon as it has verified the key. Both endpoints require an authenticated round trip before
+using a path. SDP and candidate processing runs in a bounded queue for each peer generation, so a
+slow negotiation cannot hold up a key, a relay packet or another viewer's session. The first working
+relay carries setup and chat while direct connectivity stabilizes. A missing relay response gives
+way to a working direct path after a short startup preference. An offline or quota-blocked relay
+does not delay direct startup. Legacy v1 retains its coordinator-enforced discovery deadline.
+
+During direct operation, encrypted relay probes continue every second. An explicit direct failure
+switches to a healthy standby immediately and retransmits unacknowledged fragments with their
+original sequence numbers. To handle one-sided disconnects the endpoint sends an extra encrypted
+relay ping with `fallbackFor`, the last direct probe ID it saw from its peer. A peer with a healthy
+standby honors the hint only until it confirms a newer direct round trip. Older clients ignore the
+optional field. Silent packet loss uses the delivery retries and missed-probe timeout. Reconnecting
+a socket requires fresh proof before it can serve as standby again.
 
 A missing encrypted pong describes one peer path, not the host's shared coordinator socket.
 Only viewers reconnect their individual socket after a relay heartbeat timeout. Hosts keep

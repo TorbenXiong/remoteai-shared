@@ -7,9 +7,9 @@ const send = (socket, frame) => {
 };
 const deviceKey = identity => JSON.stringify([identity.ownerId, identity.deviceId]);
 
-/** Local browser-test coordinator for the fixture host's version-one protocol.
- * Authentication, quotas, resumable sessions and production validation belong to the Go backend.
- * This fixture only pairs test clients and forwards opaque encrypted messages.
+/** Local browser-test coordinator. v2 peers can immediately probe the relay. Their resume tokens
+ * intentionally expire on disconnect to exercise re-pairing. Authentication, quotas and validation
+ * belong to the Go backend.
  */
 export class ChatSessionsFixture {
   #desktops = new Map();
@@ -18,10 +18,10 @@ export class ChatSessionsFixture {
   join(socket, identity, frame, iceServers = []) {
     const key = deviceKey(identity);
     if (identity.role === 'desktop') {
-      if (frame.transportVersion !== 1) throw new Error('The fixture host requires transport version one');
+      if (![1, 2].includes(frame.transportVersion)) throw new Error('Unsupported fixture transport');
       const previous = this.#desktops.get(key);
       if (previous && previous.socket !== socket) this.disconnect(previous.socket);
-      this.#desktops.set(key, { socket, expiresAt: identity.expiresAt });
+      this.#desktops.set(key, { socket, expiresAt: identity.expiresAt, version: frame.transportVersion });
       send(socket, { type: 'registered' });
       return;
     }
@@ -33,10 +33,14 @@ export class ChatSessionsFixture {
     }
     if (frame.resume) { socket.close(4004, 'Session unavailable'); return; }
     const sessionId = randomUUID();
-    this.#sessions.set(sessionId, { desktop: desktop.socket, mobile: socket, relay: false });
-    send(desktop.socket, { type: 'peer-open', sessionId, publicKey: frame.publicKey, iceServers,
-      clientInfo: frame.clientInfo, expiresAt: Math.min(identity.expiresAt, desktop.expiresAt) });
-    send(socket, { type: 'paired', sessionId, iceServers, directTimeoutMs: DIRECT_TIMEOUT_MS });
+    const hot = desktop.version === 2 && frame.transportVersion === 2;
+    const expiresAt = Math.min(identity.expiresAt, desktop.expiresAt);
+    const pairing = { sessionId, iceServers, ...(hot ? { transportVersion: 2, expiresAt } : {}) };
+    this.#sessions.set(sessionId, { desktop: desktop.socket, mobile: socket, relay: hot });
+    send(desktop.socket, { type: 'peer-open', ...pairing, publicKey: frame.publicKey,
+      clientInfo: frame.clientInfo, expiresAt });
+    send(socket, { type: 'paired', ...pairing,
+      ...(hot ? { resumeToken: randomUUID() } : { directTimeoutMs: DIRECT_TIMEOUT_MS }) });
   }
 
   route(socket, frame) {
