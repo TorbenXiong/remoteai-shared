@@ -1,0 +1,13 @@
+.configDialog:global(.ant-modal) {
+  --panel: var(--card);
+  --green-soft: var(--green-pale);
+  :global(.ant-modal-content) {
+    display: flex; flex-direction: column; height: min(820px, calc(100dvh - 48px));
+    padding: 0; overflow: hidden;
+  }
+  :global(.ant-modal-header) { flex: none; margin: 0; padding: 20px 48px 0 24px; }
+  :global(.ant-modal-body) { flex: 1; min-height: 0; max-height: none; overflow: hidden; }
+  :global(.ant-tabs), :global(.ant-tabs-content), :global(.ant-tabs-tabpane-active) { height: 100%; }
+  :global(.ant-tabs-nav) { flex: none; padding: 0 24px; margin: 0; }
+  :global(.ant-tabs-content-holder) { min-height: 0; background: var(--canvas); }
+}
