@@ -1,4 +1,5 @@
-import { useEffect, type RefObject } from 'react';
+import type { RefObject } from 'react';
+import type { MapListView } from './useMapList';
 import { useFileDrop } from '../chat/useFileDrop';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import { checkMapFile, mapFilePattern, mapFileTypes } from './rmind';
@@ -21,24 +22,24 @@ export async function pickBrowserMap() {
   if (file) return readBrowserMap(file);
 }
 
-// Tauri intercepts system file drops before they reach the iframe. Send a File, never a local path.
-export function useMapFileDrop(frame: RefObject<HTMLIFrameElement>, scope: string, native?: NativeFileDrop) {
-  const send = (value: unknown) => frame.current?.contentWindow?.postMessage(value, '*');
-  const deliver = (files: File[]) => {
-    if (files.length === 1) send({ type: 'nativeMapDrop', file: files[0] });
-    else send({ type: 'hint', key: 'mapFileType' });
+// Subscribe once for the whole page. Native drops on the editor and browser drops on the sidebar
+// both use the visible session. The sandbox handles browser drops directly on the canvas.
+export function useMapFileDrop(target: RefObject<HTMLElement>, view: MapListView, native?: NativeFileDrop) {
+  const { files, list, sidebar } = view;
+  const deliver = (items: File[], element: Element | null) => {
+    if (items.length !== 1) return sidebar.hint('mapFileType');
+    const folder = element?.closest<HTMLElement>('[data-note-drop]')?.dataset.noteDrop;
+    list.tree.clear();
+    return files?.dropFile(items[0], folder);
   };
-  const { dragging } = useFileDrop({
-    target: frame, scope, active: !!native, disabled: false, subscribe: native?.subscribe,
-    addFiles: deliver,
-    addPaths: native && (async (paths, current) => {
-      if (paths.length !== 1 || !mapFilePattern.test(paths[0])) return deliver([]);
-      const files = await native.readFiles(paths);
-      if (current()) deliver(files);
+  return useFileDrop({
+    target, scope: view.library.options.scope, active: list.active && !!files,
+    disabled: !!list.dialog || list.busy, subscribe: native?.subscribe, addFiles: deliver,
+    addPaths: native && (async (paths, current, element) => {
+      if (paths.length !== 1 || !mapFilePattern.test(paths[0])) return sidebar.hint('mapFileType');
+      const items = await native.readFiles(paths);
+      if (current()) await deliver(items, element);
     }),
-    report: () => send({ type: 'hint', key: 'fileError' }),
+    report: () => sidebar.hint('fileError'),
   });
-  useEffect(() => {
-    if (native) frame.current?.contentWindow?.postMessage({ type: 'mapDrag', dragging }, '*');
-  }, [dragging, frame, native]);
 }

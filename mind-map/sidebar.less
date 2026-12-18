@@ -1,0 +1,31 @@
+.mind-map-page {
+  &:not(.notes-mobile) .mind-map-library {
+    flex-basis: clamp(max(260px, 16.5em), 23%, 320px);
+    // Keep the menu and move handle beside the name. Metadata gets the full line below them.
+    .notes-node[data-file] {
+      .map-options, .notes-grip { align-self: flex-start; top: 5px; }
+      .notes-row { padding-inline-end: 8px; gap: 8px; }
+      .notes-row strong { box-sizing: border-box; padding-inline-end: 26px; }
+      &:has(.notes-grip) .notes-row strong { padding-inline-end: 54px; }
+      .map-cover { width: 28px; height: 26px; }
+    }
+  }
+  .map-decoder { visibility: hidden; pointer-events: none; position: absolute; width: 1px; height: 1px; }
+  .map-frame {
+    flex: 1; width: 100%; height: 100%; min-height: 0; position: relative;
+    display: grid; place-items: center;
+  }
+  .map-frame[hidden], .map-space:has(.map-frame) .notes-welcome { display: none; }
+  .map-background {
+    display: contents;
+    .map-frame { position: absolute; inset: 0; background: var(--note-paper); z-index: 1; }
+  }
+  .map-frame iframe, .map-decoder iframe {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; font-size: inherit;
+  }
+  .notes-row .map-cover {
+    flex: none; width: 36px; height: 32px; display: grid; place-items: center;
+    color: var(--note-accent); border-radius: 6px; background: var(--note-wash); overflow: hidden;
+    img { width: 100%; height: 100%; object-fit: contain; }
+  }
+}

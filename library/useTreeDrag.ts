@@ -1,24 +1,25 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { SidebarDragSession, type DragPoint } from '../chat/groups/sidebarDragSensor';
-import type { NotesView } from './useNotes';
+import type { TreeView } from './actions';
 
 const expandDelay = 650;
 
-export function useTreeDrag(view: NotesView) {
+export function useTreeDrag(view: TreeView) {
   const session = useRef<SidebarDragSession>();
   const latest = useRef(view);
   latest.current = view;
   const [preview, update] = useState<{ title: string; point: DragPoint; folder: boolean; to?: string }>();
-  const enabled = view.active && !view.dialog && !view.files.busy;
-  useEffect(() => () => session.current?.dispose(), [view.library]);
+  const enabled = view.active && !view.dialog && !view.busy;
+  useEffect(() => () => session.current?.dispose(), [view.tree.library]);
   useEffect(() => { if (!enabled) session.current?.cancel(); }, [enabled]);
   const start = (event: PointerEvent<HTMLElement>) => {
     session.current?.dispose();
     if (!enabled || event.button !== 0 || !event.isPrimary || !(event.target instanceof Element)) return;
+    if (event.target.closest('.map-options')) return;
     if (event.pointerType === 'touch' && !event.target.closest('.notes-grip')) return;
     const root = event.currentTarget;
     const source = event.target.closest<HTMLElement>('[data-note-id]');
-    const item = view.entries.find(row => row.id === source?.dataset.noteId);
+    const item = view.tree.entries.find(row => row.id === source?.dataset.noteId);
     if (!source || !item || !view.tree.movable(item)) return;
     let hovering: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -28,7 +29,7 @@ export function useTreeDrag(view: NotesView) {
       hovering = target;
       if (!target?.dataset.noteDrop) return;
       timer = setTimeout(() => {
-        const row = latest.current.entries.find(entry => entry.id === target.dataset.noteDrop);
+        const row = latest.current.tree.entries.find(entry => entry.id === target.dataset.noteDrop);
         if (row?.kind === 'folder' && !row.expanded) latest.current.tree.select(row);
       }, expandDelay);
     };

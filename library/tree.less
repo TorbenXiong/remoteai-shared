@@ -1,4 +1,4 @@
-.notes-page {
+.library-page {
   .notes-tree-tools {
     flex: none;
     display: flex;
@@ -29,6 +29,12 @@
       small, time { overflow-wrap: anywhere; }
     }
     &:has(.notes-grip) .notes-row { padding-inline-end: 32px; }
+    .map-options {
+      position: absolute; inset-inline-end: 0; align-self: center; opacity: .8;
+    }
+    &:has(.map-options) .notes-row { padding-inline-end: 32px; }
+    &:has(.map-options):has(.notes-grip) .notes-row { padding-inline-end: 60px; }
+    &:has(.map-options) .notes-grip { inset-inline-end: 28px; }
     .notes-folder {
       gap: 6px;
       padding-block: 7px;
@@ -52,7 +58,7 @@
     }
   }
   @media (hover: hover) and (pointer: fine) {
-    .notes-node:not(:hover, :focus-within) .notes-grip { opacity: 0; }
+    .notes-node:not(:hover, :focus-within) :is(.notes-grip, .map-options) { opacity: 0; }
     .notes-node:has(.notes-grip) .notes-row { cursor: grab; }
   }
   .notes-library[data-chat-dragging] {
@@ -76,7 +82,7 @@
     svg { color: var(--note-accent); }
   }
 }
-.notes-page.notes-mobile {
+.library-page.notes-mobile {
   .notes-tree-tools { margin-inline: 8px 12px; }
   .notes-tree-tools button, .notes-grip { min-width: 40px; min-height: 40px; }
   .notes-root { min-height: 40px; font-size: 14px; }
@@ -87,13 +93,17 @@
     &:has(.notes-grip) .notes-row { padding-inline-end: 62px; }
     .notes-folder { gap: 8px; padding-block: 11px; padding-inline-start: calc(13px + var(--indent)); }
     .notes-grip { inset-inline-end: 20px; opacity: .7; }
+    .map-options { inset-inline-end: 8px; min-width: 40px; min-height: 40px; }
+    &:has(.map-options) .notes-row { padding-inline-end: 48px; }
+    &:has(.map-options):has(.notes-grip) .notes-row { padding-inline-end: 88px; }
+    &:has(.map-options) .notes-grip { inset-inline-end: 48px; }
   }
 }
 .notes-move-dialog.ant-modal {
   .ant-modal-content { padding-inline: 0; }
   .ant-modal-header, .ant-modal-footer, .notes-delete-target { margin-inline: 20px; }
 }
-.notes-destinations {
+.notes-move-dialog .ant-modal-body .notes-destinations {
   .thread-scrollbar(var(--muted, var(--app-muted, #718078)));
   max-height: 40dvh;
   overflow-y: auto;

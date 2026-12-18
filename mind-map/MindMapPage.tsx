@@ -1,5 +1,5 @@
-import { useLayoutEffect, useMemo, useRef, useSyncExternalStore, type RefObject } from 'react';
-import { Button, Space } from 'antd';
+import { useLayoutEffect, useMemo, useRef, type RefObject } from 'react';
+import { Button, Space, theme } from 'antd';
 import { fromByteArray } from 'base64-js';
 import { EMPTY_IMAGE } from '../chat/ImageGallery';
 import { ImageViewer } from '../chat/ImageViewer';
@@ -15,7 +15,11 @@ import { saveLoungeImage } from '../lounge/saveImage';
 import type { NativeFileDrop } from '../remote-chat/views/composerProps';
 import { downloadBlob } from '../remote-chat/views/fileDownloadTarget';
 import { pickBrowserMap, readBrowserMap, useMapFileDrop } from './browserFiles';
-import type { FileHost } from './fileSession';
+import { LibraryWelcome } from '../library/LibrarySidebar';
+import { LibraryDialog } from '../library/LibraryDialog';
+import { MapSidebar } from './MapSidebar';
+import { useMapList } from './useMapList';
+import type { FileHost, MapSidebarHost } from './fileSession';
 import { useMapImageViewer } from './useMapImageViewer';
 import type { EditorActions } from './bridge';
 import type { MapController } from './controller';
@@ -84,26 +88,44 @@ function browserEditor({ controller, frame, back, originalImages, viewImage, fil
 
 interface PageProps {
   html: string; onBack(cover?: unknown): void; originalImages?: boolean; nativeDrop?: NativeFileDrop;
-  downloadOwner: string; active?: boolean;
+  downloadOwner: string; active?: boolean; mobile?: boolean;
 }
 type Props = PageProps & (
   { library: MapLibrary; controller?: never } | { controller: MapController; library?: never }
 );
-type FrameProps = Props & { owner?: MapLibrary };
+type FrameProps = Props & { owner?: MapLibrary; sidebar?: MapSidebarHost };
 
 export function MindMapPage(props: Props) {
   return props.library ? <FileBrowser {...props} /> : <MapFrame {...props} />;
 }
 
 function FileBrowser({ library, ...props }: PageProps & { library: MapLibrary }) {
-  const controller = useSyncExternalStore(library.subscribe, library.current);
-  if (!controller) return <MapFrame key="library" {...props} library={library} />;
-  return <MapFrame key={controller.file.id} {...props} controller={controller} owner={library}
-    onBack={cover => library.back(cover)} />;
+  const { mobile = false, active = true } = props;
+  const view = useMapList(library, active, props.onBack);
+  const { current, list, sidebar } = view;
+  const { token } = theme.useToken();
+  const page = useRef<HTMLElement>(null);
+  const drop = useMapFileDrop(page, view, props.nativeDrop);
+  const className = 'library-page mind-map-page' + (mobile ? ' notes-mobile' : '');
+  return <section className={className} hidden={!active} ref={page} aria-label={list.title}
+    data-list-ready={!current && !!view.files && !library.syncing}
+    style={{ fontSize: mobile ? undefined : token.fontSize }} {...drop.handlers}>
+    {(!mobile || !current) && <MapSidebar view={view} mobile={mobile} />}
+    <div className={mobile && !current ? 'map-background' : 'notes-workspace map-space'}>
+      {current ? <MapFrame key={current.file.id} {...props} controller={current} sidebar={sidebar}
+        owner={library} onBack={cover => library.back(cover)} />
+        : <>
+          {!mobile && <LibraryWelcome view={list} />}
+          <MapFrame key="library" {...props} library={library} sidebar={sidebar} />
+        </>}
+    </div>
+    {list.dialog && <LibraryDialog dialog={list.dialog} mobile={mobile} />}
+    {drop.dragging && <div className="notes-drop"><span>{displayText('client.mindMap.dropMap')}</span></div>}
+  </section>;
 }
 
 function useMapFrame(props: FrameProps) {
-  const { controller, library, onBack, originalImages = false, nativeDrop, downloadOwner } = props;
+  const { controller, library, onBack, originalImages = false, nativeDrop, downloadOwner, sidebar } = props;
   const owner = props.owner ?? library;
   const { phase, ready, retry, waitForReply } = useFrameStartup();
   const failed = phase === 'failed';
@@ -112,7 +134,6 @@ function useMapFrame(props: FrameProps) {
   const paused = props.active === false && phase === 'ready';
   const { open, current } = useMapImageViewer(controller);
   const frame = useRef<HTMLIFrameElement>(null);
-  useMapFileDrop(frame, owner?.options.scope ?? '', phase === 'ready' && owner && !paused ? nativeDrop : undefined);
   const back = useRef(onBack);
   back.current = onBack;
   const viewingImage = !!current;
@@ -126,14 +147,13 @@ function useMapFrame(props: FrameProps) {
   const editor = useMemo(() => {
     const send = (value: unknown) => frame.current?.contentWindow?.postMessage(value, '*');
     const download = (file: ExportFile) => exportMap(downloadOwner, file);
-    const files = owner && { library: owner, controller, send, download, text: displayText,
+    const files = owner && { library: owner, controller, send, download, sidebar, text: displayText,
       pick: pickBrowserMap, readDrop: readBrowserMap, nativeDrop: !!nativeDrop };
     return controller
       ? browserEditor({ controller, frame, back: cover => back.current(cover), originalImages,
         viewImage: open, files, download })
-      : librarySession(library, { send, files,
-        back: () => back.current(), appearance: () => appearance(frame) });
-  }, [controller, library, owner, open, originalImages, nativeDrop, downloadOwner]);
+      : librarySession({ files: files!, appearance: () => appearance(frame) });
+  }, [controller, owner, open, originalImages, nativeDrop, downloadOwner, sidebar]);
   useLayoutEffect(() => {
     const host = frame.current;
     if (!host || failed || paused) return;
@@ -145,7 +165,7 @@ function useMapFrame(props: FrameProps) {
     const language = subscribeInterfaceLanguage(editor.render);
     const theme = new MutationObserver(editor.render);
     theme.observe(document.documentElement, { attributes: true });
-    const recover = () => void (controller ?? library).refresh();
+    const recover = () => { void controller?.refresh(); void owner?.refresh(); };
     window.addEventListener('message', receive);
     window.addEventListener('online', recover);
     const close = editor.open();
@@ -156,7 +176,7 @@ function useMapFrame(props: FrameProps) {
       window.removeEventListener('online', recover);
       window.removeEventListener('message', receive);
     };
-  }, [controller, library, editor, failed, paused, ready]);
+  }, [controller, owner, editor, failed, paused, ready]);
   return { phase, frame, current, failed, retry, waitForReply };
 }
 
@@ -164,8 +184,9 @@ function MapFrame(props: FrameProps) {
   const { controller, html, onBack, active = true } = props;
   const srcDoc = useMemo(() => hostedFrame(html), [html]);
   const { phase, frame, current, failed, retry, waitForReply } = useMapFrame(props);
-  return <section style={{ position: 'relative', flex: '1 1 auto', minHeight: 'min(65vh, 28rem)', height: '100%',
-    width: '100%', display: active ? 'grid' : 'none', placeItems: 'center' }}>
+  const decoding = !!props.library && !failed;
+  return <section className={decoding ? 'map-decoder' : 'map-frame'} hidden={!active} aria-hidden={decoding}
+    style={props.sidebar ? undefined : { position: 'relative', flex: 1, width: '100%', height: '100%' }}>
     {failed ? <Space direction="vertical" align="center" style={{ maxWidth: 400, textAlign: 'center' }}>
       <strong>{displayText('client.mindMap.title')}</strong>
       <div role="alert">{displayText('client.mobile.couldNotOpenThePageTryAgainLater')}</div>
@@ -174,9 +195,9 @@ function MapFrame(props: FrameProps) {
         <Button type="primary" onClick={retry}>{displayText('client.terminal.retry')}</Button>
       </Space>
     </Space> : <iframe ref={frame} sandbox="allow-scripts" title={displayText('client.mindMap.title')}
-      srcDoc={srcDoc} onLoad={waitForReply}
+      srcDoc={srcDoc} onLoad={waitForReply} tabIndex={decoding ? -1 : undefined}
       style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', border: 0, fontSize: 'inherit',
-        visibility: phase === 'ready' ? 'visible' : 'hidden' }} />}
+        visibility: phase === 'ready' && !decoding ? 'visible' : 'hidden' }} />}
     {!failed && phase !== 'ready' && <span role="status">{displayText('client.projectBrowser.loading')}</span>}
     {active && controller && current && <ImageViewer key={current.file.hash} {...current.props} mobileTapToClose
       thumbnail={current.props.thumbnail ?? EMPTY_IMAGE} autoLoadOriginal translate={displayText}

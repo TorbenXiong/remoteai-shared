@@ -1,44 +1,12 @@
-@import (reference) '../chat/threadScrollbar.less';
-
 .boards-page {
-  --board-paper: var(--panel, var(--app-surface, #fff));
-  --board-ink: var(--ink, var(--app-ink, #202722));
-  --board-muted: var(--muted, var(--app-muted, #718078));
-  --board-accent: var(--green-dark, var(--app-accent, #087f65));
-  --board-line: var(--line, var(--app-border, #e0e6e3));
-  --board-wash: color-mix(in srgb, var(--board-accent) 10%, var(--board-paper));
-  position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; flex: 1;
-  min-height: 0; min-width: 0; overflow: hidden; line-height: 1.5;
-  color: var(--board-ink); background: var(--board-paper);
+  --board-paper: var(--note-paper);
+  --board-muted: var(--note-muted);
+  --board-ink: var(--note-ink);
+  --board-accent: var(--note-accent);
+  --board-line: var(--note-line);
+  --board-wash: var(--note-wash);
 
-  :root[data-theme="dark"] & { --board-button-ink: var(--app-canvas, var(--board-paper)); }
-  &[hidden] { display: none; }
-  svg { flex: none; }
-  button, input { font: inherit; color: inherit; border: 0; background: transparent; }
-  button {
-    display: inline-flex; align-items: center; justify-content: center; flex: none;
-    min-width: 32px; min-height: 32px; color: var(--board-muted); padding: 0; border-radius: 8px; cursor: pointer;
-  }
-  button:hover { color: var(--board-accent); background: var(--board-wash); }
-  button:disabled { opacity: .48; cursor: default; }
-  button:focus-visible { outline: 2px solid var(--board-accent); outline-offset: -2px; }
-  button.boards-delete:hover { color: #d44e47; background: #d44e471a; }
-  button.boards-primary {
-    gap: 6px; padding: 7px 14px; font-weight: 600;
-    color: var(--board-button-ink, #fff); background: var(--board-accent);
-    &:hover { filter: brightness(.94); }
-  }
-  .boards-heading {
-    display: flex; align-items: center; flex: none; min-height: 54px; gap: 8px;
-    padding: 9px 16px 9px 10px; border-bottom: 1px solid var(--board-line);
-  }
-  h1 { flex: 1; margin: 0; font-size: 1.2em; font-weight: 650; line-height: 1.4; }
-  .boards-search {
-    display: flex; align-items: center; gap: 8px; width: min(36%, 300px); min-width: 0; padding: 7px 10px;
-    border-radius: 9px; border: 1px solid var(--board-line); color: var(--board-muted);
-    &:focus-within { border-color: var(--board-accent); }
-    input { width: 100%; min-width: 0; color: var(--board-ink); background: transparent; padding: 0; outline: none; }
-  }
+  .board-toolbar { border-bottom: 1px solid var(--board-line); }
   input::placeholder { color: var(--board-muted); }
   .boards-info { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
   input.boards-name {
@@ -48,42 +16,7 @@
     &:not(:focus):hover { border-color: var(--board-line); }
   }
   .boards-status { max-width: 52%; color: var(--board-muted); overflow-wrap: anywhere; }
-  .boards-rows {
-    :root & { .thread-scrollbar(var(--board-muted)); }
-    min-height: 0; flex: 1; overflow-y: auto; overflow-x: hidden; padding: 8px 0;
-    > .ant-spin { width: 100%; padding-top: 24px; }
-    > p { text-align: center; margin: 32px 16px; color: var(--board-muted); }
-  }
-  button.boards-row {
-    display: flex; width: calc(100% - 24px); margin: 2px 12px; gap: 14px; padding: 14px;
-    text-align: start; border-radius: 10px; border-bottom: 1px solid var(--board-line);
-    > svg:first-child { color: var(--board-accent); }
-    > span {
-      flex: 1; min-width: 0; display: grid; align-items: center; gap: 12px;
-      grid-template-columns: minmax(0, 1fr) minmax(10em, .5fr) auto;
-    }
-    strong {
-      font-size: 1.06em; font-weight: 600; color: var(--board-ink); overflow: hidden;
-      white-space: nowrap; text-overflow: ellipsis;
-    }
-    small, time { color: var(--board-muted); font-size: .95em; }
-  }
-  .boards-welcome, .boards-placeholder {
-    display: flex; align-items: center; justify-content: center; flex-direction: column;
-    min-height: 100%; gap: 12px; padding: 28px; text-align: center; color: var(--board-muted);
-    strong { color: var(--board-ink); font-size: 1.3em; }
-    p { margin: 0 0 8px; line-height: 1.65; max-width: 330px; }
-  }
-  .boards-placeholder { min-height: 0; flex: 1; }
-  .boards-emblem {
-    display: grid; place-items: center; width: 72px; height: 72px; margin-bottom: 6px;
-    border-radius: 22px; color: var(--board-accent); background: var(--board-wash);
-  }
-  footer {
-    display: flex; gap: 7px; align-items: flex-start; color: var(--board-muted);
-    border-top: 1px solid var(--board-line); padding: 14px 16px;
-    svg { margin-top: .18em; }
-  }
+  .boards-placeholder { display: grid; place-items: center; min-height: 0; flex: 1; color: var(--board-muted); }
   .boards-notice {
     display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 6px 14px;
     background: var(--board-wash); overflow-wrap: anywhere;
@@ -96,34 +29,7 @@
 }
 
 .boards-page.boards-mobile {
-  --board-accent: var(--app-accent, #078762);
-  --board-paper: var(--app-surface, #fff);
-  --board-ink: var(--app-ink, #181818);
-  --board-muted: var(--app-muted, #718078);
-  --board-line: var(--app-border, #e2e8e6);
-  font-size: 14px;
-  .boards-heading { gap: 2px; padding: 6px 12px 6px 6px; min-height: 56px; }
-  h1 { font-size: 18px; line-height: 1.56; }
-  button { min-width: 40px; min-height: 40px; color: var(--board-ink); }
-  button.boards-add { color: var(--board-accent); background: var(--board-wash); }
   .boards-info { display: block; padding-inline: 6px; }
   input.boards-name { width: 100%; padding: 0; border: 0; font-size: 17px; line-height: 1.53; }
   .boards-status, footer { display: flex; max-width: none; font-size: 13px; line-height: 1.54; }
-  .boards-search {
-    width: auto; border: 0; margin: 4px 16px 12px; padding: 10px 12px; font-size: 16px;
-    background: var(--app-elevated, #f3f6f5);
-  }
-  .boards-rows { padding: 4px 0; }
-  button.boards-row {
-    margin: 0; width: 100%; padding: 14px 18px; gap: 12px; border-radius: 0;
-    > span { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 8px; }
-    strong { width: 100%; font-size: 17px; line-height: 1.53; }
-    small, time { font-size: 13px; line-height: 1.54; }
-    > svg:last-child { color: var(--board-muted); }
-  }
-  .boards-welcome {
-    min-height: 0; margin-top: 72px;
-    strong { font-size: 18px; line-height: 1.56; }
-  }
-  button.boards-primary { font-size: 16px; min-height: 44px; padding: 6px 16px; color: var(--board-button-ink, #fff); }
 }

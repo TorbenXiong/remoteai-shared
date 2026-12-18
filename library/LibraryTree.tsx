@@ -1,29 +1,31 @@
-import type { CSSProperties, KeyboardEvent } from 'react';
+import { Dropdown } from 'antd';
+import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import {
   ArrowRight, ChevronDown, ChevronRight, ChevronsDown, ChevronsUp, Download, FileArchive, FileDown, FilePlus2,
-  FileText, Folder, FolderOpen, FolderPlus, FolderRoot, GripVertical, Pencil, Trash2, Upload,
+  Copy, Ellipsis, FileSpreadsheet, FileText, Folder, FolderOpen, FolderPlus, FolderRoot, GripVertical,
+  LayoutGrid, Network, Pencil, Presentation, Trash2, Upload,
 } from 'lucide-react';
 import { ThreadContextMenu } from '../chat/ThreadContextMenu';
 import { displayText as t } from '../localization/messages';
 import { rootFolder } from './tree';
 import type { TreeRow } from './treeRows';
-import { noteActions, type NotesView } from './useNotes';
+import type { LibraryDialogModel, TreeView } from './actions';
 import type { useTreeDrag } from './useTreeDrag';
 
 const icons = {
   create: FilePlus2, folder: FolderPlus, rename: Pencil, import: Upload, export: Download, archive: FileArchive,
-  delete: Trash2,
+  delete: Trash2, duplicate: Copy,
 };
 
-export function TreeTools({ view }: { view: NotesView }) {
-  const { tree, files, library } = view;
+export function TreeTools({ view }: { view: TreeView }) {
+  const { tree, busy, loaded } = view;
   const root = t('client.notes.root');
   return <div className="notes-tree-tools">
     <div className="notes-root" data-note-drop={rootFolder} data-label={root} title={root}>
       <FolderRoot size={16} /><span>{root}</span>
     </div>
     <button type="button" title={t('client.notes.createFolder')} aria-label={t('client.notes.createFolder')}
-      disabled={!library.loaded || files.busy} onClick={() => tree.askFolder('create')}>
+      disabled={!loaded || busy} onClick={() => tree.askFolder('create')}>
       <FolderPlus size={17} />
     </button>
     <button type="button" title={t('client.notes.expandAll')} aria-label={t('client.notes.expandAll')}
@@ -33,60 +35,81 @@ export function TreeTools({ view }: { view: NotesView }) {
   </div>;
 }
 
-function navigate(event: KeyboardEvent, view: NotesView, item: TreeRow) {
+function navigate(event: KeyboardEvent, view: TreeView, item: TreeRow) {
   const { key } = event;
   if (!['ArrowUp', 'ArrowDown', 'Home', 'End', 'ArrowRight', 'ArrowLeft'].includes(key)) return;
   event.preventDefault();
   const rows = Array.from(event.currentTarget.closest('.notes-rows')!.querySelectorAll<HTMLElement>('.notes-row'));
-  const index = view.entries.indexOf(item);
+  const index = view.tree.entries.indexOf(item);
   if (key === 'Home') return rows[0]?.focus();
   if (key === 'End') return rows.at(-1)?.focus();
   if (key === 'ArrowUp') return rows[index - 1]?.focus();
   if (key === 'ArrowDown') return rows[index + 1]?.focus();
   if (item.kind === 'folder' && item.expanded === (key === 'ArrowLeft')) return view.tree.select(item);
   if (key === 'ArrowLeft') {
-    const id = view.library.folders.index.parent(item);
-    return rows[view.entries.findIndex(entry => entry.id === id)]?.focus();
+    const id = view.tree.library.folders.index.parent(item);
+    return rows[view.tree.entries.findIndex(entry => entry.id === id)]?.focus();
   }
-  if (view.entries[index + 1]?.depth > item.depth) rows[index + 1]?.focus();
+  if (view.tree.entries[index + 1]?.depth > item.depth) rows[index + 1]?.focus();
 }
 
-function RowContents({ item }: { item: TreeRow }) {
+export type FilePreview = (id: string) => ReactNode;
+type RowProps = { item: TreeRow; view: TreeView; mobile: boolean; preview?: FilePreview };
+
+function RowContents({ item, view, mobile, preview }: RowProps) {
   if (item.kind === 'folder') return <>
     {item.expanded ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
     {item.expanded ? <FolderOpen size={18} /> : <Folder size={18} />}
     <strong>{item.title}</strong>
     <small>{item.count}</small>
   </>;
+  const icons = { notes: FileText, boards: Presentation, workbooks: mobile ? LayoutGrid : FileSpreadsheet,
+    'mind-map': Network };
+  const Icon = item.local ? icons[view.kind] : FileDown;
   return <>
-    {item.local ? <FileText size={19} /> : <FileDown size={19} />}
+    {preview?.(item.id) ?? <Icon size={19} />}
     <span><strong>{item.title}</strong><small>{item.status}</small><time>{item.date}</time></span>
   </>;
 }
 
-export function NoteRow({ item, view, mobile }: { item: TreeRow; view: NotesView; mobile: boolean }) {
-  const { files, tree } = view;
-  const menu = mobile ? 'notes-file-menu notes-mobile-menu' : 'notes-file-menu';
-  const items = noteActions(view, item).map(({ key, label, run }) => {
+export function LibraryRow({ item, view, mobile, preview }: RowProps) {
+  const { busy, tree, kind } = view;
+  const prefix = kind === 'workbooks' ? 'workbook' : kind;
+  const menu = 'notes-file-menu ' + prefix + '-menu' + (mobile ? ' notes-mobile-menu' : '');
+  const items = view.actions(item).map(({ key, label, run, disabled }) => {
     const Icon = icons[key];
     return { key, label, icon: <Icon size={mobile ? 18 : 16} />, danger: key === 'delete',
-      disabled: files.busy, onClick: run };
+      disabled: busy || disabled, onClick: () => run() };
   });
   const folder = item.kind === 'folder';
+  const options = !folder && kind === 'mind-map';
+  const blocked = !view.active || busy || !!view.dialog;
+  const keyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'F2') return navigate(event, view, item);
+    const rename = items.find(action => action.key === 'rename');
+    if (!rename || blocked || rename.disabled) return;
+    event.preventDefault();
+    rename.onClick();
+  };
   const movable = tree.movable(item);
   return <div className="notes-node" role="treeitem" aria-level={item.depth + 1} aria-label={item.title}
     aria-expanded={folder ? item.expanded : undefined} aria-selected={!folder && item.selected}
-    data-note-id={item.id} data-note-drop={folder ? item.id : undefined} data-label={item.title}
-    style={{ '--notes-depth': item.depth } as CSSProperties} onKeyDown={event => navigate(event, view, item)}>
-    <ThreadContextMenu disabled={!view.active || !!view.dialog} overlayClassName={menu} menu={{ items }}>
-      <button className={folder ? 'notes-row notes-folder' : 'notes-row'} type="button"
+    data-file={options ? item.id : undefined} data-note-id={item.id} data-note-drop={folder ? item.id : undefined}
+    data-label={item.title}
+    style={{ '--notes-depth': item.depth } as CSSProperties} onKeyDown={keyDown}>
+    <ThreadContextMenu disabled={blocked} overlayClassName={menu} menu={{ items }}>
+      <button className={folder ? 'notes-row notes-folder' : 'notes-row ' + prefix + '-row'} type="button"
         aria-current={!folder && item.selected} aria-keyshortcuts="Shift+F10" title={item.title}
-        onClick={() => tree.select(item)}>
-        <RowContents item={item} />
+        aria-label={options ? item.title : undefined} onClick={() => { if (!blocked) tree.select(item); }}>
+        <RowContents {...{ item, view, mobile, preview }} />
       </button>
     </ThreadContextMenu>
+    {options && <Dropdown trigger={['click']} menu={{ items }} overlayClassName={menu} disabled={blocked}>
+      <button type="button" className="map-options" aria-haspopup="menu"
+        aria-label={t('client.mindMap.fileMenu', { name: item.title })}><Ellipsis size={16} /></button>
+    </Dropdown>}
     {movable && <button className="notes-grip" type="button" title={tree.moveLabel(item)}
-      aria-label={tree.moveLabel(item)} disabled={files.busy} onClick={() => tree.askMove(item)}>
+      aria-label={tree.moveLabel(item)} disabled={busy} onClick={() => tree.askMove(item)}>
       <GripVertical size={16} />
     </button>}
   </div>;
@@ -103,7 +126,7 @@ export function DragPreview({ preview }: Pick<ReturnType<typeof useTreeDrag>, 'p
   </div>;
 }
 
-export function DestinationList({ dialog }: { dialog: NonNullable<NotesView['dialog']> }) {
+export function DestinationList({ dialog }: { dialog: LibraryDialogModel }) {
   return <div className="notes-destinations" role="group" aria-label={dialog.label}>
     <strong className="notes-delete-target">{dialog.title}</strong>
     {dialog.choices?.map(choice => <button key={choice.id} type="button"

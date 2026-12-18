@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useBrowserFolders } from '../library/useBrowserFolders';
 import { randomUUID } from '../crypto/randomUUID';
 import type { LoungeAttachmentManager } from '../lounge/attachmentManager';
 import { displayText } from '../localization/messages';
@@ -35,5 +36,8 @@ export function useBrowserMap(...args: Parameters<typeof useMapStorage>) {
 
 export function useBrowserLibrary(...args: Parameters<typeof useMapStorage>) {
   const storage = useMapStorage(...args);
-  return useMemo(() => new MapLibrary(storage), [storage]);
+  const library = useMemo(() => new MapLibrary(storage), [storage]);
+  useEffect(() => library.connect(), [library]);
+  useBrowserFolders(library.folders, storage.scope, 'mind-map');
+  return library;
 }

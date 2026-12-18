@@ -1,5 +1,5 @@
 import type { WorkbookData, WorkbookInfo } from './model';
-import type { Update, WorkbookDatabase } from './store';
+import type { Mutation, Update, WorkbookDatabase } from './store';
 
 let connection: Promise<IDBDatabase> | undefined;
 const index = 'workbooks';
@@ -32,33 +32,39 @@ async function transaction<T>(mode: IDBTransactionMode, start: (tx: IDBTransacti
   });
 }
 
-function mutate(scope: string, id: string, update: Update) {
-  return transaction('readwrite', tx => {
-    const key = [scope, id];
-    const meta = tx.objectStore(index);
-    const content = tx.objectStore(bodies);
-    const before = meta.get(key);
-    let applied = false;
-    before.onsuccess = () => {
-      const change = update(before.result);
-      if (!change) return;
-      const { info, bytes, fork } = change;
-      if (fork) {
-        const target = [scope, fork.id];
-        const original = content.get(key);
-        original.onsuccess = () => {
-          if (!original.result) return tx.abort();
-          meta.add(fork, target);
-          content.add(original.result, target);
-        };
-      }
-      if (info) meta.put(info, key);
-      else meta.delete(key);
-      if (bytes) content.put(bytes, key);
-      else if (!info || fork || bytes === null) content.delete(key);
-      applied = true;
+function apply(tx: IDBTransaction, key: string[], { info, bytes, fork }: Mutation) {
+  const meta = tx.objectStore(index);
+  const content = tx.objectStore(bodies);
+  if (fork) {
+    const target = [key[0], fork.id];
+    const original = content.get(key);
+    original.onsuccess = () => {
+      if (!original.result) return tx.abort();
+      meta.add(fork, target);
+      content.add(original.result, target);
     };
-    return () => applied;
+  }
+  if (info) meta.put(info, key);
+  else meta.delete(key);
+  if (bytes) content.put(bytes, key);
+  else if (!info || fork || bytes === null) content.delete(key);
+}
+
+function mutateBatch(scope: string, updates: ReadonlyMap<string, Update>) {
+  return transaction('readwrite', tx => {
+    const changes = new Map<string[], Mutation>();
+    const meta = tx.objectStore(index);
+    for (const [id, update] of updates) {
+      const key = [scope, id];
+      const before = meta.get(key);
+      before.onsuccess = () => {
+        const change = update(before.result);
+        if (!change) return;
+        changes.set(key, change);
+        if (changes.size === updates.size) changes.forEach((value, key) => apply(tx, key, value));
+      };
+    }
+    return () => changes.size === updates.size;
   });
 }
 
@@ -74,6 +80,7 @@ export function browserWorkbooks(scope: string): WorkbookDatabase {
       const bytes = tx.objectStore(bodies).get([scope, id]);
       return () => info.result && bytes.result ? { info: info.result, bytes: bytes.result } : undefined;
     }),
-    mutate: (id, update) => mutate(scope, id, update),
+    mutate: (id, update) => mutateBatch(scope, new Map([[id, update]])),
+    mutateBatch: updates => mutateBatch(scope, updates),
   };
 }
