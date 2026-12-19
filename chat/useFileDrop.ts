@@ -29,10 +29,13 @@ interface Options {
   report: (error: unknown) => void;
 }
 
-function nativeDropTarget(target: HTMLElement | null, position: { x: number; y: number }) {
+/** Hit-test a Tauri drop against the visible part of a DOM target. */
+export function nativeDropTarget(target: HTMLElement | null, position: { x: number; y: number }) {
   if (!target) return null;
   const rect = target.getBoundingClientRect();
-  const scale = window.devicePixelRatio || 1;
+  // Wry 0.55 reports AppKit points on macOS even though Tauri labels them PhysicalPosition.
+  // They already match WKWebView CSS pixels, including on Retina displays.
+  const scale = navigator.platform.startsWith('Mac') ? 1 : window.devicePixelRatio || 1;
   const x = position.x / scale;
   const y = position.y / scale;
   const inside = rect.width > 0 && rect.height > 0
