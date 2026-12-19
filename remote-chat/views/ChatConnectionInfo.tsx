@@ -40,6 +40,7 @@ export function ChatConnectionInfo({ state, controller, device, active, chooseDe
       </div>
     </div>
     {active && healthOpen && <ChatConnectionHealth state={state} device={device}
+      attempts={controller.connectionAttempts}
       reconnect={controller.connectNow} close={() => setHealthOpen(false)} />}
     {active && verifying && <HostIdentityVerification
       confirm={controller.confirmHostIdentity} close={() => setVerifying(false)} />}

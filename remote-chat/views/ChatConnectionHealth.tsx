@@ -1,28 +1,43 @@
-import { displayText } from '../../localization/browserClient';
+import { useRef, useState } from 'react';
 import { HOST_KEYRING_REQUIRED } from '../connectionErrors';
-import { Check, Clock3, CircleAlert, Info, MessageSquare, Monitor, RefreshCw, Share2, User } from 'lucide-react';
+import { Check, ChevronRight, Clock3, CircleAlert, Info,
+  MessageSquare, Monitor, RefreshCw, Share2, User } from 'lucide-react';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
-import { t, useLanguage } from '../../localization/browserClient';
+import { displayText, t, useLanguage } from '../../localization/browserClient';
+import type { AttemptSource } from '../connectionAttempts';
+import { attemptHeading } from '../useConnectionAttempts';
+import { ChatConnectionAttempts } from './ChatConnectionAttempts';
 import { connectionHealth, healthStatusLabels, HEALTH_INLINE_STATUS_MAX_CHARACTERS,
   type HealthStep } from '../connectionHealth';
 import type { ChatState } from './types';
 import { ChatConnectionAddresses } from './ChatConnectionAddresses';
 import { useChatSurfaceTheme } from './useChatSurfaceTheme';
 import './connection-health.css';
+import './connection-attempts.less';
 
 const stepIcons = { login: User, computer: Monitor, path: Share2, chat: MessageSquare };
 const statusIcons = { ok: Check, waiting: Clock3, blocked: CircleAlert };
 
-export function ChatConnectionHealth({ state, device, reconnect, close }: {
+export function ChatConnectionHealth({ state, device, reconnect, close, attempts }: {
+  attempts?: AttemptSource;
   state: ChatState; device?: { online: boolean; name?: string }; reconnect: () => void; close: () => void;
 }) {
   useLanguage();
+  const [showAttempts, setShowAttempts] = useState(false);
+  const entry = useRef<HTMLButtonElement>(null);
+  const back = () => {
+    setShowAttempts(false);
+    requestAnimationFrame(() => entry.current?.focus());
+  };
   const surfaceTheme = useChatSurfaceTheme();
   const health = connectionHealth(state, device);
   const StatusIcon = statusIcons[health.status];
-  return <AdaptiveSheet open title={t("client.chatReliability.connectionCheck")} subtitle={t("client.chatReliability.checkTheConnectionBetweenThisDeviceAndYourComputer")}
-    onClose={close} width={680} className="connection-health-sheet" style={surfaceTheme}>
-    <div className="connection-health">
+  const heading = showAttempts ? attemptHeading(t) : { title: t('client.chatReliability.connectionCheck'),
+    subtitle: t('client.chatReliability.checkTheConnectionBetweenThisDeviceAndYourComputer') };
+  return <AdaptiveSheet open {...heading} onBack={showAttempts ? back : undefined} onClose={close}
+    width={680} className={`connection-health-sheet${showAttempts ? ' connection-attempts-sheet' : ''}`}
+    style={surfaceTheme}>
+    {showAttempts ? <ChatConnectionAttempts source={attempts} /> : <div className="connection-health">
       <div className={`connection-health-summary health-${health.status}`} aria-live="polite">
         <span className="connection-health-summary-icon"><StatusIcon size={22} aria-hidden="true" /></span>
         <div className="connection-health-copy">
@@ -33,6 +48,11 @@ export function ChatConnectionHealth({ state, device, reconnect, close }: {
       <ul className="connection-health-steps">
         {health.steps.map(step => <HealthRow key={step.id} step={step} />)}
       </ul>
+      <button ref={entry} type="button" className="connection-attempts-entry" onClick={() => setShowAttempts(true)}>
+        <Clock3 size={18} aria-hidden="true" />
+        <span>{t('client.connectionAttempts.entry')}</span>
+        <ChevronRight size={16} aria-hidden="true" />
+      </button>
       <ChatConnectionAddresses state={state} />
       <div className="connection-health-note">
         <Info size={22} aria-hidden="true" />
@@ -45,7 +65,7 @@ export function ChatConnectionHealth({ state, device, reconnect, close }: {
       {health.reconnect && <button type="button" className="connection-health-reconnect" onClick={reconnect}>
         <RefreshCw size={16} aria-hidden="true" />{t("client.mobile.reconnect")}
       </button>}
-    </div>
+    </div>}
   </AdaptiveSheet>;
 }
 
