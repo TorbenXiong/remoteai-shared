@@ -3,6 +3,7 @@ import { Grid, Input, Popover, theme, type InputRef } from 'antd';
 import { Check, Folder, Plus, Search, X } from 'lucide-react';
 import { uiText } from "../localization/uiText";
 import { folderName, type SavedProject } from './projectCatalog';
+import { distinctProjectPaths, projectDisplayPath, projectIdentity } from '../chat/projectPaths';
 import styles from './ProjectPicker.module.less';
 
 interface Props {
@@ -14,7 +15,8 @@ interface Props {
 }
 
 export function ProjectFolderPicker(props: Props) {
-  const { value, projects, disabled, onChange } = props;
+  const { projects, disabled, onChange } = props;
+  const value = projectDisplayPath(props.value);
   const { token } = theme.useToken();
   const screens = Grid.useBreakpoint();
   const browseOnAdd = !!screens.md && !!props.onBrowse;
@@ -24,8 +26,13 @@ export function ProjectFolderPicker(props: Props) {
   const trigger = props.triggerRef ?? fallbackTrigger;
   const search = useRef<InputRef>(null);
   const list = useRef<HTMLDivElement>(null);
-  const label = (path: string) => projects.find(project => project.path === path)?.name ?? folderName(path);
-  const paths = [...new Set([value, ...projects.map(project => project.path)])].filter(Boolean);
+  const labels = new Map<string, string>();
+  for (const project of projects) {
+    const key = projectIdentity(project.path);
+    if (!labels.has(key)) labels.set(key, project.name);
+  }
+  const label = (path: string) => labels.get(projectIdentity(path)) ?? folderName(path);
+  const paths = distinctProjectPaths([value, ...projects.map(project => project.path)]);
   const clearable = Boolean(value && props.onClear);
   const matches = paths.filter(path => `${label(path)} ${path}`.toLocaleLowerCase()
     .includes(query.trim().toLocaleLowerCase()));

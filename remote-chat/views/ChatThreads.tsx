@@ -19,6 +19,7 @@ import { SidebarSearchInput } from '../../chat/SidebarSearchInput';
 import { ChatSearchResults } from './ChatSearchResults';
 import { useRemoteProjectFolder } from '../../chat/useRemoteProjectFolder';
 import { threadPresentation } from '../sidebar';
+import { hasProjectPath } from '../../chat/projectPaths';
 import { BrowserGroups } from '../../chat/groups/BrowserGroups';
 import { GroupHeading } from '../../chat/groups/GroupHeading';
 import { remoteSidebarDrag } from '../client/sidebarDrag';
@@ -76,11 +77,11 @@ function ChatThreadsContent({ state, controller, newChat, onClose, openSearch, p
       onClick={() => toggleCollapse(group.id)}>
       {group.collapsed ? <ChevronRight size={14} aria-hidden="true" /> : <ChevronDown size={14} aria-hidden="true" />}
       <span className="chat-ellipsis">{group.label}</span>
-      {state.sidebar.pinnedProjects?.includes(group.cwd)
+      {hasProjectPath(state.sidebar.pinnedProjects, group.cwd)
         && <Pin size={12} aria-label={t('client.workspaceActions.pinned')} />}
     </button>
   </h3> : <ChatProjectHeading project={group}
-    collapsed={group.collapsed} pinned={Boolean(state.sidebar.pinnedProjects?.includes(group.cwd))}
+    collapsed={group.collapsed} pinned={hasProjectPath(state.sidebar.pinnedProjects, group.cwd)}
     mobile={!desktop} toggle={() => toggleCollapse(group.id)} openActions={() => projectActions.open(group)} />;
   return <>
     {desktop ? <>

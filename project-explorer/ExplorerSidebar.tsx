@@ -3,6 +3,7 @@ import { ChevronDown, ChevronRight, Download, Folder, HardDrive, House, Monitor 
 import { samePath, textKey, type ExplorerEntry, type ExplorerProps } from './model';
 import type { ExplorerState } from './useExplorer';
 import { loadDirectory } from './loadDirectory';
+import { distinctChatProjects } from '../remote-chat/projectDirectories';
 
 const SHORTCUTS = [
   { key: 'home', Icon: House },
@@ -48,7 +49,7 @@ function Drive({ entry, props, state, busy }: {
 }
 
 export function ExplorerSidebar({ props, state, busy }: { props: ExplorerProps; state: ExplorerState; busy: boolean }) {
-  const projects = [...new Map((props.projects ?? []).map(project => [project.cwd, project])).values()];
+  const projects = distinctChatProjects(props.projects ?? []);
   return <aside className="pe-sidebar" aria-label={props.t(textKey('computer'))}>
     <div className="pe-shortcuts">
       {SHORTCUTS.map(({ key, Icon }) => {

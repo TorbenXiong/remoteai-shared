@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { App } from 'antd';
 import { ProjectContextMenu } from '../../chat/ProjectContextMenu';
+import { hasProjectPath } from '../../chat/projectPaths';
 import { useRemoteProjectFolder } from '../../chat/useRemoteProjectFolder';
 import { remoteErrorText } from '../../localization/errors';
 import type { MessageTranslator } from '../../localization/messages';
@@ -16,7 +17,7 @@ export function RemoteProjectMenu({ cwd, label, state, controller, translate, bu
 }) {
   const { message } = App.useApp();
   const { openProject, projectFolderDialog } = useRemoteProjectFolder({ controller, state, translate });
-  const pinned = Boolean(state.sidebar.pinnedProjects?.includes(cwd));
+  const pinned = hasProjectPath(state.sidebar.pinnedProjects, cwd);
   const disabled = Boolean(projectActionReason(state));
   const run = async (action: ProjectAction) => {
     try {
