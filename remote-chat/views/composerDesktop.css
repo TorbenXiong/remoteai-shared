@@ -7,6 +7,9 @@
     box-shadow: 0 5px 25px #173c2810; font-size: 14px; }
   .chat-conversation .chat-composer, .chat-composer-dock .chat-queue { background: var(--app-surface, #fbfcfa); }
   .chat-composer:focus-within { border-color: var(--chat-green); }
+  .chat-conversation .chat-composer[data-file-dragging] {
+    border-color: transparent; box-shadow: none; outline: 2px dashed var(--chat-green); outline-offset: -2px;
+  }
   .chat-composer textarea, .chat-composer-placeholder { font-size: 14px; line-height: 1.7; }
   .chat-composer textarea { min-height: 83px; padding: 5px 8px 12px; }
   .chat-composer-placeholder { top: 5px; left: 8px; right: 8px; color: var(--chat-muted); }

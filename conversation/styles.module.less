@@ -180,9 +180,10 @@
   font-size: calc(var(--gui-font-size, 14px) - 2px); }
 .muted { color: var(--gui-muted); font-size: calc(var(--gui-font-size, 14px) - 2px); }
 .turnError { color: #c96c3d; font-size: calc(var(--gui-font-size, 14px) - 2px); }
-.composerWrap, .questionWrap { width: min(100%, 920px); align-self: center;
-  padding: 0 28px; flex-shrink: 0; box-sizing: border-box; }
-.composerWrap { --gui-composer-padding: 12px; position: relative; padding-bottom: 14px; }
+.composerWrap, .questionWrap { --gui-composer-gutter: 28px; width: min(100%, 920px); align-self: center;
+  padding: 0 var(--gui-composer-gutter); flex-shrink: 0; box-sizing: border-box; }
+.composerWrap { --gui-composer-padding: 12px; --gui-composer-bottom: 14px;
+  position: relative; padding-bottom: var(--gui-composer-bottom); }
 .projectBar { display: flex; align-items: center; gap: 8px; padding: 5px 10px 8px; min-width: 0;
   container: gui-project-bar / inline-size;
   > button {
@@ -195,9 +196,9 @@
   container: gui-composer / inline-size; padding: 12px var(--gui-composer-padding) 9px;
   box-shadow: 0 5px 25px #173c2810;
   &:focus-within { border-color: var(--green); }
-  &[data-file-dragging] { border-color: var(--green); outline: 2px solid var(--green); outline-offset: 2px; }
   textarea:global(.ant-input) { border: 0; background: transparent; resize: none; box-shadow: none;
     padding: 5px 8px 12px; font-size: var(--gui-font-size, 14px); } }
+.projectBar[data-has-hint] ~ .composer { border-color: transparent; box-shadow: none; }
 .composerControls { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .composerSecondary { display: contents; }
 .modelControls { margin-left: auto; display: flex; gap: 8px; align-items: center;
@@ -237,8 +238,8 @@
   font-size: calc(var(--gui-font-size, 14px) - 2px); }
 @media (max-width: 1150px) {
   .sidebar { width: 200px; }
-  .composerWrap, .questionWrap { padding-inline: 16px; }
-  .composerWrap { padding-bottom: 10px; }
+  .composerWrap, .questionWrap { --gui-composer-gutter: 16px; }
+  .composerWrap { --gui-composer-bottom: 10px; }
   .messageContent { padding: 16px 20px; }
 }
 
@@ -249,8 +250,8 @@
   .focusWindowControls { margin: 0 -8px 0 4px;
     :global(.window-control) { width: 36px; height: 28px; } }
   .messageContent { padding: 14px 12px; }
-  .composerWrap, .questionWrap { padding-inline: 10px; }
-  .composerWrap { padding-bottom: 10px; }
+  .composerWrap, .questionWrap { --gui-composer-gutter: 10px; }
+  .composerWrap { --gui-composer-bottom: 10px; }
   .localLabel { display: none; }
   .userMessage { max-width: 95%; }
 }

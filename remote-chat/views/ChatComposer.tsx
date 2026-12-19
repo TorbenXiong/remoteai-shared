@@ -124,6 +124,7 @@ export function ChatComposer(props: ComposerProps) {
     {queue && <ChatQueue {...queue} {...state.queueEditor} editDisabled={state.queueEditor.editDisabled || busy} />}
     <form className={`chat-composer${props.dictation && !voiceAction ? ' has-dictation' : ''}`
       + `${compact && !desktop && !suggestion.text ? ' is-compact' : ''}`}
+      data-file-dragging={state.drop.dragging || undefined}
       onSubmit={event => { event.preventDefault(); void state.submit(); }}>
       <input ref={photoInput} type="file" accept="image/*" multiple hidden aria-label={t("client.chat.choosePhotos")}
         onChange={event => { pickPhotos(Array.from(event.target.files ?? [])); event.target.value = ''; }} />
@@ -172,7 +173,7 @@ export function ChatComposer(props: ComposerProps) {
             goal={props.goals ? () => { menu.consumeTrigger(); goalMode.enter(); } : undefined}
             close={menu.close} />}</div>}
       <div className="chat-composer-field" aria-hidden={settings || undefined}
-        ref={state.dropTarget} {...state.drop.handlers} data-file-dragging={state.drop.dragging || undefined}>
+        ref={state.dropTarget} {...state.drop.handlers}>
         <div className="chat-composer-content">
           <ChatAttachmentPreviews images={draft.images} busy={busy} remove={draft.removeImage}
             upload={sending ? uploadProgress : undefined} reconnecting={!ready}

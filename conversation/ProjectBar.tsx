@@ -21,8 +21,8 @@ export function ProjectBar({ children, trailing, active, scope, barRef, hint }: 
   const id = useId();
   const label = uiText('client.conversationWorkspace.more');
 
-  return <div ref={bar} className={layout.projectBar} data-project-bar data-compact={compact}>
-    {hint}
+  const projectBar = <div ref={bar} className={layout.projectBar} data-project-bar data-compact={compact}
+    data-has-hint={Boolean(hint) || undefined}>
     <div ref={setInlineTarget} className={styles.inline} hidden={compact} />
     <Popover trigger="click" placement="topLeft" arrow={false} open={expanded} onOpenChange={setOpen}
       afterOpenChange={visible => {
@@ -46,4 +46,6 @@ export function ProjectBar({ children, trailing, active, scope, barRef, hint }: 
       }
     }}>{children}</div>, content)}
   </div>;
+  // WebKit can constrain an absolute hint to the bar's inline-size container.
+  return <>{hint}{projectBar}</>;
 }
