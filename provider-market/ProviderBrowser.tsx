@@ -252,6 +252,10 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
   });
   const [menuOpen, setMenuOpen] = useState(false);
   const [addressOpen, setAddressOpen] = useState(false);
+  const toolbarMenuOpen = addressOpen || extensionsOpen || bookmarks.overlayOpen;
+  // Only an inline menu behind a native child needs to hide the panel. A separate popup
+  // can cover the panel and the page while both continue to render.
+  const hidePanelForMenu = client.native && !nativeOverlay && toolbarMenuOpen;
   const [loadingTabs, setLoadingTabs] = useState<ReadonlySet<string>>(() => new Set());
   useCaptureSelectedTab(tabAnnotation.request, !loadingTabs.has(activeId), annotation.open);
   const loadingChanged = useCallback((id: string, loading: boolean) => {
@@ -324,13 +328,13 @@ function BrowserContentsView(props: Parameters<typeof BrowserContents>[0]) {
       onCloseTab: id => closeTabs([id]) }}
       home={home.isHome} bookmarks={bookmarks.showAll} t={t} manager={showManager} compact={compact} query={query}
       desktopTabs={desktopTabs} zoomAnchor={zoomAnchor} mouseEnabled={mouseEnabled}
-      blocked={!!annotation.editor || !!popupVisible || bookmarks.dragging || !nativeOverlay && (addressOpen || menuOpen || privateMenuOpen || extensionsOpen || bookmarks.overlayOpen || mappingsOpen
-        || !!dataPanel || !!records.candidate || !!records.focus)}
+      blocked={!!annotation.editor || !!popupVisible || bookmarks.dragging || !nativeOverlay && (toolbarMenuOpen
+        || menuOpen || privateMenuOpen || mappingsOpen || !!dataPanel || !!records.candidate || !!records.focus)}
       loadingChanged={loadingChanged}
       recordVisit={records.recordVisit} updatePage={records.updatePage} renderDataPage={renderDataPage}
       select={selectTab} annotate={annotate} reference={reference} />
     {sidePanel && !compact && !tab?.incognito && <BrowserSidePanel key={sidePanel.id ?? 'builtin'}
-      selection={sidePanel} active={open && !addressOpen && !extensionsOpen && !bookmarks.overlayOpen && !dataPanel && !popupVisible}
+      selection={sidePanel} active={open && !hidePanelForMenu && !bookmarks.dragging && !dataPanel && !popupVisible}
       t={t} close={extensionControls.closePanel} />}</div>
   </BrowserCloseShortcut>;
 }
