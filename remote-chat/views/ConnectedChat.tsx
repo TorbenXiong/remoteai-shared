@@ -211,7 +211,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       consumeRecoveredEdit={() => controller.messageEditor.recoveredDrafts.delete(state.selected?.id ?? '')}
       connectionInfo={desktop ? connectionInfo : undefined}
       projectPicker={!composerHeader && <ChatProjectSwitch state={state} controller={controller}
-        active={active && foreground} workspace={hub.workspace} />}
+        active={active && foreground} pickerActive={active && (!desktop || foreground)} workspace={hub.workspace} />}
       readClipboardImages={readClipboardImages} nativeFileDrop={nativeFileDrop}
       connection={{ client: controller.guiAccounts, images: controller.guiTools.settings.images,
         deviceName: device?.name ?? t("client.settings.chooseAComputer"),
