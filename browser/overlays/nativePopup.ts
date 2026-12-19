@@ -21,7 +21,7 @@ function createStore(owner: Window) {
   };
   const subscribe = (listener: () => void) => {
     listeners.add(listener);
-    if (isTauri() && navigator.userAgent.includes('Windows') && !session) {
+    if (isTauri() && !session) {
       const current = new AbortController();
       session = current;
       const stop = () => current.abort();
@@ -61,11 +61,26 @@ async function open(owner: Window, session: AbortController, publish: (container
   cleanups.push(preparePopupDocument(popup), connectPopupEvents(owner, popup));
   cleanups.push(trackPopupPlacement(popup, () => session.abort(), owner));
   const label = windowId ? `browser-tabs-${windowId}` : 'main';
-  const unlisten = await listen<string>('browser-overlay-dismiss', ({ payload }) => {
-    if (payload !== label || signal.aborted) return;
+  const dismiss = () => {
+    if (signal.aborted || popup.closed) return;
     popup.document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
     popup.document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }));
     owner.dispatchEvent(new Event('browser-popup-dismiss'));
+  };
+  // AppKit dispatches to the owning document, WebView2 reports the native window label.
+  owner.addEventListener('browser-overlay-dismiss', dismiss);
+  cleanups.push(() => owner.removeEventListener('browser-overlay-dismiss', dismiss));
+  // A toolbar popover can have keyboard focus in either document. Let React handle Escape first.
+  const escape = (event: KeyboardEvent) => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.isComposing) return;
+    if (!popup.closed && popup.document.body.childElementCount) dismiss();
+  };
+  for (const view of [owner, popup]) {
+    view.addEventListener('keydown', escape);
+    cleanups.push(() => view.removeEventListener('keydown', escape));
+  }
+  const unlisten = await listen<string>('browser-overlay-dismiss', ({ payload }) => {
+    if (payload === label) dismiss();
   });
   if (signal.aborted) { unlisten(); return; }
   cleanups.push(unlisten);
@@ -85,6 +100,11 @@ async function waitForPopup(popup: Window, ticket: string) {
 }
 
 function connectPopupEvents(owner: Window, popup: Window) {
+  // WebKit can resize the popup before its owner. Re-align rc-trigger after the toolbar has moved.
+  const resize = () => {
+    if (!popup.closed && popup.document.body.childElementCount) popup.dispatchEvent(new Event('resize'));
+  };
+  owner.addEventListener('resize', resize);
   // rc-trigger observes its popup's window. Forward owner clicks with their original targets,
   // so clicking a toolbar trigger still toggles it and clicking elsewhere dismisses its menu.
   const forward = (event: MouseEvent) => {
@@ -95,6 +115,7 @@ function connectPopupEvents(owner: Window, popup: Window) {
   };
   for (const type of ['pointerdown', 'mousedown', 'contextmenu'] as const) owner.addEventListener(type, forward, true);
   return () => {
+    owner.removeEventListener('resize', resize);
     for (const type of ['pointerdown', 'mousedown', 'contextmenu'] as const) owner.removeEventListener(type, forward, true);
   };
 }

@@ -1,4 +1,5 @@
-.pm-browser-toolbar { container-type: inline-size; }
+/* WebKit stacks the size container as a unit. Its inline menu must clear the bookmark bar and page. */
+.pm-browser-toolbar { container-type: inline-size; z-index: 1; }
 .pm-browser-toolbar form { position: relative; }
 .browser-address-suggestions {
   position: absolute; top: calc(100% + 5px); inset-inline: 0; z-index: 10;
