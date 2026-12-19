@@ -5,7 +5,8 @@ import type { Language } from '../localization/language';
 import { useGuiLanguage } from '../localization/useGuiLanguage';
 import type { LocatedMailSummary, MailAccount } from './client';
 import { MailAvatar } from './MailElements';
-import { formatMailDate, mailSender } from './presentation';
+import { formatMailDate } from './presentation';
+import { mailRowParticipants } from './participants';
 import type { MailboxState } from './useMailbox';
 import { useMailWindow } from './useMailWindow';
 
@@ -24,12 +25,20 @@ export function MailListSkeleton({ directory }: { directory: boolean }) {
   </div>;
 }
 
-const MailRow = memo(function MailRow({ item, source, selected, open, busy, language }: {
+function RowContact({ person }: { person: ReturnType<typeof mailRowParticipants>['primary'] }) {
+  return <span className="mail-row-contact" data-field={person.field}>
+    <span className="mail-row-label">{person.label}</span>
+    <strong title={person.title || undefined} dir="auto">{person.name}</strong>
+    {person.extra > 0 && <span className="mail-address-count">+{person.extra}</span>}
+  </span>;
+}
+
+const MailRow = memo(function MailRow({ item, source, selected, open, busy, language, sent }: {
   item: LocatedMailSummary; source?: MailAccount; selected: boolean; busy: boolean;
-  language: Language;
+  language: Language; sent: boolean;
   open: (item: LocatedMailSummary) => void;
 }) {
-  const sender = mailSender(item.from);
+  const { primary, secondary } = mailRowParticipants(item, sent);
   const mouseStart = useRef<{ x: number; y: number } | null>(null);
   return <button type="button" className={'mail-row' + (item.unread ? ' is-unread' : '')}
     aria-current={selected ? 'true' : undefined} disabled={busy}
@@ -43,11 +52,12 @@ const MailRow = memo(function MailRow({ item, source, selected, open, busy, lang
         && event.currentTarget.contains(selection.anchorNode)) return;
       open(item);
     }}>
-    <MailAvatar {...sender} />
+    <MailAvatar {...primary} />
     <span className={'mail-summary' + (source ? ' has-source' : '')}>
-      <span className="mail-summary-meta"><strong title={item.from}>{sender.name}</strong>
+      <span className="mail-summary-meta"><RowContact person={primary} />
         <time dateTime={item.date} title={formatMailDate(item.date, language, 'full')}>
           {formatMailDate(item.date, language, 'compact')}</time></span>
+      <RowContact person={secondary} />
       <span className="mail-summary-subject">
         <span>{item.subject || t('client.mail.noSubject')}</span>
         {item.unread && <i className="mail-dot" role="img" aria-label={t('client.mail.unread')} />}
@@ -91,7 +101,7 @@ export function MailList({ mail, desktop, reading, scope, read }: ListProps) {
         return <div role="listitem" key={item.key} aria-posinset={index + 1} aria-setsize={size}
           data-mail-index={index} onFocus={() => setFocused(item.key)}
           style={pinned ? { position: 'absolute', top: layout.rowTop(index), width: '100%' } : undefined}>
-          <MailRow item={item} source={sources?.get(item.accountId)} open={open} language={language}
+          <MailRow item={item} source={sources?.get(item.accountId)} open={open} language={language} sent={mail.sentFolder}
             selected={reading && (mail.openingKey || mail.message?.key) === item.key}
             busy={!mail.canOpenMessage(item)} />
         </div>;

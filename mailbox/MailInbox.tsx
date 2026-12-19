@@ -3,9 +3,9 @@ import { useLayoutEffect, useRef, type ReactNode, type Ref } from 'react';
 import { displayText as t } from '../localization/messages';
 import type { LocatedMailMessage, LocatedMailSummary, MailAccount, MailAttachmentDownload } from './client';
 import { MailAttachments } from './MailAttachments';
-import { mailSender } from './presentation';
+import { MailMessageHeader } from './MailMessageHeader';
 import { AccountMark } from './MailAccountOptions';
-import { MailAvatar, MailButton, mailDate, MailFolderIcon } from './MailElements';
+import { MailButton, MailFolderIcon } from './MailElements';
 import { MailMessageBody } from './MailMessageBody';
 import { MailSearch } from './MailSearch';
 import { MailList } from './MailList';
@@ -27,24 +27,19 @@ function MessageReader({ message, source, reply, title, back, openUrl, handleAux
   openUrl: (url: string) => Promise<void>; downloadAttachment?: MailAttachmentDownload;
   handleAuxClick?: boolean;
 }) {
-  const sender = mailSender(message.from);
+  const action = <button type="button" className="mail-secondary mail-reply" onClick={reply}>
+    <Reply size={16} aria-hidden="true" />{t('client.mail.reply')}</button>;
   return <article className="mail-reader">
     <div className="mail-letter">
       <div className="mail-letter-heading">{back}
         <h2 ref={title} tabIndex={-1}>{message.subject || t('client.mail.noSubject')}</h2>
+        {back && action}
       </div>
-      <div className="mail-from"><MailAvatar {...sender} /><div>
-        <strong>{sender.name}</strong>
-        {sender.address && sender.address !== sender.name && <small>{sender.address}</small>}
-        {message.date && <time dateTime={message.date}>{mailDate(message.date)}</time>}
-        {source && <small className="mail-received-by">
-          {t('client.mail.sourceAccount', { email: source.email })}</small>}
-      </div></div>
+      <MailMessageHeader message={message} source={source?.email} />
       <MailMessageBody message={message} openUrl={openUrl} handleAuxClick={handleAuxClick} key={message.id} />
       {message.truncated && <p className="mail-note">{t('client.mail.truncated')}</p>}
       <MailAttachments key={message.key} message={message} download={downloadAttachment} />
-      <button type="button" className="mail-secondary mail-reply" onClick={reply}>
-        <Reply size={16} />{t('client.mail.reply')}</button>
+      {!back && action}
     </div>
   </article>;
 }
@@ -74,7 +69,7 @@ function FolderRail({ mail, accountSwitch, compose, exitReader }: Pick<InboxProp
         : mail.folders.map(folder => <button type="button" key={folder.id}
         aria-label={folder.accessibleLabel} aria-current={mail.folderId === folder.id ? 'true' : undefined}
         onClick={() => { exitReader(); void mail.selectFolder(folder.id); }}>
-        <MailFolderIcon id={folder.id} /><span>{folder.label}</span>
+        <MailFolderIcon id={folder.role ?? folder.id} /><span>{folder.label}</span>
         {folder.count !== undefined && <small className="mail-folder-count">{folder.count}</small>}</button>)}
     </nav>
   </aside>;
@@ -109,7 +104,8 @@ export function MailInbox(props: InboxProps) {
     </div>
     {reading && !mail.message && mail.openingKey && <div className="mail-reader mail-reader-loading"
       ref={loading} tabIndex={-1} role="status" aria-label={t('client.projectBrowser.loading')}>{props.readerBack}</div>}
-    {reading && mail.message && <MessageReader message={mail.message} reply={reply} title={title} back={props.readerBack}
+    {reading && mail.message && <MessageReader key={mail.message.key} message={mail.message}
+      reply={reply} title={title} back={props.readerBack}
       openUrl={props.openUrl}
       handleAuxClick={props.handleAuxClick}
       downloadAttachment={props.downloadAttachment} source={source(mail.message.accountId)} />}
