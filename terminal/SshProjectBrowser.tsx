@@ -59,6 +59,7 @@ export function SshProjectBrowser({ api, id, active, nativeDrop, pendingUpload, 
     uploadDirectory.current = directory;
     uploadInput.current?.click();
   };
+  const error = files.error && <p className="ssh-project-feedback" role="alert">{remoteErrorText(files.error)}</p>;
   return <SshDropTarget id={id} path={files.path} active={active} disabled={files.busy || !files.loaded}
     resolveDirectory={target => sshDropDirectory(target, files.path)}
     native={nativeDrop} upload={upload} report={files.reportError}>
@@ -68,8 +69,8 @@ export function SshProjectBrowser({ api, id, active, nativeDrop, pendingUpload, 
         event.currentTarget.value = '';
         if (selected.length) void upload({ ...browserSshUploadBatch(selected), directory: uploadDirectory.current });
       }} />
-      {files.error && <p className="ssh-project-feedback" role="alert">{remoteErrorText(files.error)}</p>}
-      {!files.loaded && <div className="ssh-project-loading" role="status">
+      {files.loaded ? error : <div className="ssh-project-loading" role={files.busy ? 'status' : undefined}>
+        {error}
         {files.busy ? <Spin /> : <Button onClick={() => void files.load()}>{t('client.terminal.retry')}</Button>}
       </div>}
       {files.loaded && <ProjectBrowser client={client} cwd="/" connected active={active} t={t} host={host} onClose={() => {}}

@@ -4,6 +4,7 @@ import { Ellipsis, SquareTerminal, X } from 'lucide-react';
 import type { TerminalTab } from './useTerminalPanel';
 import { useTabOverflow } from '../../project-browser/useTabOverflow';
 import { sshLabel } from '../sshProfiles';
+import { SshIcon } from '../SshIcon';
 import { useDocumentThemeMode } from '../../theme/useDocumentThemeMode';
 import { terminalTheme } from '../theme';
 import styles from './terminal.module.less';
@@ -15,8 +16,10 @@ export function TerminalTabStrip({ tabs, selected, select, remove, removeTabs, v
   translate: (key: string, values?: { number: number }) => string;
 }) {
   const colors = terminalTheme(useDocumentThemeMode() === 'dark');
-  const icon = (tab: TerminalTab) => <SquareTerminal size={15} aria-hidden="true"
-    color={tab.exited || tab.session?.exited ? colors.brightBlack : colors.green} />;
+  const icon = (tab: TerminalTab) => {
+    const Icon = tab.session?.ssh ? SshIcon : SquareTerminal;
+    return <Icon size={15} aria-hidden color={tab.exited || tab.session?.exited ? colors.brightBlack : colors.green} />;
+  };
   const overflow = useTabOverflow(tabs.map(tab => ({ path: tab.id })), selected ?? undefined);
   const hidden = tabs.filter(tab => overflow.hiddenPaths.includes(tab.id));
   const [open, setOpen] = useState(false);

@@ -1,5 +1,5 @@
 import type { RefObject } from 'react';
-import { Terminal } from 'lucide-react';
+import { SshIcon } from '../../terminal/SshIcon';
 import { displayError, t, useLanguage } from '../../localization/browserClient';
 import type { AttachmentReference } from '../../conversation/attachmentTypes';
 import { sshCandidates, sshReference } from '../../conversation/sshReferences';
@@ -28,7 +28,7 @@ export function ComposerSshMenu(props: {
       {entries.map(profile => <button key={profile.id} type="button" role="menuitem" disabled={!ready}
         {...keyboard.optionProps(profile.id)} onMouseDown={event => event.preventDefault()}
         onClick={() => choose(sshReference(profile))}>
-        <strong><Terminal size={14} aria-hidden="true" /> {sshReference(profile).name}</strong>
+        <strong><SshIcon size={14} /> {sshReference(profile).name}</strong>
         <small>{sshLabel(profile)}</small>
       </button>)}
       {!ready && <p role="status">{t('client.chat.connectToSendAMessage')}</p>}

@@ -1,6 +1,7 @@
 import type { ReactElement } from 'react';
 import { Dropdown } from 'antd';
-import { Check, ChevronRight, Pencil, Server, Trash2 } from 'lucide-react';
+import { Check, ChevronRight, Pencil, Trash2 } from 'lucide-react';
+import { SshIcon } from './SshIcon';
 import { useThreadLongPress } from '../chat/useThreadLongPress';
 import { displayText as t } from '../localization/messages';
 import { sshLabel, type SshProfile } from './sshProfiles';
@@ -19,7 +20,7 @@ export function SshProfileRow({ profile, selected, disabled, choose, onAction, r
     aria-haspopup={onAction ? 'menu' : undefined} aria-disabled={disabled}
     disabled={disabled && !onAction} onClick={() => { if (!disabled && !renderPicker) choose(profile); }}
     {...(onAction && gesture)}>
-    <span className="ssh-profile-icon"><Server size={17} aria-hidden /></span>
+    <span className="ssh-profile-icon"><SshIcon size={17} aria-hidden /></span>
     <span className="ssh-profile-copy"><strong>{profile.name || profile.host}</strong>
       <small>{sshLabel(profile)}</small></span>
     {renderPicker ? <ChevronRight size={15} className="sshw-profile-arrow" aria-hidden />

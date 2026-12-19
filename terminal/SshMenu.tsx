@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Dropdown, Tooltip } from 'antd';
-import { ChevronDown, Plus, Settings, Server } from 'lucide-react';
+import { ChevronDown, Plus, Settings } from 'lucide-react';
+import { SshIcon } from './SshIcon';
 import { SshConnectionDialog } from './SshConnectionDialog';
 import { SshQuickConnectDialog } from './SshQuickConnectDialog';
 import { sshLabel, type SshProfile } from './sshProfiles';
@@ -24,7 +25,7 @@ export function SshMenu({ api, projectCwd, adopt, close, disabled, className }: 
       { key: 'new', label: t('client.ssh.new'), icon: <Plus size={15} />, disabled },
       ...(error ? [{ key: 'error', label: t(error), disabled: true }] : []),
       ...profiles.map(profile => ({ key: profile.id, label: profile.name || sshLabel(profile),
-        icon: <Server size={15} />, disabled: disabled || loading || !!error })),
+        icon: <SshIcon size={15} aria-hidden />, disabled: disabled || loading || !!error })),
       { type: 'divider' },
       { key: 'settings', label: t('client.ssh.manage'), icon: <Settings size={15} />, disabled },
     ], onClick: ({ key }) => setDialog({ profile: profiles.find(profile => profile.id === key),

@@ -1,6 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import { Alert, Button, Tooltip } from 'antd';
-import { ArrowUpRight, FolderTree, Home, KeyRound, Plus, RefreshCw, Server, Settings2, Terminal } from 'lucide-react';
+import { ArrowUpRight, FolderTree, Home, Plus, RefreshCw, Settings2 } from 'lucide-react';
+import { SshIcon } from '../SshIcon';
 import { displayText as t } from '../../localization/messages';
 import { remoteErrorText } from '../../localization/errors';
 import { useGuiLanguage } from '../../localization/useGuiLanguage';
@@ -83,7 +84,7 @@ export function SshWorkspace({ defaultHost, directory, active, scope, login, nat
   const recentProfiles = recent.ids.flatMap(id => saved.profiles.find(p => p.id === id) ?? []);
   const showFiles = Boolean(current && files);
   return <section className="ssh-workspace" aria-label={t('client.discovery.ssh')} hidden={!active}>
-    <header className="sshw-header"><span className="sshw-mark"><Terminal size={20} /></span>
+    <header className="sshw-header"><span className="sshw-mark"><SshIcon size={20} aria-hidden /></span>
       <h1>{t('client.discovery.ssh')}</h1>
       <div className="sshw-tools">
         <Tooltip title={t('client.ssh.refresh')}><Button aria-label={t('client.ssh.refresh')}
@@ -102,7 +103,7 @@ export function SshWorkspace({ defaultHost, directory, active, scope, login, nat
         resizeLabel={t(showFiles ? 'client.ssh.files' : 'client.ssh.savedConnections')}>
         {current && <div className="sshw-switch">
           <button type="button" aria-label={t('client.ssh.savedConnections')} aria-pressed={!files}
-            onClick={() => setFiles(false)}><Server size={15} />{t('client.ssh.savedConnection')}</button>
+            onClick={() => setFiles(false)}><SshIcon size={15} aria-hidden />{t('client.ssh.savedConnection')}</button>
           <button type="button" aria-label={t('client.ssh.files')} aria-pressed={files}
             onClick={() => setFiles(true)}><FolderTree size={15} />{t('client.chat.files.39932f')}</button>
         </div>}
@@ -128,14 +129,14 @@ export function SshWorkspace({ defaultHost, directory, active, scope, login, nat
             directory={directory} connect={connect} create={create} />}
         </div>
         {active && !current && <div className="sshw-home"><div className="sshw-launch">
-          <span className="sshw-hero-icon"><Terminal size={30} /></span>
+          <span className="sshw-hero-icon"><SshIcon size={30} aria-hidden /></span>
           <h2>{t('client.ssh.connection')}</h2><p>{t('client.ssh.createHint')}</p>
           <Button type="primary" icon={<Plus size={15} />} onClick={create}>{t('client.ssh.createTitle')}</Button>
           {(recentProfiles.length > 0 || saved.profiles.length > 0) && <div className="sshw-quick">
             <h3>{t(recentProfiles.length ? 'client.chat.recent' : 'client.ssh.savedConnections')}</h3>
             <div>{(recentProfiles.length ? recentProfiles : saved.profiles.slice(0, 6)).map(profile => computerMenu(profile,
               <button type="button" disabled={!canConnect}>
-                <KeyRound size={15} /><span><strong>{profile.name || profile.host}</strong>
+                <SshIcon size={15} /><span><strong>{profile.name || profile.host}</strong>
                   <small>{sshLabel(profile)}</small></span><ArrowUpRight size={14} />
               </button>))}</div></div>}
         </div></div>}

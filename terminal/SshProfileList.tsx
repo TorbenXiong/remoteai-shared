@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Button, Input, Spin, Tooltip } from 'antd';
-import { Plus, Search, Server } from 'lucide-react';
+import { Plus, Search } from 'lucide-react';
+import { SshIcon } from './SshIcon';
 import { sshLabel, type SshProfile } from './sshProfiles';
 import { SshProfileRow, type SshProfileAction, type SshProfilePicker } from './SshProfileRow';
 import { displayText as t } from '../localization/messages';
@@ -34,7 +35,7 @@ export function SshProfileList({ profiles, selected, disabled, loading, choose, 
         {filtered.length ? <ul className="ssh-profile-list">{filtered.map(profile => <li key={profile.id}>
           <SshProfileRow profile={profile} selected={selected?.id === profile.id} disabled={disabled}
             choose={choose} onAction={onAction} renderPicker={renderPicker} />
-        </li>)}</ul> : <div className="ssh-profile-empty"><Server size={26} strokeWidth={1.5} aria-hidden />
+        </li>)}</ul> : <div className="ssh-profile-empty"><SshIcon size={26} aria-hidden />
           <strong>{t(search ? 'client.ssh.noMatchingConnections' : 'client.ssh.noSavedConnections')}</strong>
           <p>{t(search ? 'client.ssh.searchHint' : 'client.ssh.emptyConnectionsHint')}</p>
         </div>}

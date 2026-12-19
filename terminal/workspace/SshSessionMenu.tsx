@@ -1,6 +1,7 @@
 import { Button, Dropdown } from 'antd';
 import { useRef, useState } from 'react';
-import { Plus, Server } from 'lucide-react';
+import { Plus } from 'lucide-react';
+import { SshIcon } from '../SshIcon';
 import { displayText as t } from '../../localization/messages';
 import { sshLabel, type SshProfile } from '../sshProfiles';
 import type { ChatComputer } from '../../remote-chat/devices';
@@ -29,7 +30,7 @@ export function SshSessionMenu({ profiles, canConnect, directory, create, connec
       { key: 'new', icon: <Plus size={15} />, label: t('client.ssh.createTitle'), onClick: create },
       ...(profiles.length ? [{ type: 'divider' as const }] : []),
       ...profiles.map(profile => ({
-        key: 'profile:' + profile.id, icon: <Server size={15} />, disabled: !canConnect,
+        key: 'profile:' + profile.id, icon: <SshIcon size={15} aria-hidden />, disabled: !canConnect,
         popupClassName: 'sshw-computer-menu', popupOffset: [4, 0],
         children: openKeys.includes('profile:' + profile.id)
           ? computers.items(profile.id, device => connect(profile, device)) : [],

@@ -1,7 +1,8 @@
 import { randomUUID } from '../crypto/randomUUID';
 import { useEffect, useId, useRef, type CSSProperties } from 'react';
 import { Alert, Button, Form, Modal, Popconfirm, theme } from 'antd';
-import { ArrowUpRight, PlugZap, Save, ShieldCheck, Terminal, Trash2 } from 'lucide-react';
+import { ArrowUpRight, PlugZap, Save, ShieldCheck, Trash2 } from 'lucide-react';
+import { SshIcon } from './SshIcon';
 import type { SshApi } from './ssh';
 import type { TerminalInfo } from './types';
 import { sshLabel, type SshProfile } from './sshProfiles';
@@ -56,7 +57,7 @@ export function SshConnectionDialog({ api, initial, manage = false, settingsOnly
   const title = t(settingsOnly && initial ? 'client.ssh.editTitle'
     : managing ? 'client.ssh.manage' : 'client.ssh.createTitle');
   return <Modal open centered title={<div className="ssh-dialog-heading">
-    <span className="ssh-dialog-symbol"><Terminal size={24} aria-hidden /></span>
+    <span className="ssh-dialog-symbol"><SshIcon size={24} aria-hidden /></span>
     <span><span className="ssh-dialog-title">{title}</span>
       <span className="ssh-dialog-subtitle">
         {t(settingsOnly ? 'client.ssh.settingsCredentialsHint'
