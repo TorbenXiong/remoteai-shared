@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { ConfigProvider } from 'antd';
 import { useApplicationFontSize } from './useApplicationFontSize';
+import './textCaret.css';
 import './typography.css';
 
 export function ApplicationTypography({ children }: { children: ReactNode }) {
