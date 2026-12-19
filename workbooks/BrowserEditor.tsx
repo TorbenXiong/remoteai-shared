@@ -1,17 +1,19 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
 import { DEFAULT_FONT_SIZE, useGlobalFontSize } from '../appearance/fontSize';
 import { randomUUID } from '../crypto/randomUUID';
+import { hostedFrameNonce } from '../file-preview/hostedFrame';
 import { useFrameSidebar, type FileSidebar } from '../library/useFileSidebar';
 import { displayText as t } from '../localization/messages';
 import { workbookDocument } from './document';
 import { editorEvent, preferences } from './editorMessages';
 import type { EditorCommand } from './protocol';
+import { useEditorStartup } from './useEditorStartup';
 import type { WorkbookView } from './useWorkbooks';
 
 function editorHtml() {
   const asset = import.meta.env.WORKBOOK_EDITOR_ASSET ?? 'assets/workbooks/editor.js';
   const url = new URL(import.meta.env.BASE_URL + asset, document.baseURI).href;
-  return workbookDocument(randomUUID().replaceAll('-', ''), { url });
+  return workbookDocument(hostedFrameNonce(url) ?? randomUUID().replaceAll('-', ''), { url });
 }
 
 type Props = { view: WorkbookView; mobile: boolean; sidebar?: FileSidebar };
@@ -24,20 +26,22 @@ export function BrowserEditor({ view, mobile, sidebar }: Props) {
   latest.current = view;
   const scale = useGlobalFontSize() / DEFAULT_FONT_SIZE;
   const update = useRef<() => void>();
-  const [ready, setReady] = useState(false);
-  useFrameSidebar(ref, sidebar, view.active && ready);
+  const { phase, ready, waitForReply } = useEditorStartup(library);
+  const failed = phase === 'failed';
+  useFrameSidebar(ref, sidebar, view.active && phase === 'ready');
 
   useLayoutEffect(() => {
-    const frame = ref.current!;
+    const frame = ref.current;
+    if (!frame) return;
     const send = (command: EditorCommand) => frame.contentWindow?.postMessage(command, '*');
     let detach: (() => void) | undefined;
     const receive = (event: MessageEvent) => {
-      if (event.source !== frame.contentWindow || event.origin !== 'null') return;
+      if (!frame.isConnected || event.source !== frame.contentWindow || event.origin !== 'null') return;
       const data = editorEvent(event.data);
       if (!data) return;
       if (data.type !== 'ready') return latest.current.receive(data);
       detach?.();
-      setReady(true);
+      ready();
       update.current?.();
       detach = library.attach(send);
     };
@@ -57,7 +61,7 @@ export function BrowserEditor({ view, mobile, sidebar }: Props) {
       window.removeEventListener('beforeunload', beforeUnload);
       document.removeEventListener('visibilitychange', hide);
     };
-  }, [library]);
+  }, [library, ready, failed]);
 
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -74,7 +78,12 @@ export function BrowserEditor({ view, mobile, sidebar }: Props) {
     return () => observer.disconnect();
   }, [language, mobile, scale]);
 
-  return <iframe ref={ref} hidden={!view.current} title={t('client.workbooks.editor')}
-    sandbox="allow-scripts" srcDoc={html}
-    className="workbook-editor" onError={() => library.editorFailed()} />;
+  if (failed) return null;
+  return <>
+    {view.current && phase !== 'ready' &&
+      <div role="status" className="notes-welcome">{t('client.workbooks.opening')}</div>}
+    <iframe ref={ref} hidden={!view.current || phase !== 'ready'} title={t('client.workbooks.editor')}
+      sandbox="allow-scripts" srcDoc={html} className="workbook-editor"
+      onLoad={waitForReply} onError={waitForReply} />
+  </>;
 }
