@@ -72,8 +72,10 @@ export function useComposerState(props: ComposerProps, external = false) {
       const end = input.selectionEnd;
       const available = Math.max(0, input.maxLength - input.value.length + end - start);
       const inserted = input.maxLength < 0 ? text : text.slice(0, available);
-      draft.setText(input.value.slice(0, start) + inserted + input.value.slice(end));
-      menu.restoreCaret(start + inserted.length);
+      // Apply text and selection together before the paste shortcut's keyup reports the browser caret.
+      input.setRangeText(inserted, start, end, 'end');
+      draft.setText(input.value);
+      menu.setSelection({ start: input.selectionStart, end: input.selectionEnd });
     }, addFiles });
   const busy = sending || draft.picking || attachments.busy || queueEditor.loading || paste.reading || drop.reading;
   useComposerImageAnnotations({ browser: quotes ? { client: browserClient, threadId,

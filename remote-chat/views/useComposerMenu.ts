@@ -42,9 +42,6 @@ export function useComposerMenu({ draft, scope, active, refresh, compact }: Opti
     });
   };
   const close = () => { setExpanded(false); setPickingPlugins(false); setDismissed(triggerKey); };
-  const restoreCaret = (caret: number) => {
-    setSelection({ start: caret, end: caret }); focusAt(caret);
-  };
   const updateSelection = (next: TextSelection) => {
     // User input takes precedence over a caret restoration queued by the previous selection.
     if (focusFrame.current !== null) cancelAnimationFrame(focusFrame.current);
@@ -82,5 +79,5 @@ export function useComposerMenu({ draft, scope, active, refresh, compact }: Opti
   return { input, selection, setSelection: updateSelection, open, query: pickingPlugins ? '' : trigger?.query ?? '',
     skillsOnly: trigger?.skillsOnly ?? false, conversations, files, ssh, computers, plugins: pickingPlugins,
     openPlugins, consumeTrigger,
-    choose, close, runCompact, restoreCaret, toggle: () => { if (open) close(); else setExpanded(true); } };
+    choose, close, runCompact, toggle: () => { if (open) close(); else setExpanded(true); } };
 }
