@@ -108,7 +108,10 @@
   }
 }
 .devicePanel { width: 220px; max-width: calc(100vw - 64px); color: var(--ink); overflow-wrap: anywhere; }
-.deviceList { max-height: min(260px, 32vh); overflow-y: auto; overscroll-behavior: contain; }
+@import '../chat/threadScrollbar.less';
+.deviceList { max-height: min(260px, 32vh); overflow-y: auto; overscroll-behavior: contain;
+  margin-inline: -4px; padding-inline: 4px; .thread-scrollbar(var(--muted));
+}
 .deviceOption {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 7px 8px; border: 0; border-radius: 5px;
   background: transparent; color: inherit; text-align: left; font: inherit; font-size: 12px; cursor: pointer;

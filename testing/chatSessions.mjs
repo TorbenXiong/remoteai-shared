@@ -2,6 +2,8 @@ import { randomUUID } from 'node:crypto';
 
 const OPEN = 1;
 const DIRECT_TIMEOUT_MS = 10_000;
+const CLOSED_SESSION_TTL_MS = 60_000;
+const MAX_CLOSED_SESSIONS = 1024;
 const send = (socket, frame) => {
   if (socket.readyState === OPEN) socket.send(JSON.stringify(frame));
 };
@@ -14,6 +16,7 @@ const deviceKey = identity => JSON.stringify([identity.ownerId, identity.deviceI
 export class ChatSessionsFixture {
   #desktops = new Map();
   #sessions = new Map();
+  #closed = new Map();
 
   join(socket, identity, frame, iceServers = []) {
     const key = deviceKey(identity);
@@ -36,18 +39,32 @@ export class ChatSessionsFixture {
     const hot = desktop.version === 2 && frame.transportVersion === 2;
     const expiresAt = Math.min(identity.expiresAt, desktop.expiresAt);
     const pairing = { sessionId, iceServers, ...(hot ? { transportVersion: 2, expiresAt } : {}) };
-    this.#sessions.set(sessionId, { desktop: desktop.socket, mobile: socket, relay: hot });
+    this.#sessions.set(sessionId, { desktop: desktop.socket, mobile: socket, hot, relay: hot });
     send(desktop.socket, { type: 'peer-open', ...pairing, publicKey: frame.publicKey,
       clientInfo: frame.clientInfo, expiresAt });
     send(socket, { type: 'paired', ...pairing,
       ...(hot ? { resumeToken: randomUUID() } : { directTimeoutMs: DIRECT_TIMEOUT_MS }) });
   }
 
+  // Match the gateway's v2 close window. A phone switch can leave frames in flight on the
+  // operator's shared socket. Drop them only for the original peers, never forward them to a new session.
+  #remove(id, session) {
+    this.#sessions.delete(id);
+    if (!session.hot) return;
+    this.#closed.set(id, { peers: new WeakSet([session.desktop, session.mobile]),
+      expires: Date.now() + CLOSED_SESSION_TTL_MS });
+    if (this.#closed.size > MAX_CLOSED_SESSIONS) this.#closed.delete(this.#closed.keys().next().value);
+  }
+
   route(socket, frame) {
     const session = this.#sessions.get(frame.sessionId);
+    if (!session) {
+      const closed = this.#closed.get(frame.sessionId);
+      if (closed?.peers.has(socket) && Date.now() < closed.expires) return;
+    }
     if (!session || (session.desktop !== socket && session.mobile !== socket)) throw new Error('Unknown fixture session');
     const target = socket === session.desktop ? session.mobile : session.desktop;
-    if (frame.type === 'peer-close') { this.#sessions.delete(frame.sessionId); send(target, frame); return; }
+    if (frame.type === 'peer-close') { this.#remove(frame.sessionId, session); send(target, frame); return; }
     if (frame.type === 'relay-request') {
       session.relay = true;
       const ready = { type: 'relay-ready', sessionId: frame.sessionId };
@@ -66,7 +83,7 @@ export class ChatSessionsFixture {
     }
     for (const [sessionId, session] of this.#sessions) {
       if (session.desktop !== socket && session.mobile !== socket) continue;
-      this.#sessions.delete(sessionId);
+      this.#remove(sessionId, session);
       send(socket === session.desktop ? session.mobile : session.desktop, { type: 'peer-close', sessionId });
     }
   }

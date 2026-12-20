@@ -8,16 +8,19 @@ export interface GuiDeviceDirectory {
   currentDevicePlatform?: string;
   currentDeviceIpAddress?: string | null;
   devices: GuiComputer[];
+  phones?: GuiComputer[];
 }
 export interface GuiComputerNavigation {
   allowLocal?: boolean;
   localSystem?: ComputerSystem;
   current: GuiComputer | null;
+  phone?: GuiComputer;
+  phones?: GuiComputer[];
   devices: GuiComputer[];
   authenticated: boolean;
   loading: boolean;
   error: string;
   refresh: () => void;
-  choose: (device: GuiComputer | null) => void;
+  choose: (device: GuiComputer | null, phone?: GuiComputer) => void;
   login: () => void;
 }

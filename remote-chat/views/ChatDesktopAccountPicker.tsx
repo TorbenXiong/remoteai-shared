@@ -8,7 +8,8 @@ import './chatDesktopAccountPicker.css';
 interface Props {
   client: GuiAccountsClient; ready: boolean; active: boolean;
   device?: ChatComputer; devices: ChatComputer[]; deviceRefresh?: ComputerListRefresh;
-  chooseDevice: (id: string) => void; chooseLocal?: () => void;
+  phones?: ChatComputer[]; phone?: ChatComputer;
+  chooseDevice: (id: string, phone?: ChatComputer) => void; chooseLocal?: (phone?: ChatComputer) => void;
 }
 
 export function ChatDesktopAccountPicker(props: Props) {
@@ -16,9 +17,12 @@ export function ChatDesktopAccountPicker(props: Props) {
   return <div className="chat-desktop-account-picker">
     <RemoteAccountPicker client={props.client} ready={props.ready} active={props.active} privacyMode={false}
       computers={{ current: props.device ?? null, devices: props.devices,
-        allowLocal: Boolean(props.chooseLocal), authenticated: true,
+        phones: props.phones, phone: props.phone, allowLocal: Boolean(props.chooseLocal), authenticated: true,
         loading: props.deviceRefresh?.loading ?? false, error: props.deviceRefresh?.error ?? '',
         refresh: () => props.deviceRefresh?.refresh(), login: () => {},
-        choose: device => { if (device) props.chooseDevice(device.deviceId); else props.chooseLocal?.(); } }} />
+        choose: (device, target) => {
+          if (device) props.chooseDevice(device.deviceId, target);
+          else props.chooseLocal?.(target);
+        } }} />
   </div>;
 }

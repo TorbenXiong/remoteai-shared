@@ -1,3 +1,5 @@
+@import '../chat/threadScrollbar.less';
+
 .trigger { margin-left: auto; max-width: min(45%, 260px); color: var(--muted);
   background: var(--bg, #f1f4f2); }
 @container gui-project-bar (max-width: 640px) {
@@ -5,6 +7,16 @@
     > span, > svg:last-child { display: none; }
   }
 }
-.list { max-height: min(340px, 55vh); button > span { flex: 1; } }
+.list { max-height: min(340px, 48vh); margin-inline: -6px; padding-inline: 6px;
+  .thread-scrollbar(var(--picker-muted));
+  button > span { flex: 1; }
+  button > small { color: var(--picker-muted); }
+}
+.level { border-bottom: 1px solid var(--line, #80808030); margin-bottom: 4px; }
+.level p, .hint {
+  color: var(--picker-muted, var(--muted)); margin: 0; padding: 0 10px 9px; overflow-wrap: anywhere;
+  font-size: .94em; line-height: 1.45;
+}
+.hint { padding-top: 8px; }
 .online { color: #22c55e; }
 .error { color: var(--danger, #c24047); }

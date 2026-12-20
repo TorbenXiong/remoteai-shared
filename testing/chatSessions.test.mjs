@@ -52,3 +52,31 @@ test('enables the hot relay only for two v2 peers and rejects stale resume token
   sessions.join(resumed, identity('mobile'), { transportVersion: 2, resume: pairing });
   assert.equal(resumed.closeCode, 4004);
 });
+
+test('a phone switch discards late v2 frames only from the original peers and keeps the new pair live', t => {
+  let now = 0;
+  t.mock.method(Date, 'now', () => now);
+  for (const explicit of [true, false]) {
+    const sessions = new ChatSessionsFixture();
+    const host = socket(), previous = socket(), current = socket();
+    const version = { transportVersion: 2 };
+    sessions.join(host, identity('desktop'), version);
+    sessions.join(previous, identity('mobile'), version);
+    const sessionId = previous.frames.at(-1).sessionId;
+    if (explicit) sessions.route(previous, { type: 'peer-close', sessionId });
+    else sessions.disconnect(previous);
+    sessions.join(current, identity('mobile'), version);
+    const next = current.frames.at(-1).sessionId;
+    const late = { type: 'relay', sessionId, payload: 'previous' };
+    const before = [host, previous, current].map(peer => peer.frames.length);
+    sessions.route(host, late);
+    sessions.route(previous, late);
+    assert.throws(() => sessions.route(current, late), /Unknown fixture session/);
+    assert.deepEqual([host, previous, current].map(peer => peer.frames.length), before);
+    const live = { type: 'relay', sessionId: next, payload: 'new' };
+    sessions.route(host, live);
+    assert.deepEqual(current.frames.at(-1), live);
+    now += 61_000;
+    assert.throws(() => sessions.route(host, late), /Unknown fixture session/);
+  }
+});

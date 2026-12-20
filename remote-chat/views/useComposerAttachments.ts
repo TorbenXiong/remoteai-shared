@@ -1,7 +1,7 @@
 import { displayError } from '../../localization/browserClient';
 import { t } from '../../localization/browserClient';
 import { useEffect, useRef, useState } from 'react';
-import { useScopedDraft } from '../../chat/useScopedDraft';
+import { draftField, useScopedDraft } from '../../chat/useScopedDraft';
 import type { AttachmentReference, ComposerPlugin } from '../../conversation/attachmentTypes';
 import { remoteAttachments } from '../composerAttachments';
 import { checkFileUploadSize } from '../policy';
@@ -24,8 +24,10 @@ export function attachmentErrorMessage(cause: unknown) {
   return cause instanceof AttachmentRejection ? displayError(cause.message) : t("client.chat.couldNotAddTheFilePleaseChooseItAgain");
 }
 
+const attachmentDraft = draftField<AttachmentReference[]>(() => []);
+
 export function useComposerAttachments({ threadId, sending }: { threadId: string | null; sending: boolean }) {
-  const [items, setItems] = useScopedDraft<AttachmentReference[]>(threadId, () => [], sending);
+  const [items, setItems] = useScopedDraft(threadId, attachmentDraft, sending);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const picking = useRef(false);

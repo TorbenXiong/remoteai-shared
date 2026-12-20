@@ -1,7 +1,7 @@
 import { displayError } from '../../localization/browserClient';
 import { t, useLanguage } from '../../localization/browserClient';
 import { createContext, useContext, useRef, type ReactNode } from 'react';
-import { useScopedDraft } from '../../chat/useScopedDraft';
+import { draftField, useScopedDraft } from '../../chat/useScopedDraft';
 import { Quote, X } from 'lucide-react';
 import { Toast } from 'antd-mobile';
 import { appendQuote, clearSubmittedQuotes, quoteKey, type ChatQuote } from '../../chat/replyQuotes';
@@ -15,11 +15,13 @@ interface QuotesContext {
 const Context = createContext<QuotesContext | null>(null);
 export const useChatQuotes = () => useContext(Context);
 
+const quoteDraft = draftField<ChatQuote[]>(() => []);
+
 export function ChatQuotesProvider({ scope, children, sending, enabled }: {
   scope: string | null; children: ReactNode; sending: boolean; enabled: boolean;
 }) {
   useLanguage();
-  const [quotes, setQuotes] = useScopedDraft<ChatQuote[]>(scope, () => [], sending);
+  const [quotes, setQuotes] = useScopedDraft(scope, quoteDraft, sending);
   const current = useRef(quotes);
   current.current = quotes;
   const add = (quote: ChatQuote) => {

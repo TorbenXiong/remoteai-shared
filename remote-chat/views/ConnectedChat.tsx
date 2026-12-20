@@ -64,6 +64,7 @@ import { useChatDrawerSwipe } from './useChatDrawerSwipe';
 import type { ChatController, ChatProject, ChatState } from './types';
 import './chat.css';
 import { ToolDetailsContext } from '../../chat/DeferredToolDetails';
+import { DraftSession } from '../../chat/useScopedDraft';
 import { CliGuiProvider, useCliGui } from '../../cli-gui/context';
 import { CliPermissions } from '../../cli-gui/CliPermissions';
 import { CliInstaller } from '../../cli-gui/CliInstaller';
@@ -74,8 +75,9 @@ import { remoteRunningConversations } from '../../conversation/runningConversati
 export interface ConnectedChatProps {
   chat: { state: ChatState; controller: ChatController; foreground: boolean };
   device?: ChatComputer; devices: ChatComputer[]; active: boolean;
-  scope: string; email: string; chooseDevice: (id: string) => void;
-  chooseLocal?: () => void; accountPicker?: ReactNode; headerActions?: ReactNode;
+  scope: string; email: string; chooseDevice: (id: string, phone?: ChatComputer) => void;
+  phones?: ChatComputer[]; phone?: ChatComputer;
+  chooseLocal?: (phone?: ChatComputer) => void; accountPicker?: ReactNode; headerActions?: ReactNode;
   deviceRefresh?: ComputerListRefresh;
   localSystem?: Pick<ChatComputer, 'platform' | 'ipAddress'>;
   headerConnectionActions?: ReactNode; headerEnd?: ReactNode;
@@ -109,12 +111,15 @@ export interface ChatSidebarActions {
 /** Conversation UI shared by the web client and the desktop's remote workspace. */
 export function ConnectedChat(props: ConnectedChatProps) {
   return <CliGuiProvider key={props.scope} transport={props.chat.controller.cliGui}
+    phone={props.phone}
     enabled={props.chat.state.ready && props.active && props.chat.foreground}>
-    <ConnectedChatContent {...props} />
+    <DraftSession.Provider value={props.chat.controller.draftScopes}>
+      <ConnectedChatContent {...props} />
+    </DraftSession.Provider>
   </CliGuiProvider>;
 }
 
-function ConnectedChatContent({ chat, device, devices, active, scope, email, chooseDevice,
+function ConnectedChatContent({ chat, device, devices, phones, phone, active, scope, email, chooseDevice,
   chooseLocal, localSystem, accountPicker, headerActions, headerConnectionActions, headerEnd, renderSidebar, composerHeader,
   conversationFooter, renderUserMessage, renderHistory = true, draggableHeader, scrollableComposer,
   readClipboardImages, nativeFileDrop, desktopDiffs, deviceRefresh, cliVersion, openAccounts,
@@ -162,10 +167,13 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
   const accountMenu = useOpenGuiAccountMenu(desktop ? () => setSidebar(true) : drawerMotion.openDrawer);
   const installer = useRemoteCliInstaller(controller.guiTools,
     cliVersion === undefined && desktop && active && foreground && ready);
+  const deviceLabel = phone && device ? t('client.phoneChat.via', { phone: phone.name, computer: device.name })
+    : device?.name ?? t('client.settings.chooseAComputer');
   const error = state.error === HOST_KEYRING_REQUIRED && device?.name
     ? t('client.keyring.remoteNamed', { name: device.name })
     : visibleAccountError(visibleChatError(state.error, state), accountRequired);
-  const connectionInfo = <ChatConnectionInfo state={state} controller={controller} device={device}
+  const connectionInfo = <ChatConnectionInfo state={state} controller={controller}
+    device={phone && device ? { ...device, name: deviceLabel } : device}
     active={active && foreground} chooseDevice={() => setPickingDevice(true)} />;
   useEffect(() => { onWorkspaceChange?.(cwd); }, [cwd, onWorkspaceChange]);
   const catalog = useChatCatalog(controller, cwd, ready);
@@ -214,7 +222,7 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
         active={active && foreground} pickerActive={active && (!desktop || foreground)} workspace={hub.workspace} />}
       readClipboardImages={readClipboardImages} nativeFileDrop={nativeFileDrop}
       connection={{ client: controller.guiAccounts, images: controller.guiTools.settings.images,
-        deviceName: device?.name ?? t("client.settings.chooseAComputer"),
+        deviceName: deviceLabel,
         chooseDevice: () => setPickingDevice(true) }}
       goals={codexActions ? controller.goals : undefined}
       goal={codexActions && state.selected ? state.goals?.[state.selected.id] : null} goalBusy={!!state.goalBusy}
@@ -232,10 +240,11 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
       active={conversationActive} />
   </>;
   const profileMenu = !accountPicker && (desktop ? <ChatDesktopAccountPicker client={controller.guiAccounts}
+    phones={phones} phone={phone}
     ready={ready} active={active && foreground && !searching} device={device} devices={devices}
     deviceRefresh={deviceRefresh} chooseDevice={chooseDevice} chooseLocal={chooseLocal} />
     : <ChatProfileMenu client={controller.guiAccounts}
-    deviceName={device?.name ?? t("client.settings.chooseAComputer")} email={email} ready={ready}
+    deviceName={deviceLabel} email={email} ready={ready}
     guiTools={controller.guiTools} active={active && foreground && !searching}
     running={state.sending || running || Object.values(state.sidebar.threads).some(thread => thread.running)}
     chooseDevice={() => { drawerMotion.closeDrawer(); setPickingDevice(true); }} />);
@@ -353,8 +362,9 @@ function ConnectedChatContent({ chat, device, devices, active, scope, email, cho
     {searching && <ChatSearch state={state} controller={controller} onClose={() => setSearching(false)}
       select={thread => { cli?.controller.showCodex(); workspacePage?.onClose(); setSearching(false);
         drawerMotion.closeDrawer(); void controller.select(thread); }} />}
-    {pickingDevice && <ChatDevices localSystem={localSystem} chooseLocal={chooseLocal} devices={devices} onClose={() => setPickingDevice(false)}
-      refresh={deviceRefresh} choose={(id) => { chooseDevice(id); setPickingDevice(false); }} />}
+    {pickingDevice && <ChatDevices phones={phones} phone={phone} localSystem={localSystem} chooseLocal={chooseLocal}
+      devices={devices} onClose={() => setPickingDevice(false)}
+      refresh={deviceRefresh} choose={(id, target) => { chooseDevice(id, target); setPickingDevice(false); }} />}
   </ChatQuotesProvider></ChatFileReferencesProvider>
   </ChatDetailsWorkspace></ImageAnnotationsProvider></ChatBrowserProvider>
   </ChatFileContext.Provider></ChatAttachmentMetadata></ChatImageContext.Provider></ImageAiContext.Provider>
