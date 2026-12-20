@@ -145,7 +145,8 @@ export function ChatComposer(props: ComposerProps) {
       {props.compacting && <p role="status" className="chat-muted">{t("client.chat.compactingContext")}</p>}
       {(draft.picking || attachments.busy || state.readingClipboard || state.drop.reading)
         && <p role="status" className="chat-muted">{t("client.chat.addingAttachments")}</p>}
-      {((desktop && adding) || menu.open) && <div className="chat-composer-popover" onKeyDown={event => {
+      {((desktop && adding) || menu.open) && <div className="chat-composer-popover"
+        data-devices={!adding && menu.computers || undefined} onKeyDown={event => {
         if (event.defaultPrevented || event.nativeEvent.isComposing || event.keyCode === 229) return;
         if (event.key === 'Escape') { setAdding(false); menu.close(); menu.input.current?.focus(); }
       }}>{adding && <ComposerAddMenu busy={busy} choose={chooseAdd} />}

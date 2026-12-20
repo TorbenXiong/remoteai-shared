@@ -63,6 +63,7 @@ export function useComposerMenuKeyboard({ input, query, options, close, selectWi
     return () => node.removeEventListener('keydown', keydown);
   }, [input, query, enabled, index, active, close, selectWithTab]);
 
-  return { list, id, optionProps: (key: string) => ({ id: optionId(key), tabIndex: -1,
+  return { list, id, navigated: selection?.query === query,
+    optionProps: (key: string) => ({ id: optionId(key), tabIndex: -1,
     'aria-current': key === active?.key ? 'true' as const : undefined }) };
 }

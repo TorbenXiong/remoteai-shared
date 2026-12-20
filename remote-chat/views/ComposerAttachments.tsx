@@ -1,4 +1,4 @@
-import { File, MessageSquare, Monitor, X } from 'lucide-react';
+import { File, MessageSquare, Monitor, Smartphone, X } from 'lucide-react';
 import { SshIcon } from '../../terminal/SshIcon';
 import { t } from '../../localization/browserClient';
 import type { AttachmentReference } from '../../conversation/attachmentTypes';
@@ -16,8 +16,9 @@ export function ComposerAttachments({ items, busy, active, ready, uploadProgress
       file={{ ...item, kind: item.kind }} t={t} active={active} disabled={busy} onRemove={() => remove(item)}
       progress={item.data && <ChatUploadProgress inline reconnecting={!ready}
         progress={itemUploadProgress(uploadProgress, 'attachment', index)} />} />;
+    const DeviceIcon = item.devicePlatform === 'android' ? Smartphone : Monitor;
     return <span className="chat-capsule" key={`${item.path}:${index}`}>
-      {item.kind === 'computer' ? <Monitor size={14} /> : item.kind === 'ssh' ? <SshIcon size={14} />
+      {item.kind === 'computer' ? <DeviceIcon size={14} /> : item.kind === 'ssh' ? <SshIcon size={14} />
         : item.kind === 'conversation' ? <MessageSquare size={14} /> : <File size={14} />}
       <span title={item.name}>{item.kind === 'computer' && '#@'}{item.kind === 'conversation' && '@'}{item.kind === 'ssh' && '#'}{item.name}</span>
       <button type="button" aria-label={t('client.chat.remove', { value1: item.name })}
