@@ -69,6 +69,7 @@
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
   }
   .connection-attempt-path {
+    white-space: nowrap;
     padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; font-weight: 600;
     background: var(--app-canvas); color: color-mix(in srgb, var(--app-info) 65%, var(--ink));
   }
@@ -87,7 +88,7 @@
 
 @media (min-width: 768px) {
   .connection-attempts-sheet .connection-attempts-scroll {
-    li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 4px 18px; }
+    li { display: grid; grid-template-columns: minmax(10.5em, max-content) minmax(0, 1fr); gap: 4px 18px; }
     .connection-attempt-header { grid-row: span 2; flex-direction: column; align-items: start; justify-content: start; }
     dd { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   }
