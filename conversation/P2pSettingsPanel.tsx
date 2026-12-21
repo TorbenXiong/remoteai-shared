@@ -21,7 +21,6 @@ export function P2pSettingsPanel({ local, remote }: Targets) {
   const busy = !!pending;
   const methods: { key: PunchMethod; title: string; protocol: string; limited: boolean }[] = [
     { key: 'webRtc', title: 'WebRTC', protocol: 'UDP', limited: settings?.protocol === 'tcp' },
-    { key: 'nativeTcp', title: uiText('client.p2p.nativeTcp'), protocol: 'TCP', limited: settings?.protocol === 'udp' },
     { key: 'easyTier', title: 'EasyTier', protocol: settings?.protocol === 'all' ? 'TCP / UDP'
       : settings?.protocol.toUpperCase() ?? '', limited: false },
   ];

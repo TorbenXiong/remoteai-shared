@@ -7,7 +7,7 @@ const unavailable: MappingReport = { status: 'failed', mappings: [] };
 /** Never hold up edits while the selected PC is waiting on its binding services. */
 function useMappings(client: P2pClient, settings: P2pSettings | undefined, refresh: number) {
   const scope = useMemo(() => Symbol(), [client, refresh, settings?.protocol, settings?.family,
-    settings?.webRtc, settings?.nativeTcp, settings?.easyTier]);
+    settings?.webRtc, settings?.easyTier]);
   const [result, setResult] = useState<{ scope: symbol; report: MappingReport }>();
   const ready = !!settings;
   useEffect(() => {

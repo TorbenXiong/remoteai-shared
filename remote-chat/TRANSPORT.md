@@ -11,7 +11,7 @@ differ from ordinary chat.
 
 The first active client owns a lease on one authenticated session. Other clients join it during
 pairing or after a path is ready. They share signaling, host verification, renewal, traversal,
-encrypted delivery, reconnect backoff and one mapping stream multiplexer. ICE, TCP and native UDP
+encrypted delivery, reconnect backoff and one mapping stream multiplexer. WebRTC and EasyTier
 can still use distinct sockets within that session. Reuse does not force all transports onto one port.
 
 Each client gets its own RPC prefix and pending requests. Only the requester receives replies, task

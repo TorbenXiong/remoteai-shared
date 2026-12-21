@@ -18,7 +18,6 @@ export interface LinkOptions {
   secret: Uint8Array;
   publicKey?: string;
   iceServers: IceServer[];
-  tcp?: import('./tcp/types').TcpPunchConfig;
   nativeTraversal?: import('./nativePath').NativeTraversalConfig;
   createNativePath?: import('./nativePath').NativePathFactory;
   createPeer: PeerFactory;
