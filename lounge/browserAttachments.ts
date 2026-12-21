@@ -16,11 +16,13 @@ export async function browserAttachmentSink(file: LoungeAttachment): Promise<Att
   const stream = await handle?.createWritable();
   const clean = async () => { if (directory) await directory.removeEntry(path); chunks.length = 0; };
   let closed = false;
+  const writeBytes = async (data: Uint8Array) => {
+    const bytes = new Uint8Array(data);
+    if (stream) await stream.write(bytes); else chunks.push(new Blob([bytes]));
+  };
   return {
-    write: async data => {
-      const bytes = new Uint8Array(toByteArray(data));
-      if (stream) await stream.write(bytes); else chunks.push(new Blob([bytes]));
-    },
+    writeBytes,
+    write: data => writeBytes(toByteArray(data)),
     finish: async () => {
       await stream?.close(); closed = true;
       const blob = handle ? await handle.getFile() : new Blob(chunks, { type: file.mime });
