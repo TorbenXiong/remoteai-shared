@@ -19,8 +19,9 @@ export function LoungeMessageBody({ message, preview, onImageLoad, actions, cont
   controller?: LoungeController; locate?: (reference: LoungeReply) => void;
 }) {
   const bubbleRef = useGroupReadObserver({ message, controller, history });
-  const imageOnly = !message.text.trim() && message.images.length > 0 && !message.reply;
   const hasFiles = message.attachments?.some(file => file.kind === 'file');
+  const hasMobileImages = mobile && !hasFiles && message.attachments?.some(file => file.kind === 'image');
+  const imageOnly = !message.text.trim() && (message.images.length > 0 || hasMobileImages) && !message.reply;
   const bubble = <div ref={bubbleRef}
     className={`lounge-bubble${imageOnly ? ' image-only' : ''}${hasFiles ? ' has-files' : ''}`}
     tabIndex={actions ? 0 : undefined}>
