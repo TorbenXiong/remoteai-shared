@@ -1,6 +1,6 @@
 export type PunchProtocol = 'all' | 'tcp' | 'udp';
 export type AddressFamily = 'all' | 'ipv4' | 'ipv6';
-export type PunchMethod = 'webRtc' | 'nativeTcp' | 'easyTier';
+export type PunchMethod = 'webRtc' | 'easyTier';
 
 export interface AddressRule {
   excluded: boolean;
@@ -59,10 +59,7 @@ export interface P2pClient {
 }
 
 /** Local snapshot taken before pairing. Negotiated framing stays independent of local path selection. */
-export interface DirectPaths extends Record<PunchMethod, boolean> {
-  family: AddressFamily;
-  blockedTcp: string[];
-}
+export type DirectPaths = Record<PunchMethod, boolean>;
 
 export function allowsFamily(family: AddressFamily | undefined, ipv6: boolean) {
   return !family || family === 'all' || family === (ipv6 ? 'ipv6' : 'ipv4');
@@ -78,7 +75,7 @@ export function effectiveProtocols(settings: P2pSettings, candidate: LocalCandid
   const observed = (transport: Transport) => 'routes' in candidate
     && [...candidate.routes.values()].some(protocols => protocols.has(transport));
   const direct = local && !local.iceOnly;
-  const tcp = allowed('tcp') && (settings.nativeTcp || settings.easyTier) && (direct || observed('tcp'));
+  const tcp = allowed('tcp') && settings.easyTier && (direct || observed('tcp'));
   const udp = allowed('udp') && ((settings.webRtc && local)
     || ((settings.webRtc || settings.easyTier) && (direct || observed('udp'))));
   if (tcp && udp) return 'all';
