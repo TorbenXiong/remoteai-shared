@@ -1,9 +1,9 @@
 import type { LoungeMessage } from './types';
-import { useEffect, useRef, useState } from 'react';
 import { Download, File } from 'lucide-react';
 import type { LoungeAttachment as Attachment } from './attachments';
 import type { LoungeController } from './controller';
-import { browserAttachmentSink, saveAttachmentUrl } from './browserAttachments';
+import { attachmentSize } from './filePresentation';
+import { useLoungeImageTransfer } from './useLoungeImageTransfer';
 import { displayText as t } from '../localization/messages';
 import './attachments.css';
 import { LoungeFileCard } from './LoungeFileCard';
@@ -14,42 +14,34 @@ export function LoungeAttachment(props: {
 }) {
   return props.file.kind === 'file' ? <LoungeFileCard {...props} /> : <ImageAttachment {...props} />;
 }
-function ImageAttachment({ file, message, controller, preview, onLoad }: {
+function ImageAttachment({ file, message, controller, preview, onLoad, mobile }: {
   file: Attachment; message?: LoungeMessage; controller: LoungeController; preview: (uri: string) => void; onLoad?: () => void;
+  mobile?: boolean;
 }) {
-  const [uri, setUri] = useState(''), [busy, setBusy] = useState(false);
-  const [progress, setProgress] = useState(0), [failed, setFailed] = useState(false);
-  const active = useRef<AbortController>();
-  const download = async () => {
-    if (active.current) return;
-    const abort = new AbortController(); active.current = abort;
-    setBusy(true); setFailed(false); setProgress(0);
-    try {
-      const value = file.kind === 'image' ? await controller.attachments.image(file, message)
-        : await controller.attachments.download(file, await browserAttachmentSink(file),
-          { signal: abort.signal, progress: setProgress });
-      if (message && !abort.signal.aborted) controller.imageLoaded(message);
-      if (abort.signal.aborted) return;
-      if (file.kind === 'image') setUri(value); else saveAttachmentUrl(value, file.name);
-    } catch { if (!abort.signal.aborted) setFailed(true); }
-    finally { if (active.current === abort) active.current = undefined; if (!abort.signal.aborted) setBusy(false); }
-  };
-  useEffect(() => {
-    if (file.kind === 'image') void download();
-    return () => { active.current?.abort(); active.current = undefined; };
-  }, [file.id, controller, message?.delivery?.imagesStored]);
-  if (uri) return <button type="button" className="lounge-image" aria-label={t('client.lounge.previewImage')}
-    onClick={() => preview(uri)}><img src={uri} alt={t('client.lounge.image')} onLoad={onLoad} /></button>;
+  const { uri, busy, failed, progress, label, download, cancel } = useLoungeImageTransfer(file, message, controller);
+  if (uri) return <button type="button" className="lounge-image lounge-received-image"
+    aria-label={t('client.lounge.previewImage')} onClick={() => preview(uri)}>
+    <img src={uri} alt={t('client.lounge.image')} onLoad={({ currentTarget: image }) => {
+      // Size the mobile preview like LoungeImage, including small photos that need upscaling.
+      if (mobile && image.naturalHeight) {
+        image.style.width = `${Math.min(180, 140 * image.naturalWidth / image.naturalHeight)}px`;
+      }
+      onLoad?.();
+    }} />
+  </button>;
   return <div className="lounge-image-transfer">
-    <button type="button" disabled={busy} onClick={() => void download()}>
-      <File size={24} /><span><strong>{file.name}</strong><small>{(file.size / 1024 / 1024).toFixed(2)} MB</small></span>
-      <Download size={18} aria-label={t('client.lounge.downloadFile')} />
+    <button type="button" disabled={busy} onClick={download}>
+      {!mobile && <File size={24} />}
+      <span><strong>{file.name}</strong><small>{attachmentSize(file.size)}</small></span>
+      {!mobile && !busy && <Download size={18} aria-label={t('client.lounge.downloadFile')} />}
     </button>
-    {busy ? <><progress max={1} value={progress} aria-label={t('client.lounge.receivingFile')} />
-      <small>{t('client.lounge.fileProgress', { percent: Math.round(progress * 100) })}</small></>
-      : <small role={failed ? 'alert' : undefined}>{t(failed ? 'client.lounge.fileUnavailable'
-        : 'client.lounge.fileOnlineHint')}</small>}
-    {busy && <button type="button" onClick={() => { active.current?.abort(); setBusy(false); }}>
-      {t('client.lounge.cancel')}</button>}
+    {busy && progress > 0 && <progress max={1} value={progress} aria-label={t('client.lounge.receivingFile')} />}
+    <div className="lounge-image-status">
+      <small role={failed ? 'alert' : undefined}>{busy ? t(label, { percent: Math.round(progress * 100) })
+        : t(failed ? 'client.lounge.fileUnavailable' : 'client.lounge.fileOnlineHint')}</small>
+      <button type="button" onClick={busy ? cancel : download}>
+        {t(busy ? 'client.lounge.cancel' : 'client.lounge.historyRetry')}
+      </button>
+    </div>
   </div>;
 }

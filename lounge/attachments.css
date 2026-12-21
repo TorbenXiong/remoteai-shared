@@ -5,11 +5,34 @@
 .lounge-file-error { position: absolute; bottom: 100%; width: max-content; max-width: min(400px, 80vw);
   padding: 8px 10px; border-radius: 8px; background: var(--color-bg-container, #fff); color: #b43d43;
   box-shadow: 0 2px 12px #0002; white-space: normal; overflow-wrap: anywhere; z-index: 3; }
-.lounge-image-transfer { width: min(290px, 100%); min-width: 0; padding: 8px; }
-.lounge-image-transfer > button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 4px;
+.lounge-image-transfer { width: 210px; max-width: 100%; min-width: 0; }
+.lounge-image-transfer > button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 0;
   border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; }
+.lounge-image-transfer > button:disabled { cursor: default; opacity: 1; }
 .lounge-image-transfer > button > span { min-width: 0; flex: 1; }
-.lounge-image-transfer strong { display: block; overflow-wrap: anywhere; font-size: 14px; }
-.lounge-image-transfer small { display: block; font-size: 12px; opacity: .75; max-width: 400px; white-space: normal; }
+.lounge-image-transfer strong { display: block; overflow-wrap: anywhere; font-size: 14px; line-height: 1.55; }
+.lounge-image-transfer small { display: block; font-size: 12px; line-height: 1.6; opacity: .8; white-space: normal;
+  text-wrap: balance; overflow-wrap: anywhere; }
 .lounge-image-transfer svg { flex-shrink: 0; }
-.lounge-image-transfer progress { width: 100%; height: 6px; }
+.lounge-image-transfer progress { display: block; width: 100%; height: 6px; margin-top: 5px;
+  accent-color: var(--lounge-blue, var(--app-accent, #168da2)); }
+.lounge-image-status { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.lounge-image-status > button { flex-shrink: 0; padding: 4px 0; border: 0; background: none; cursor: pointer;
+  color: var(--lounge-blue, var(--app-accent, inherit)); font-size: 12px; }
+:root .lounge-mobile .lounge-message .lounge-bubble.image-only:has(> .lounge-image-transfer, > .lounge-received-image) {
+  background: transparent; padding: 10px 13px; }
+.lounge-mobile .lounge-received-image { max-width: 100%; margin-top: 6px; }
+:root:not([data-theme="dark"]) .lounge-mobile .lounge-image-transfer {
+  --lounge-blue: #168da2; --lounge-muted: #838892; }
+.lounge-mobile .lounge-image-transfer > button:disabled { opacity: 1; }
+.lounge-mobile .lounge-image-transfer > button :is(strong, small) { padding-block: 2px; }
+.lounge-mobile .lounge-image-transfer strong { color: var(--lounge-blue); font-weight: 400; }
+.lounge-mobile .lounge-image-transfer small { opacity: 1; color: var(--lounge-muted); text-wrap: wrap; }
+.lounge-mobile .lounge-image-transfer progress { appearance: none; height: 4px; margin-top: 6px; border: none;
+  border-radius: 2px; background: var(--lounge-input); }
+.lounge-mobile .lounge-image-transfer progress::-webkit-progress-bar { background: transparent; }
+.lounge-mobile .lounge-image-transfer progress::-webkit-progress-value {
+  background: var(--lounge-blue); border-radius: 2px; }
+.lounge-mobile .lounge-image-transfer progress::-moz-progress-bar {
+  background: var(--lounge-blue); border-radius: 2px; }
+.lounge-mobile .lounge-image-status > button { min-height: 36px; min-width: 44px; text-align: right; font-size: 12px; }

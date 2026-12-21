@@ -108,7 +108,11 @@
 .lounge-mobile-emoji-grid button { min-width: 0; min-height: 52px; border: 0; padding: 6px 0;
   background: transparent; font-size: 28px; line-height: 36px; touch-action: manipulation; }
 .lounge-mobile-thread { position: relative; display: flex; flex: 1; min-height: 0; }
-.lounge-mobile-messages { min-height: 100%; display: flow-root; }
+.lounge-mobile-messages { min-height: 100%; display: flex; flex-direction: column; }
+/* Anchor short conversations at the composer, like the native inverted list, as photos change height. */
+.lounge-mobile-messages > .lounge-message:first-child { margin-top: auto; }
+.lounge-mobile-messages > .lounge-message { flex: none; }
+.lounge-mobile-messages > .lounge-empty { flex: auto; }
 .lounge-mobile .lounge-jump { position: absolute; bottom: 8px; left: 50%; right: auto; transform: translateX(-50%);
   margin: 0; width: 44px; height: 44px; padding: 0; justify-content: center; border-radius: 50%; }
 .lounge-chat-list { display: flex; flex-direction: column; flex: 1; min-height: 0; }
