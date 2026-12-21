@@ -6,8 +6,7 @@ import { PanelBottom, RefreshCw } from 'lucide-react';
 import type { ChatState } from '../../remote-chat/client/types';
 import type { ChatController } from '../../remote-chat/client/controller';
 import type { TerminalPanelState } from '../../terminal/views/useTerminalPanel';
-import { Installer } from '../Installer';
-import { CliUpdateIcon } from '../CliUpdateIcon';
+import { CliVersionMenu } from '../Installer';
 import { GuiChatSettingsButton } from '../GuiChatSettingsButton';
 import { textOnlyChat } from '../imageGeneration';
 import { PanelToggleButton } from '../../chat/PanelToggleButton';
@@ -46,14 +45,8 @@ export function RemoteGuiTools({ controller, state, installer, terminal, active,
         loading={reconnecting || state.connecting} disabled={running || installer.installing}
         onClick={() => { void reconnect(); }} />
     </Tooltip>
-    <Popover trigger="click" placement="bottomRight" styles={{ root: { maxWidth: 400 } }} content={<>
-      <Installer installer={installer} compact remote running={running} disabled={!connected} />
-      {installer.error && <Alert type="error" message={remoteErrorText(installer.error)} />}
-    </>}>
-      <Button type="text" className="gui-remote-secondary-tool"
-        icon={<CliUpdateIcon version={installer.version} release={installer.release} />}
-        aria-label={uiText("client.workspaceActions.remoteCodexCliUpdates")} />
-    </Popover></>}
+    <CliVersionMenu installer={installer} remote running={running}
+      disabled={!connected || installer.readable === false} /></>}
     {terminal && <PanelToggleButton icon={<PanelBottom size={16} />} label={terminalLabel}
       expanded={terminal.open} active={terminal.tabs.length > 0}
       disabled={terminal.busy || (!connected && !terminal.open)}

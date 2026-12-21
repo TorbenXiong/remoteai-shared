@@ -1,0 +1,51 @@
+@import (reference) '../chat/threadScrollbar.less';
+
+.controls { border-top: 1px solid; padding-top: 8px; margin-top: 12px; }
+.label, .row, .empty { display: flex; align-items: center; gap: 8px; }
+.label { min-width: 0; }
+.label svg { flex: none; }
+.row { justify-content: space-between; flex-wrap: wrap; }
+.row > :first-child { flex: 1 1 auto; }
+.row > button { margin-inline-start: auto; }
+.controls .history {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  margin-top: 4px;
+  height: auto;
+  white-space: normal;
+}
+.picker { display: flex; flex-direction: column; gap: 10px; }
+.hint { color: var(--cli-muted); }
+:global(:root) .picker .versions {
+  .thread-scrollbar(var(--cli-muted));
+  display: block;
+  width: 100%;
+  max-height: min(32vh, 232px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--cli-border);
+  border-radius: 8px;
+}
+.versions .option {
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding: 7px 12px;
+  &:hover { background: var(--cli-hover); }
+  &:global(.ant-radio-wrapper-checked) { background: var(--cli-selected); }
+  & > span:last-child {
+    flex: 1;
+    display: flex;
+    align-items: baseline;
+    flex-wrap: wrap;
+    gap: 4px;
+    padding-inline-end: 0;
+    min-width: 0;
+  }
+}
+.version { font-variant-numeric: tabular-nums; margin-inline-end: auto; min-width: 0; overflow-wrap: anywhere; }
+.empty { color: var(--cli-muted); padding: 8px 12px; justify-content: center; }
+.picker > button, .row > button { height: auto; white-space: normal; max-width: 100%; }
+.picker > button > span, .row > button > span { min-width: 0; overflow-wrap: anywhere; }

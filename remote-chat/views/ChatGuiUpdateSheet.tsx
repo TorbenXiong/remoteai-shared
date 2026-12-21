@@ -4,6 +4,7 @@ import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { useGuiUpdate, type GuiUpdateOptions } from '../useGuiUpdate';
 import { t } from '../../localization/browserClient';
 import '../../app-update/desktop-version.css';
+import './chatGuiUpdate.less';
 
 export function ChatGuiUpdateSheet({ deviceName, onClose, onBack, ...options }: GuiUpdateOptions & {
   deviceName?: string; onClose: () => void; onBack: () => void;
@@ -11,7 +12,7 @@ export function ChatGuiUpdateSheet({ deviceName, onClose, onBack, ...options }: 
   const update = useGuiUpdate(options);
   return <AdaptiveSheet open title={t(update.confirmation ? "client.app.installCodexGuiUpdate" : "client.app.updateCodexGui")}
     subtitle={deviceName || t("client.app.currentComputer")} width={400} onClose={onClose}
-    onBack={update.confirmation ? update.cancel : onBack}>
+    className="chat-gui-update" onBack={update.confirmation ? update.cancel : onBack}>
     <div className="desktop-version">
       {update.confirmation ? <>
         <strong>v{update.confirmation}</strong>

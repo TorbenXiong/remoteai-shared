@@ -1,0 +1,51 @@
+@import (reference) '../../chat/threadScrollbar.less';
+
+// Keep the phone update sheet in step with ChatGuiUpdateSheet and BottomSheet on Native.
+.mobile-popup.chat-gui-update {
+  max-height: 82dvh;
+  padding: 0;
+  border-radius: 28px 28px 0 0;
+  .sheet-handle { width: 44px; height: 5px; }
+  .sheet-header {
+    padding: 0 20px 19px;
+    border: 0;
+    align-items: flex-start;
+    h2 { font-size: 21px; line-height: 31px; font-weight: 800; letter-spacing: normal; }
+    p { font-size: 12px; line-height: 18px; white-space: normal; overflow-wrap: anywhere; }
+  }
+  .sheet-close { border-radius: 50%; }
+  .adaptive-sheet-content {
+    .thread-scrollbar(var(--muted));
+    padding: 0 20px 10px;
+  }
+  .desktop-version, .desktop-version dl { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+  .desktop-version dt, .desktop-version p:not(.desktop-version-error) {
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 20px;
+  }
+  .desktop-version dd, .desktop-version strong {
+    text-align: start;
+    font-size: 16px;
+    line-height: 24px;
+    font-weight: 700;
+    color: var(--ink);
+  }
+  .desktop-version-actions {
+    margin-top: 20px;
+    .adm-button {
+      min-height: 48px;
+      min-width: 0;
+      padding: 10px 14px;
+      font-size: 15px;
+      line-height: 22px;
+      font-weight: 800;
+      border: 0;
+      border-radius: 14px;
+      background: var(--app-canvas, #eef3f0);
+      color: var(--ink);
+      &:disabled { opacity: .55; }
+      &.adm-button-primary { background: var(--app-accent, #0b8065); color: white; }
+    }
+  }
+}
