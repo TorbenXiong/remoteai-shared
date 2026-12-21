@@ -1,4 +1,5 @@
 import { MAX_IMAGE_BYTES } from './types';
+import { THUMBNAIL_EDGE, THUMBNAIL_LIMIT } from './imagePreviewCipher';
 
 const MAX_DIMENSION = 2048;
 const MAX_PIXELS = 20_000_000;
@@ -17,6 +18,27 @@ function encode(canvas: HTMLCanvasElement, mime: string, quality: number): Promi
   return new Promise((resolve, reject) => canvas.toBlob(blob => {
     if (blob) resolve(blob); else reject(new Error('client.lounge.imageFailed'));
   }, mime, quality));
+}
+
+export async function browserImageThumbnail(uri: string) {
+  if (!/^data:image\/(png|jpeg|gif);base64,/.test(uri)) return;
+  const image = new Image();
+  image.src = uri;
+  await image.decode();
+  if (!image.naturalWidth || !image.naturalHeight || image.naturalWidth * image.naturalHeight > MAX_PIXELS) return;
+  const canvas = document.createElement('canvas');
+  const context = canvas.getContext('2d');
+  if (!context) return;
+  for (const edge of [THUMBNAIL_EDGE, 112]) {
+    const scale = Math.min(1, edge / Math.max(image.naturalWidth, image.naturalHeight));
+    canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+    canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+    context.fillStyle = '#fff';
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.drawImage(image, 0, 0, canvas.width, canvas.height);
+    const jpeg = await encode(canvas, 'image/jpeg', 0.6);
+    if (jpeg.size <= THUMBNAIL_LIMIT) return new Uint8Array(await jpeg.arrayBuffer());
+  }
 }
 
 /** The wire limit applies to decoded image bytes; base64 transport overhead is separate. */

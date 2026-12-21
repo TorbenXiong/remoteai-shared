@@ -6,6 +6,9 @@
   padding: 8px 10px; border-radius: 8px; background: var(--color-bg-container, #fff); color: #b43d43;
   box-shadow: 0 2px 12px #0002; white-space: normal; overflow-wrap: anywhere; z-index: 3; }
 .lounge-image-transfer { width: 210px; max-width: 100%; min-width: 0; }
+.lounge-image-thumbnail { display: block; max-width: 100%; height: auto; max-height: 280px;
+  border-radius: 8px; object-fit: contain; user-select: none; pointer-events: none; }
+.lounge-mobile .lounge-image-thumbnail { max-height: 140px; margin-top: 6px; }
 .lounge-image-transfer > button { display: flex; gap: 10px; align-items: center; width: 100%; padding: 0;
   border: 0; background: transparent; color: inherit; cursor: pointer; text-align: left; }
 .lounge-image-transfer > button:disabled { cursor: default; opacity: 1; }
