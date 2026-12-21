@@ -125,6 +125,14 @@ export class ImageStream {
       .catch(() => this.close());
   }
 
+  // RTC can drain its local queue long before the peer receives the bytes. Limit outstanding
+  // data from the first request, including while direct and relay paths are still racing.
+  private receiveWindow() {
+    const bulk = this.link.bulk!;
+    if (bulk.path === 'relay') return IMAGE_WINDOW;
+    return bulk.streamCount > 1 ? BULK_LIMITS.transportHighBytes : BULK_LIMITS.blockBytes;
+  }
+
   async download(file: LoungeAttachment, sink: AttachmentSink, options: ImageDownloadOptions = {}) {
     const cancel = () => this.close();
     options.signal?.addEventListener('abort', cancel, { once: true });
@@ -140,8 +148,9 @@ export class ImageStream {
           this.refresh();
           options.progress?.(offset / file.size);
           if (offset === file.size) { resolve(); return; }
-          if (writer!.limit < file.size && writer!.limit - offset <= IMAGE_WINDOW / 2) {
-            writer!.limit = Math.min(file.size, offset + IMAGE_WINDOW);
+          const windowBytes = this.receiveWindow();
+          if (writer!.limit < file.size && writer!.limit - offset <= windowBytes / 2) {
+            writer!.limit = Math.min(file.size, offset + windowBytes);
             this.request(writer!.limit);
           }
         } });
@@ -161,6 +170,7 @@ export class ImageStream {
             catch { this.close(); }
           },
         });
+        writer.limit = Math.min(file.size, this.receiveWindow());
         this.request(writer.limit);
       });
       if (this.signal.aborted) throw new AttachmentInterrupted();

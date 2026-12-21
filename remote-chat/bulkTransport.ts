@@ -61,6 +61,7 @@ export class BulkTransport {
   constructor(private readonly relay?: BulkRelay) {}
 
   get recordBytes() { return recordLimit(this.path === 'direct' ? this.channel : undefined); }
+  get streamCount() { return this.streams.size; }
 
   // Mesh may win the race to open. A new file can still use Rust's direct cipher-to-RTC sender
   // without moving port streams or an active transfer off their existing binary channel.
