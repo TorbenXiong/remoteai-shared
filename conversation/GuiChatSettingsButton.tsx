@@ -23,6 +23,8 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
   const language = useGuiLanguage();
   const configuring = tab === 'codexConfig';
   const p2p = tab === 'p2p';
+  // Keep tab targets in place as larger text would otherwise scroll the strip between focus and click.
+  const panelWidth = configuring ? '1060px' : p2p ? '820px' : 'max(600px, 32em)';
   useEffect(() => { if (!active) setOpen(false); }, [active]);
   const title = uiText('client.workspaceSettings.codexGuiSettings');
   return <>
@@ -30,9 +32,9 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
       <Button type="text" icon={<Settings2 size={16} />} aria-label={title} onClick={() => setOpen(true)} />
     </Tooltip>
     <Modal open={open && active} title={title} onCancel={() => setOpen(false)} footer={null}
-      width={configuring ? 'min(1060px, calc(100vw - 48px))' : p2p ? 'min(820px, calc(100vw - 48px))' : 600} centered
+      width={`min(${panelWidth}, calc(100vw - 48px))`} centered
       className={configuring || p2p ? styles.configDialog : undefined}>
-      <Tabs activeKey={tab} onChange={setTab} items={[
+      <Tabs tabBarGutter={20} activeKey={tab} onChange={setTab} items={[
         { key: 'messages', label: uiText('client.messageQueue.settings'), children: <GuiMessageSettings /> },
         { key: 'p2p', label: uiText('client.p2p.tab'),
           children: open && active && p2p && <P2pSettingsPanel remote={settings.p2p} /> },
