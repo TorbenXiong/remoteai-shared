@@ -209,6 +209,9 @@ html:has(.app-shell.chat-active), body:has(.app-shell.chat-active) { overscroll-
 .chat-markdown { overflow-wrap: anywhere; }
 .chat-markdown > * + * { margin-top: 12px; }
 .chat-markdown a { color: var(--chat-green); text-decoration: underline; }
+@media (max-width: 860px) {
+  .chat-markdown .chat-file-link > button { color: var(--chat-green); text-decoration: underline; }
+}
 .chat-markdown pre, .chat-approval pre {
   overflow: auto; max-width: 100%; margin: 10px 0; padding: 12px;
   border-radius: 12px; background: var(--app-canvas, #eef4f0); font-size: 12px; line-height: 1.6;

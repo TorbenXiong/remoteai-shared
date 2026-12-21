@@ -67,8 +67,9 @@ const MarkdownContent = memo(function MarkdownContent({ text, desktop }: { text:
     }}>{text}</ReactMarkdown>;
 });
 
-export const ChatMarkdown = memo(function ChatMarkdown({ text, process = false, desktop = false, streaming = false }: {
-  text: string; process?: boolean; desktop?: boolean; streaming?: boolean;
+export const ChatMarkdown = memo(function ChatMarkdown({ text, process = false, desktop = false, streaming = false,
+  fileCitations = true }: {
+  text: string; process?: boolean; desktop?: boolean; streaming?: boolean; fileCitations?: boolean;
 }) {
   useLanguage();
   const environment = useContext(FileEnvironmentContext);
@@ -77,11 +78,11 @@ export const ChatMarkdown = memo(function ChatMarkdown({ text, process = false, 
   useEffect(() => root.current ? installTouchTextSelection(root.current) : undefined, []);
   if (environment && !files?.basePath) {
     return <div className={process ? 'chat-process-prose' : undefined}>
-      <RichText text={text} streaming={streaming} />
+      <RichText text={text} streaming={streaming} fileCitations={fileCitations} />
     </div>;
   }
   return <div ref={root} className={`chat-markdown${process ? ' chat-process-prose' : ''}`}>
-    <StreamingMarkdown text={text} streaming={streaming}>
+    <StreamingMarkdown text={text} streaming={streaming} fileCitations={fileCitations && !files?.basePath}>
       {part => <MarkdownContent text={part} desktop={desktop || Boolean(environment)} />}
     </StreamingMarkdown>
   </div>;

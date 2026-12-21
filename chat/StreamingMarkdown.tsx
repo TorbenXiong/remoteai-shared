@@ -4,7 +4,7 @@ import remarkParse from 'remark-parse';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import type { Root, RootContent } from 'mdast';
-import { normalizeMathDelimiters } from './mathMarkdown';
+import { normalizeMarkdownSource } from './mathMarkdown';
 
 const CHUNK_SIZE = 1_024;
 const LIVE_BLOCK_LIMIT = 4 * CHUNK_SIZE;
@@ -64,12 +64,13 @@ function liveBlockEnd(text: string, start: number) {
 }
 
 /** Keep settled blocks mounted while the tail grows, including the final append. */
-export function StreamingMarkdown({ text, streaming = false, children }: {
+export function StreamingMarkdown({ text, streaming = false, fileCitations = true, children }: {
   text: string;
   streaming?: boolean;
+  fileCitations?: boolean;
   children: (part: string) => ReactNode;
 }) {
-  const normalized = useMemo(() => normalizeMathDelimiters(text), [text]);
+  const normalized = useMemo(() => normalizeMarkdownSource(text, { fileCitations }), [text, fileCitations]);
   const committed = useRef(empty);
   const draft = useMemo(() => {
     const previous = committed.current;

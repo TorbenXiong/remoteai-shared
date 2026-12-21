@@ -53,7 +53,7 @@ export const ChatMessage = memo(function ChatMessage({ item, onOpen, process = f
       </DeferredDetails>)}
       <MessageAttachments key={text} attachments={files.attachments} t={t}
         renderFile={file => <ChatFileLink href={file.path}>{file.name}</ChatFileLink>} />
-      {files.text && <ChatMarkdown text={files.text} desktop={desktop} />}
+      {files.text && <ChatMarkdown text={files.text} desktop={desktop} fileCitations={false} />}
       {!desktop && images.length > 0 && <div className="chat-sent-image-previews">
         {images.map((source, index) => <ChatImage key={index} source={source} />)}
       </div>}

@@ -9,7 +9,7 @@ export function ChatMarkdownPreview({ text, source, desktop }: {
   useLanguage();
   return <section className="chat-markdown-preview">
     {source && <ChatCodeBlock text={text} language="markdown" label={t("client.chat.source")} copyLabel={t("client.chat.copySource")} />}
-    {!source && (text.trim() ? <ChatMarkdown text={text} desktop={desktop} />
+    {!source && (text.trim() ? <ChatMarkdown text={text} desktop={desktop} fileCitations={false} />
       : <p className="chat-muted">{t("client.chat.emptyFile")}</p>)}
   </section>;
 }

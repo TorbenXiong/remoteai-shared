@@ -7,6 +7,7 @@ import { isDownloadOnlyFile } from './ChatDownloadFile';
 import { FileEnvironmentContext } from '../../conversation/fileEnvironment';
 import { MessageLink } from '../../conversation/MessageLink';
 import { FileMenu } from '../../conversation/FileMenu';
+import fileStyles from '../../conversation/FileMenu.module.less';
 import { chatBrowserResource } from './chatBrowserResource';
 import { ExternalWebsiteLink } from '../../browser/ExternalWebsiteLink';
 
@@ -24,7 +25,7 @@ function FilePreviewLink({ path, line, column, children }: FileReference & { chi
     } else setPreview(true);
   };
   return <span className="chat-file-link">
-    <button type="button" className="chat-text-action" disabled={!context.ready || !context.threadId}
+    <button type="button" className={fileStyles.link} disabled={!context.ready || !context.threadId}
       onClick={open}>{children}</button>
     {preview && <ChatFilePreview path={path} line={line} context={context} onClose={() => setPreview(false)} />}
   </span>;

@@ -37,15 +37,16 @@ const MarkdownSection = memo(function MarkdownSection({ text }: { text: string }
     }}>{text}</Markdown>;
 });
 
-export const RichText = memo(function RichText({ text, trailing, streaming = false }: {
-  text: string; trailing?: ReactNode; streaming?: boolean;
+export const RichText = memo(function RichText({ text, trailing, streaming = false, fileCitations = true }: {
+  text: string; trailing?: ReactNode; streaming?: boolean; fileCitations?: boolean;
 }) {
   useGuiLanguage();
   const sections = useMemo(() => messageSections(text), [text]);
   return <div className={styles.markdown}>
     {sections.map((section, index) => section.type === "review"
       ? <CodeReviewComment key={index} comment={section.comment} />
-      : <StreamingMarkdown key={index} text={section.text} streaming={streaming && index === sections.length - 1}>
+      : <StreamingMarkdown key={index} text={section.text} fileCitations={fileCitations}
+        streaming={streaming && index === sections.length - 1}>
         {part => <MarkdownSection text={part} />}
       </StreamingMarkdown>)}
     {trailing && <div className={styles.messageCopy} data-quote-exclude>{trailing}</div>}
