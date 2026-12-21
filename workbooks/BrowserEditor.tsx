@@ -10,21 +10,23 @@ import type { EditorCommand } from './protocol';
 import { useEditorStartup } from './useEditorStartup';
 import type { WorkbookEditorView } from './useWorkbookPreview';
 
-function editorHtml() {
+function editorHtml(source?: string) {
+  if (source) return workbookDocument(randomUUID().replaceAll('-', ''), { source });
   const asset = import.meta.env.WORKBOOK_EDITOR_ASSET ?? 'assets/workbooks/editor.js';
   const url = new URL(import.meta.env.BASE_URL + asset, document.baseURI).href;
   return workbookDocument(hostedFrameNonce(url) ?? randomUUID().replaceAll('-', ''), { url });
 }
 
-type Props = { view: WorkbookEditorView; mobile: boolean; sidebar?: FileSidebar };
+type Props = { view: WorkbookEditorView; mobile: boolean; sidebar?: FileSidebar; source?: string; fontScale?: number };
 
-export function BrowserEditor({ view, mobile, sidebar }: Props) {
+export function BrowserEditor({ view, mobile, sidebar, source, fontScale }: Props) {
   const { library, language } = view;
   const ref = useRef<HTMLIFrameElement>(null);
-  const html = useMemo(editorHtml, []);
+  const html = useMemo(() => editorHtml(source), [source]);
   const latest = useRef(view);
   latest.current = view;
-  const scale = useGlobalFontSize() / DEFAULT_FONT_SIZE;
+  const globalSize = useGlobalFontSize();
+  const scale = fontScale ?? globalSize / DEFAULT_FONT_SIZE;
   const update = useRef<() => void>();
   const { phase, ready, waitForReply } = useEditorStartup(library);
   const failed = phase === 'failed';
