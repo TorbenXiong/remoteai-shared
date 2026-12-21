@@ -29,10 +29,10 @@
       small, time { overflow-wrap: anywhere; }
     }
     &:has(.notes-grip) .notes-row { padding-inline-end: 32px; }
-    .map-options {
+    .map-options, .notes-clear {
       position: absolute; inset-inline-end: 0; align-self: center; opacity: .8;
     }
-    &:has(.map-options) .notes-row { padding-inline-end: 32px; }
+    &:has(.map-options, .notes-clear) .notes-row { padding-inline-end: 32px; }
     &:has(.map-options):has(.notes-grip) .notes-row { padding-inline-end: 60px; }
     &:has(.map-options) .notes-grip { inset-inline-end: 28px; }
     .notes-folder {
@@ -93,8 +93,8 @@
     &:has(.notes-grip) .notes-row { padding-inline-end: 62px; }
     .notes-folder { gap: 8px; padding-block: 11px; padding-inline-start: calc(13px + var(--indent)); }
     .notes-grip { inset-inline-end: 20px; opacity: .7; }
-    .map-options { inset-inline-end: 8px; min-width: 40px; min-height: 40px; }
-    &:has(.map-options) .notes-row { padding-inline-end: 48px; }
+    .map-options, .notes-clear { inset-inline-end: 8px; min-width: 40px; min-height: 40px; }
+    &:has(.map-options, .notes-clear) .notes-row { padding-inline-end: 48px; }
     &:has(.map-options):has(.notes-grip) .notes-row { padding-inline-end: 88px; }
     &:has(.map-options) .notes-grip { inset-inline-end: 48px; }
   }

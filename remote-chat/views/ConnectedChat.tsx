@@ -260,6 +260,7 @@ function ConnectedChatContent({ chat, device, devices, phones, phone, active, sc
       load: hub.imagePreview, save: controller.managedPreviews ? controller.savePreviewImage : undefined }}>
     <ChatAttachmentMetadata controller={controller} ready={ready} threadId={state.selected?.id ?? null}>
     <ChatFileContext.Provider value={{ threadId: state.selected?.id ?? null, ready, client: controller.files,
+      deviceId: phone?.deviceId ?? device?.deviceId,
       load: controller.textPreview, actions: fileActions }}>
     <ChatBrowserProvider controller={controller}>
     <ImageAnnotationsProvider shareWithParent={acceptBrowserAnnotation}>

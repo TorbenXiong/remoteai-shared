@@ -1,5 +1,5 @@
 import type { BrowserReferenceActions } from './references/menuSelection';
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { BrowserTabContextMenu } from '../provider-market/BrowserTabContextMenu';
 import { BrowserTabCanvas } from './zoom/BrowserTabCanvas';
 import { Globe, X } from 'lucide-react';
@@ -16,6 +16,7 @@ import { useMobileBrowserRenderers } from './useMobileBrowserRenderers';
 import type { BrowserDataPage, BrowserTabPage } from '../provider-market/browserState';
 import { dataPageTitleKeys } from './data/presentation';
 import { LocalFileSurface } from './LocalFileSurface';
+import { RecentWorkbooksContext } from '../workbooks/useWorkbookPreview';
 import { ownsOptionsLocation } from './extensions/optionsPage';
 import { ExtensionOptionsSurface } from './extensions/ExtensionOptionsSurface';
 
@@ -35,6 +36,7 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
   renderDataPage: (page: BrowserDataPage, id: string) => ReactNode;
 }) {
   const { tabs, activeId, Surface, commands, open } = browser;
+  const recents = useContext(RecentWorkbooksContext);
   // Reordering iframe ancestors reloads their documents, even when React keeps the same keys.
   const pageOrder = useRef<string[]>([]);
   pageOrder.current = pageOrder.current.filter(id => tabs.some(tab => tab.id === id));
@@ -96,9 +98,11 @@ export function BrowserPages({ browser, t, manager, compact, query, blocked, sel
           : <BrowserTabCanvas key="surface" id={entry.id} language={browser.language} desktop={!compact}
           anchor={!compact && open && entry.id === activeId && !blocked ? zoomAnchor : null}
           manager={manager} covered={home(entry.id)}>
-          {mounted && file && <LocalFileSurface address={file}
-            key={JSON.stringify([entry.url, command?.action === 'reload' ? command.sequence : 0])}
-            select={selected => browser.onOpenFile(entry.id, { ...file, file: selected })} />}
+          {mounted && file && <RecentWorkbooksContext.Provider value={entry.incognito ? undefined : recents}>
+            <LocalFileSurface address={file}
+              key={JSON.stringify([entry.url, command?.action === 'reload' ? command.sequence : 0])}
+              select={selected => browser.onOpenFile(entry.id, { ...file, file: selected })} />
+          </RecentWorkbooksContext.Provider>}
           {mounted && options && <ExtensionOptionsSurface page={options} url={entry.url} t={t}
             active={open && entry.id === activeId && !blocked && !manager && !home(entry.id)} command={command ?? null}
             onPopup={url => browser.onPopup(entry.id, url)}

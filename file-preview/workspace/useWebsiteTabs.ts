@@ -122,7 +122,11 @@ export function useWebsiteTabs({ reuseTabs = true }: { reuseTabs?: boolean } = {
     if (!entry) return undefined;
     const [id, resource] = entry;
     requests.current.delete(id);
-    setState(current => ({ ...current, activeId: id, tabs: current.tabs.map(tab => {
+    // An explicit second open reads the latest workbook and can restore a cleared recent entry.
+    // Simply switching between live tabs must leave both the selected sheet and the history alone.
+    const reload = resource.reloadOnReopen ? { action: 'reload' as const, sequence: ++sequence.current } : undefined;
+    setState(current => ({ ...current, activeId: id,
+      commands: reload ? { ...current.commands, [id]: reload } : current.commands, tabs: current.tabs.map(tab => {
       if (tab.id !== id || tab.url === resource.url) return tab;
       const history = [...tab.history.slice(0, tab.historyIndex + 1), resource.url];
       return { ...tab, url: resource.url, title: resource.title, history, historyIndex: history.length - 1 };

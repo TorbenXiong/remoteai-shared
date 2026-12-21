@@ -39,7 +39,7 @@ export function WebDownloadPreview({ task }: { task: DownloadTask }) {
     return () => { current = false; };
   }, [task]);
   if (!bytes) return <Feedback failed={failed} />;
-  return <LoungeFilePreviewContent file={downloadedDocument(task)} bytes={bytes} />;
+  return <LoungeFilePreviewContent file={downloadedDocument(task)} bytes={bytes} source={'download:' + task.id} />;
 }
 
 /** Release even a late native reply when the tab was closed, navigated away or reloaded. */
@@ -51,7 +51,7 @@ export function NativeDownloadPreview({ target, active }: { target: DownloadPrev
     const session = openDownloadPreview(target);
     void session.then(value => {
       if (!current) return;
-      if (value) setData(value);
+      if (value) setData('downloadId' in target ? { ...value, sourceId: 'download:' + target.downloadId } : value);
       else setFailed(true);
     }).catch(() => { if (current) setFailed(true); });
     return () => {

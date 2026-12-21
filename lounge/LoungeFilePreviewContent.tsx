@@ -4,6 +4,7 @@ import { BrowserMarkdown } from '../file-preview/BrowserMarkdown';
 import { HtmlPreviewFrame } from '../file-preview/HtmlPreviewFrame';
 import type { PreviewLoader } from '../file-preview/kinds';
 import { PreviewContent } from '../file-preview/workspace/PreviewContent';
+import { WorkbookPreview } from '../file-preview/WorkbookPreview';
 import { displayText as t } from '../localization/messages';
 import type { LoungeAttachment } from './attachments';
 import { decodeAttachmentText, loungePreviewKind } from './filePresentation';
@@ -14,7 +15,15 @@ const PdfPreview = lazy(() => import('../file-preview/PdfPreview'));
 // Attachments grant access to this file only, never to another path on either participant's computer.
 const unavailableAsset: PreviewLoader = async () => { throw new Error('client.filePreview.unavailable'); };
 
-export function LoungeFilePreviewContent({ file, bytes }: {
+export function LoungeFilePreviewContent({ file, bytes, source }: {
+  file: Pick<LoungeAttachment, 'name' | 'mime' | 'size'> & { id?: string }; bytes: Uint8Array; source?: string;
+}) {
+  if (loungePreviewKind(file) === 'workbook') return <WorkbookPreview bytes={bytes} name={file.name}
+    path={file.name} source={source ?? 'attachment:' + file.id} />;
+  return <AttachmentPreview file={file} bytes={bytes} />;
+}
+
+function AttachmentPreview({ file, bytes }: {
   file: Pick<LoungeAttachment, 'name' | 'mime' | 'size'>; bytes: Uint8Array;
 }) {
   const [source, setSource] = useState(false);

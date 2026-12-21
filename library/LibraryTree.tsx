@@ -2,7 +2,7 @@ import { Dropdown } from 'antd';
 import type { CSSProperties, KeyboardEvent, ReactNode } from 'react';
 import {
   ArrowRight, ChevronDown, ChevronRight, ChevronsDown, ChevronsUp, Download, FileArchive, FileDown, FilePlus2,
-  Copy, Ellipsis, FileSpreadsheet, FileText, Folder, FolderOpen, FolderPlus, FolderRoot, GripVertical,
+  Copy, Ellipsis, Eraser, FileSpreadsheet, FileText, Folder, FolderOpen, FolderPlus, FolderRoot, GripVertical,
   LayoutGrid, Network, Pencil, Presentation, Trash2, Upload, X,
 } from 'lucide-react';
 import { ThreadContextMenu } from '../chat/ThreadContextMenu';
@@ -14,7 +14,7 @@ import type { useTreeDrag } from './useTreeDrag';
 
 const icons = {
   create: FilePlus2, folder: FolderPlus, rename: Pencil, import: Upload, export: Download, archive: FileArchive,
-  delete: Trash2, duplicate: Copy, close: X,
+  delete: Trash2, duplicate: Copy, close: X, clear: Eraser,
 };
 
 export function TreeTools({ view }: { view: TreeView }) {
@@ -47,7 +47,7 @@ function navigate(event: KeyboardEvent, view: TreeView, item: TreeRow) {
   if (key === 'ArrowDown') return rows[index + 1]?.focus();
   if (item.kind === 'folder' && item.expanded === (key === 'ArrowLeft')) return view.tree.select(item);
   if (key === 'ArrowLeft') {
-    const id = view.tree.library.folders.index.parent(item);
+    const id = item.parentId ?? view.tree.library.folders.index.parent(item);
     return rows[view.tree.entries.findIndex(entry => entry.id === id)]?.focus();
   }
   if (view.tree.entries[index + 1]?.depth > item.depth) rows[index + 1]?.focus();
@@ -96,6 +96,7 @@ export function LibraryRow(props: RowProps) {
   const prefix = kind === 'workbooks' ? 'workbook' : kind;
   const menu = 'notes-file-menu ' + prefix + '-menu' + (mobile ? ' notes-mobile-menu' : '');
   const items = menuItems(props);
+  const clear = item.virtual && items.find(action => action.key === 'clear');
   const folder = item.kind === 'folder';
   const options = !folder && kind === 'mind-map';
   const blocked = !view.active || busy || !!view.dialog;
@@ -111,7 +112,8 @@ export function LibraryRow(props: RowProps) {
   const movable = tree.movable(item);
   return <div className="notes-node" role="treeitem" aria-level={item.depth + 1} aria-label={item.title}
     aria-expanded={folder ? item.expanded : undefined} aria-selected={!folder && item.selected}
-    data-file={options ? item.id : undefined} data-note-id={item.id} data-note-drop={folder ? item.id : undefined}
+    data-file={options ? item.id : undefined} data-note-id={item.id}
+    data-note-drop={folder && !item.virtual ? item.id : undefined}
     data-label={item.title}
     style={{ '--notes-depth': item.depth } as CSSProperties} onKeyDown={keyDown}>
     <ThreadContextMenu open={open} disabled={blocked} overlayClassName={menu} menu={{ items }}>
@@ -121,6 +123,10 @@ export function LibraryRow(props: RowProps) {
         <RowContents {...{ item, view, mobile, preview }} />
       </button>
     </ThreadContextMenu>
+    {clear && <button className="notes-clear" type="button" title={clear.label} aria-label={clear.label}
+      disabled={blocked} onClick={clear.onClick}>
+      {folder ? <Eraser size={16} /> : <X size={16} />}
+    </button>}
     {options && <Dropdown open={open} trigger={['click']} menu={{ items }} overlayClassName={menu} disabled={blocked}>
       <button type="button" className="map-options" aria-haspopup="menu"
         aria-label={t('client.mindMap.fileMenu', { name: item.title })}><Ellipsis size={16} /></button>

@@ -10,7 +10,7 @@ import { navigableBrowserResource } from './resourceNavigation';
 function FileResourceContent({ initial, active, reload }: {
   initial: FilePreviewData; active: boolean; reload?: () => Promise<FilePreviewData>;
 }) {
-  const [data, setData] = useState(initial);
+  const [data, setData] = useState(reload && initial.kind === 'workbook' ? undefined : initial);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
     if (!reload) return;
@@ -19,6 +19,8 @@ function FileResourceContent({ initial, active, reload }: {
       .catch(() => { if (!cancelled) setFailed(true); });
     return () => { cancelled = true; };
   }, [reload]);
+  if (!data) return <p role="status">{uiText(failed ? 'client.filePreview.unavailable'
+    : 'client.projectBrowser.loading')}</p>;
   return <>{failed && <p role="status">{uiText('client.filePreview.unavailable')}</p>}
     <FilePreviewPanel key={data.sessionId} data={data} active={active} embedded /></>;
 }
@@ -40,6 +42,7 @@ function fileBrowserPage(options: {
     close(current); current = data; return data;
   };
   return { key: options.key, title: current.name, url: fileResourceUrl(current.path),
+    reloadOnReopen: current.kind === 'workbook',
     release: () => { if (!closed) { closed = true; close(current); } },
     render: props => <FileResourceContent initial={current} active={props.active}
       reload={props.command?.action === 'reload' ? reload : undefined} /> };

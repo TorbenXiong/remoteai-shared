@@ -8,6 +8,7 @@ import { PreviewMarkdown } from "./PreviewMarkdown";
 import styles from "./preview.module.less";
 import { ResourceHtmlPreview } from './ResourceHtmlPreview';
 import { PdfUrlPreview } from '../PdfUrlPreview';
+import { WorkbookFilePreview } from '../WorkbookPreview';
 
 function MediaPreview({ data }: { data: FilePreviewData }) {
   const [failed, setFailed] = useState(false);
@@ -32,6 +33,9 @@ function MediaPreview({ data }: { data: FilePreviewData }) {
 }
 
 export function PreviewContent({ data, source }: { data: FilePreviewData; source: boolean }) {
+  if (data.kind === 'workbook') return <WorkbookFilePreview key={data.url}
+    source={data.sourceId ?? (data.remote ? 'remote' : 'local')} path={data.path}
+    name={data.name} url={data.url} size={data.size} />;
   if (data.text !== null && (source || data.kind === "text")) {
     if (isJsonPath(data.path)) return <JsonPreview text={data.text} size={data.size} line={data.line} />;
     return <PreviewCode text={data.text} path={data.path} line={data.line} />;
