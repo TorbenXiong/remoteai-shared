@@ -1,4 +1,5 @@
-import { Settings } from 'lucide-react';
+import { useState } from 'react';
+import { CircleHelp, Settings } from 'lucide-react';
 import { Tooltip } from 'antd';
 import { contextUsage } from '../../context-usage/values';
 import { remainingStroke } from '../../quota';
@@ -32,14 +33,10 @@ export function ChatUsageCard({ usage, tokenUsage, metrics, trailing, notice, on
     <div className="chat-usage-card">
       <ContextMeter tokenUsage={tokenUsage} onSettings={onContextSettings} disabled={disabled} />
       {trailing && <div className="chat-usage-card-quota">
-        <Tooltip title={trailing.quota?.description ?? trailing.description} styles={TOOLTIP_STYLES}>
-          {trailing.quota ? <div className="chat-usage-card-meter-heading" tabIndex={0}>
-            <span>{t('client.chatSettings.quotaRemaining')} <strong>{trailing.text}</strong></span>
-            <span className="chat-usage-card-amount">{settingsQuotaAmounts(usage?.estimatedQuota)}</span>
-          </div> : <span className="chat-usage-cost" tabIndex={0}>{trailing.text}</span>}
-        </Tooltip>
-        {trailing.quota && <ProgressBar percent={Math.min(100, Math.max(0, usage?.primaryRemainingPercent ?? 0))}
-          color={remainingStroke(Math.round(usage?.primaryRemainingPercent ?? 0))} label={trailing.description} />}
+        {trailing.quota ? <QuotaMeter usage={usage} trailing={trailing} /> :
+          <Tooltip title={trailing.description} styles={TOOLTIP_STYLES}>
+            <span className="chat-usage-cost" tabIndex={0}>{trailing.text}</span>
+          </Tooltip>}
       </div>}
       <div className="chat-usage-card-summary">
         <div className="chat-usage-thread"><span>{t('client.shared.currentChat')}</span>
@@ -59,6 +56,32 @@ export function ChatUsageCard({ usage, tokenUsage, metrics, trailing, notice, on
       </div>
     </div>
   </div>;
+}
+
+function QuotaMeter({ usage, trailing }: Pick<Props, 'usage'> & {
+  trailing: NonNullable<Props['trailing']>;
+}) {
+  const [showHelp, setShowHelp] = useState(false);
+  const remaining = usage?.primaryRemainingPercent ?? 0;
+  return <>
+    <div className="chat-usage-card-meter-heading">
+      <span>{t('client.chatSettings.quotaRemaining')} <strong>{trailing.text}</strong></span>
+      <div className="chat-usage-card-quota-details">
+        <Tooltip title={trailing.quota?.description} styles={TOOLTIP_STYLES}>
+          <span className="chat-usage-card-amount" tabIndex={0}>{settingsQuotaAmounts(usage?.estimatedQuota)}</span>
+        </Tooltip>
+        <button type="button" aria-label={t('client.chatQuota.estimateHelp')} aria-expanded={showHelp}
+          onClick={() => setShowHelp(value => !value)}>
+          <CircleHelp size={16} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+    <ProgressBar percent={Math.min(100, Math.max(0, remaining))}
+      color={remainingStroke(Math.round(remaining))} label={trailing.description} />
+    {showHelp && <span className="chat-usage-card-quota-help" role="status">
+      {t('client.chatQuota.estimateAccuracy')}
+    </span>}
+  </>;
 }
 
 function ContextMeter({ tokenUsage, onSettings, disabled }: {

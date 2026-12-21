@@ -1,13 +1,18 @@
 @import (reference) '../chat/threadScrollbar.less';
 
-.trigger {
-  display: flex; align-items: center; gap: 9px; flex-shrink: 0; min-width: 0; box-sizing: border-box;
+.summary {
+  --account-inset: calc(6px + var(--sidebar-inline-padding, 0px));
+  flex-shrink: 0; min-width: 0; box-sizing: border-box; cursor: pointer;
   width: calc(100% + 2 * var(--sidebar-inline-padding, 0px));
   margin: 0 calc(-1 * var(--sidebar-inline-padding, 0px)) calc(-1 * var(--sidebar-bottom-padding, 0px));
-  padding: 8px calc(6px + var(--sidebar-inline-padding, 0px)) var(--sidebar-bottom-padding, 8px);
+  padding-bottom: var(--sidebar-bottom-padding, 8px);
+  &:hover { background: color-mix(in srgb, var(--green) 8%, transparent); }
+}
+.trigger {
+  display: flex; align-items: center; gap: 9px; min-width: 0; box-sizing: border-box;
+  width: 100%; padding: 8px var(--account-inset) 0;
   border: 0; background: transparent; color: var(--ink);
   text-align: left; cursor: pointer;
-  &:hover { background: color-mix(in srgb, var(--green) 8%, transparent); }
 }
 .trigger, .panel button {
   &:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }

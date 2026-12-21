@@ -14,10 +14,18 @@
 .chat-usage-card-meter-heading > span > strong { margin-left: 5px; }
 .chat-usage-card-amount { flex: 1; color: var(--app-ink, #17211b); text-align: right; }
 .chat-usage-card-context-details { display: flex; align-items: center; gap: 8px; flex: 1; }
-.chat-usage-card-context-details > button {
+.chat-usage-card-quota-details {
+  --quota-line-height: max(26px, 1.55em);
+  display: flex; flex: 1 1 auto; align-items: flex-end; min-width: 0; line-height: var(--quota-line-height);
+}
+.chat-usage-card-quota-details .chat-usage-card-amount { overflow-wrap: anywhere; text-wrap: balance; }
+.chat-usage-card-quota-help { max-width: 400px; overflow-wrap: anywhere; }
+.chat-usage-card-context-details > button, .chat-usage-card-quota-details > button {
   display: grid; place-items: center; flex-shrink: 0; width: 24px; height: 26px; padding: 0; border: 0;
   border-radius: 5px; background: transparent; color: var(--app-muted, #596772); cursor: pointer;
 }
+.chat-usage-card-quota-details > button { position: relative; font: inherit; height: var(--quota-line-height); }
+.chat-usage-card-quota-details > button::after { content: ''; position: absolute; inset: -8px; }
 .chat-usage-card-context-details > button:disabled { opacity: .4; cursor: default; }
 .chat-usage-card-track { height: 13px; border-radius: 7px; overflow: hidden; background: var(--chat-settings-divider); }
 .chat-usage-card-track > span { display: block; height: 100%; border-radius: inherit; }

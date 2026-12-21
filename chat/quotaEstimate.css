@@ -1,2 +1,11 @@
-.cs-quota-estimate { font: inherit; color: inherit; white-space: nowrap; cursor: help; }
-.cs-quota-estimate:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; border-radius: 2px; }
+.cs-quota-estimate, .cs-quota-help { font: inherit; color: inherit; cursor: help; }
+.cs-quota-estimate > span { white-space: normal; }
+.cs-quota-help {
+  position: relative; display: inline-flex; vertical-align: middle; align-items: center; justify-content: center;
+  width: 1.8em; height: 1.5em; padding: 0; border: 0; border-radius: 50%; background: transparent;
+}
+.cs-quota-help::after { content: ''; position: absolute; inset: -4px -4px -4px 0; }
+.cs-quota-help:is(:hover, :focus-visible) { color: var(--ink); }
+.cs-quota-estimate:focus-visible, .cs-quota-help:focus-visible {
+  outline: 2px solid currentColor; outline-offset: 1px; border-radius: 2px;
+}

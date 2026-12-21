@@ -12,7 +12,7 @@ import { maskAccountEmail } from '../../accounts/privacy';
 import { antigravityDisplayName } from '../../accounts/antigravityAccounts';
 import { GuiAccountMenu } from '../GuiAccountMenu';
 import { GuiAccountList } from '../GuiAccountList';
-import { RemoteAccountSummary } from './RemoteAccountSummary';
+import { remoteAccountSummary } from './remoteAccountSummary';
 import type { GuiComputerNavigation } from './types';
 import styles from '../ProxyAccountPicker.module.less';
 
@@ -90,8 +90,8 @@ function AccountPicker({ active, ready, computers, privacyMode, renderSettings, 
   return <><GuiAccountMenu active={active} open={open} trigger={trigger} name={name} computers={computers}
     busy={Boolean(accounts.saving)} accounts={panel}
     onOpenChange={(next) => { setOpen(next); if (next && ready) accounts.refresh(); }}
-    summary={<RemoteAccountSummary name={name} current={current} ready={ready}
-      running={accounts.snapshot?.running} />} />
+    summary={remoteAccountSummary({ current, ready, running: accounts.snapshot?.running,
+      concurrent: Boolean(concurrent) })} />
     {noticeContext}
     {settingsOpen && active && renderSettings?.(() => { setSettingsOpen(false); refresh?.(); trigger.current?.focus(); })}
   </>;

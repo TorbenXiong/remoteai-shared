@@ -1,6 +1,7 @@
 import { uiText } from "../localization/uiText";
 import { useContext, useImperativeHandle, useState, type ReactNode, type RefObject } from 'react';
 import { GuiAccountMenuRef } from './GuiAccountPrompt';
+import { GuiAccountSummary, type AccountSummary } from './GuiAccountSummary';
 import { Popover, Spin } from 'antd';
 import type { GuiComputerNavigation } from './remote/types';
 import { GuiDevicePicker } from './GuiDevicePicker';
@@ -9,7 +10,7 @@ import styles from './ProxyAccountPicker.module.less';
 
 interface Props {
   active: boolean; open: boolean; onOpenChange: (open: boolean) => void;
-  trigger: RefObject<HTMLButtonElement>; name: string; summary: ReactNode;
+  trigger: RefObject<HTMLButtonElement>; name: string; summary: AccountSummary;
   accounts: (devicePicker: ReactNode) => ReactNode;
   computers?: GuiComputerNavigation; busy?: boolean;
 }
@@ -36,14 +37,17 @@ export function GuiAccountMenu(props: Props) {
     {props.accounts(props.computers && <GuiDevicePicker navigation={props.computers}
       busy={Boolean(props.busy)} onSelect={close} />)}
   </div>;
+  const renderTrigger = (body: ReactNode) => <button ref={props.trigger} type="button" className={styles.trigger}
+    aria-expanded={visible} aria-busy={Boolean(props.busy)}
+    aria-label={uiText("client.workspaceSettings.switchGuiAccount", { value1: props.name })}>
+    {props.busy && <Spin size="small" />}
+    <span className={styles.triggerBody}>{body}</span>
+  </button>;
   return <Popover trigger="click" placement="topLeft" open={visible} content={panel} destroyOnHidden
     arrow={false} align={{ offset: [0, -2] }} classNames={{ root: styles.popup }}
     styles={{ root: { width, maxWidth: MAX_ACCOUNT_PICKER_WIDTH } }} onOpenChange={changeOpen}>
-    <button ref={props.trigger} type="button" className={styles.trigger} aria-expanded={visible}
-      aria-busy={Boolean(props.busy)}
-      aria-label={uiText("client.workspaceSettings.switchGuiAccount", { value1: props.name })}>
-      {props.busy && <Spin size="small" />}
-      <span className={styles.triggerBody}>{props.summary}</span>
-    </button>
+    <div className={styles.summary}>
+      <GuiAccountSummary name={props.name} summary={props.summary} renderTrigger={renderTrigger} />
+    </div>
   </Popover>;
 }
