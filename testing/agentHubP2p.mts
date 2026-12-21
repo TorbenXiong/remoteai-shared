@@ -7,6 +7,31 @@ export const p2pViews = [
 type View = typeof p2pViews[number];
 type Host = 'local' | 'remote' | 'web';
 
+export async function checkP2pRetry(page: Page, host: Host) {
+  await page.getByRole('tab', { name: 'P2P 直连' }).click();
+  const panel = page.getByRole('region', { name: 'P2P 直连', exact: true });
+  if (host === 'remote') await panel.getByText('远程电脑', { exact: true }).click();
+  const capture = (state: string) => page.screenshot({
+    path: '../../.codex-tmp/agenthub-p2p/screenshots/' + host + '-light-14-' + state + '.png',
+    animations: 'disabled', caret: 'initial',
+  });
+  const refresh = panel.getByRole('button', { name: '刷新地址' });
+  const lan = host === 'local' ? '192.168.1.7' : '192.168.2.8';
+  const row = panel.getByRole('listitem', { name: lan });
+  await expect(panel.getByText(/正在向服务器查询出口/)).toBeVisible();
+  await expect(refresh).toBeDisabled();
+  await row.getByRole('button', { name: /排\s*除/ }).click();
+  await expect(row.getByText('已排除')).toBeVisible();
+  await capture('loading');
+  await expect(panel.getByText(/未能从服务器获取出口/)).toBeVisible();
+  await capture('failed');
+  await refresh.click();
+  await expect(panel.getByText(/部分线路未返回出口/)).toBeVisible();
+  await expect(panel.getByText(host === 'local' ? '203.0.113.8' : '203.0.113.9')).toBeVisible();
+  await expect(row.getByText('已排除')).toBeVisible();
+  await capture('partial');
+}
+
 export async function prepareP2pView(page: Page, { dark, font }: View) {
   await page.setViewportSize({ width: 1360, height: 1000 });
   await page.emulateMedia({ colorScheme: dark ? 'dark' : 'light' });
@@ -25,10 +50,12 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await page.getByRole('tab', { name: 'P2P 直连' }).click();
   const target = panel.getByRole('radiogroup', { name: '设置对象' });
   if (host === 'remote') {
-    await expect(panel.getByText('192.168.1.7')).toBeVisible();
+    await expect(panel.getByText('192.168.1.7', { exact: true })).toBeVisible();
     await target.getByText('远程电脑').click();
   } else await expect(target).toHaveCount(0);
   const lan = host === 'local' ? '192.168.1.7' : '192.168.2.8';
+  const exit = host === 'local' ? '203.0.113.8' : '203.0.113.9';
+  const mapped = panel.getByRole('listitem', { name: exit, exact: true });
   const row = panel.getByRole('listitem', { name: lan });
   await expect(row).toBeVisible();
   const global = panel.getByRole('radiogroup', { name: '全局打洞协议' });
@@ -43,7 +70,12 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await expect(input).not.toHaveCSS('caret-color', transparent);
   const inputSize = parseFloat(await input.evaluate(el => getComputedStyle(el).fontSize));
   expect(inputSize).toBe(host === 'web' ? font : font === 14 ? 12 : 14);
-  await expect(panel.getByRole('listitem')).toHaveCount(3);
+  await expect(panel.getByRole('listitem')).toHaveCount(4);
+  await expect(mapped.getByText('TCP / UDP', { exact: true })).toBeVisible();
+  await expect(mapped.getByText('TCP / UDP 经 Wi-Fi (' + lan + ')', { exact: true })).toBeVisible();
+  await expect(mapped.getByText('UDP 经 VPN (10.8.0.2)', { exact: true })).toBeVisible();
+  await expect(ipv6).toHaveCount(1);
+  await expect(ipv6.getByText('出口 IP', { exact: true })).toBeVisible();
   await expect(panel.getByRole('switch', { checked: true })).toHaveCount(3);
   await expect(global.getByRole('radio', { name: '全部' })).toBeChecked();
   await expect(family.getByRole('radio', { name: '全部' })).toBeChecked();
@@ -51,6 +83,20 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await expect(row.getByText('TCP / UDP')).toBeVisible();
   await expect.poll(() => panel.evaluate(el => el.scrollHeight - el.clientHeight)).toBeLessThanOrEqual(1);
   await capture('defaults');
+
+  const vpn = panel.getByRole('listitem', { name: '10.8.0.2', exact: true });
+  for (const item of [row, vpn, ipv6]) await item.getByRole('button', { name: /排\s*除/ }).click();
+  await expect(panel.getByText('当前没有符合条件的候选地址。')).toHaveCount(0);
+  await expect(mapped.getByText('TCP / UDP', { exact: true })).toBeVisible();
+  await mapped.getByText('仅 UDP').click();
+  await expect(mapped.getByText('UDP', { exact: true })).toBeVisible();
+  await capture('mapped');
+  await mapped.getByRole('button', { name: /排\s*除/ }).click();
+  await expect(panel.getByText('当前没有符合条件的候选地址。')).toBeVisible();
+  await mapped.getByRole('button', { name: /恢\s*复/ }).click();
+  await expect(mapped.getByRole('radio', { name: '仅 UDP' })).toBeChecked();
+  await mapped.getByText('全部').click();
+  for (const item of [row, vpn, ipv6]) await item.getByRole('button', { name: /恢\s*复/ }).click();
 
   await family.getByText('仅 IPv6').click();
   await expect(row.getByText('受 IP 版本限制')).toBeVisible();
@@ -109,7 +155,7 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await capture('relay');
   if (host === 'remote') {
     await target.getByText('本机').click();
-    await expect(panel.getByText('192.168.1.7')).toBeVisible();
+    await expect(panel.getByText('192.168.1.7', { exact: true })).toBeVisible();
     await expect(panel.getByRole('switch', { checked: true })).toHaveCount(3);
     await target.getByText('远程电脑').click();
     await expect(panel.getByRole('switch', { checked: false })).toHaveCount(3);
@@ -121,7 +167,7 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await expect(protocols.getByRole('radio', { name: '全部' })).toBeChecked();
   await expect(family.getByRole('radio', { name: '全部' })).toBeChecked();
   await refresh.click();
-  await expect(panel.getByRole('listitem')).toHaveCount(24);
+  await expect(panel.getByRole('listitem')).toHaveCount(25);
   await page.setViewportSize({ width: font === 14 ? 945 : 738, height: 790 });
   await expect(panel.getByText('仅 WebRTC')).toHaveCount(1);
   await family.getByText('仅 IPv6').click();

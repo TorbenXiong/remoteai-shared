@@ -68,7 +68,7 @@ export interface ModelContextSettingsApi {
 }
 
 export const GUI_SETTINGS_OPERATIONS = new Set([
-  'guiP2pRead', 'guiP2pChange',
+  'guiP2pRead', 'guiP2pMappings', 'guiP2pChange',
   'guiHomeRead', 'guiHomeChange', 'guiSettingsAccounts', 'guiAutoSwitchRead', 'guiAutoSwitchWrite',
   'guiImageSettingsRead', 'guiImageAccountWrite', 'guiImageInputAccountWrite', 'guiImageInputModelsRead',
   'guiModelContextRead', 'guiModelContextWrite', 'guiSystemPromptsRead', 'guiSystemPromptsWrite',
@@ -79,6 +79,7 @@ export function createGuiSettingsClient(request: <T>(body: object) => Promise<T>
   return {
     p2p: {
       read: () => request({ operation: 'guiP2pRead' }),
+      mappings: () => request({ operation: 'guiP2pMappings' }),
       change: change => request({ operation: 'guiP2pChange', change }),
     } satisfies P2pClient,
     home: {

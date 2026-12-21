@@ -15,7 +15,7 @@ export function P2pSettingsPanel({ local, remote }: Targets) {
   const [target, setTarget] = useState<'local' | 'remote'>(local ? 'local' : 'remote');
   const isRemote = !local || (target === 'remote' && !!remote);
   const client = (isRemote ? remote : local)!;
-  const { snapshot, error, pending, refresh, change } = useP2pSettings(client);
+  const { snapshot, report, error, pending, refresh, change } = useP2pSettings(client);
   const { token } = theme.useToken();
   const settings = snapshot?.settings;
   const busy = !!pending;
@@ -81,7 +81,7 @@ export function P2pSettingsPanel({ local, remote }: Targets) {
           </div>
           {relayOnly && <Alert type="info" role="status" showIcon message={uiText('client.p2p.relay')} />}
         </section>
-        <P2pCandidates key={target} snapshot={snapshot} remote={isRemote} pending={pending}
+        <P2pCandidates key={target} snapshot={snapshot} report={report} remote={isRemote} pending={pending}
           change={change} refresh={refresh} />
       </>}
     </div>

@@ -33,7 +33,8 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
     </Tooltip>
     <Modal open={open && active} title={title} onCancel={() => setOpen(false)} footer={null}
       width={`min(${panelWidth}, calc(100vw - 48px))`} centered
-      className={configuring || p2p ? styles.configDialog : undefined}>
+      className={configuring || p2p ? styles.configDialog : undefined}
+      classNames={p2p ? { content: styles.p2pContent } : undefined}>
       <Tabs tabBarGutter={20} activeKey={tab} onChange={setTab} items={[
         { key: 'messages', label: uiText('client.messageQueue.settings'), children: <GuiMessageSettings /> },
         { key: 'p2p', label: uiText('client.p2p.tab'),

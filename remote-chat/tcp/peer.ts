@@ -75,6 +75,16 @@ export class TcpPeer {
     if (this.closed || this.discoveryStopped) { listener.close(); return; }
     this.listeners.set(ipv6, listener);
     this.publishLocal(ipv6, listener.port);
+    if (this.options.blockedAddresses?.length && this.network.mappings) {
+      const mappings = await this.network.mappings(ipv6);
+      if (this.closed || this.discoveryStopped) return;
+      for (const mapped of mappings) this.addresses.add(mapped, 'mapped');
+      const stage = mappings.length ? 'ready' : 'failed';
+      this.options.diagnostic?.('tcp-discovery', { transport: 'tcp', stage, ipv6 });
+      this.publish();
+      this.dial();
+      return;
+    }
     this.dial();
     const servers = this.options.config.servers.filter(server => server.host.includes(':') ? ipv6
       : !/^\d+(\.\d+){3}$/.test(server.host) || !ipv6).slice(0, 2);

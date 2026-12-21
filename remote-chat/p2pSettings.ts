@@ -20,6 +20,24 @@ export interface LocalCandidate {
   iceOnly: boolean;
 }
 
+export type Transport = Exclude<PunchProtocol, 'all'>;
+export interface ExitMapping {
+  ip: string;
+  source: string;
+  protocol: Transport;
+}
+
+export interface MappingReport {
+  status: 'complete' | 'partial' | 'failed' | 'disabled';
+  mappings: ExitMapping[];
+}
+
+export interface CandidateAddress {
+  ip: string;
+  local?: LocalCandidate;
+  routes: Map<string, Set<Transport>>;
+}
+
 export interface P2pSnapshot {
   settings: P2pSettings;
   candidates: LocalCandidate[] | null;
@@ -36,6 +54,7 @@ export type P2pChange =
 
 export interface P2pClient {
   read(): Promise<P2pSnapshot>;
+  mappings(): Promise<MappingReport>;
   change(change: P2pChange): Promise<P2pSettings>;
 }
 
@@ -49,18 +68,46 @@ export function allowsFamily(family: AddressFamily | undefined, ipv6: boolean) {
   return !family || family === 'all' || family === (ipv6 ? 'ipv6' : 'ipv4');
 }
 
-export function effectiveProtocols(settings: P2pSettings, candidate: LocalCandidate) {
+export function effectiveProtocols(settings: P2pSettings, candidate: LocalCandidate | CandidateAddress) {
   if (!allowsFamily(settings.family, candidate.ip.includes(':'))) return undefined;
   const rule = settings.addresses[candidate.ip];
   const allowed = (protocol: PunchProtocol) => !rule?.excluded
     && (settings.protocol === 'all' || settings.protocol === protocol)
     && (!rule || rule.protocol === 'all' || rule.protocol === protocol);
-  const tcp = !candidate.iceOnly && (settings.nativeTcp || settings.easyTier) && allowed('tcp');
-  const udp = (settings.webRtc || (!candidate.iceOnly && settings.easyTier)) && allowed('udp');
+  const local = 'routes' in candidate ? candidate.local : candidate;
+  const observed = (transport: Transport) => 'routes' in candidate
+    && [...candidate.routes.values()].some(protocols => protocols.has(transport));
+  const direct = local && !local.iceOnly;
+  const tcp = allowed('tcp') && (settings.nativeTcp || settings.easyTier) && (direct || observed('tcp'));
+  const udp = allowed('udp') && ((settings.webRtc && local)
+    || ((settings.webRtc || settings.easyTier) && (direct || observed('udp'))));
   if (tcp && udp) return 'all';
   if (tcp) return 'tcp';
   if (udp) return 'udp';
   return undefined;
+}
+
+/** IP rules are shared when an address is both directly assigned and observed by a server. */
+export function candidateAddresses(locals: LocalCandidate[] | null, mappings: ExitMapping[]) {
+  const addresses = new Map<string, CandidateAddress>();
+  function entry(ip: string) {
+    const item: CandidateAddress = addresses.get(ip) ?? { ip, routes: new Map() };
+    addresses.set(ip, item);
+    return item;
+  }
+  // Keep exits at the top, even on computers with dozens of virtual adapters.
+  for (const mapping of mappings) {
+    if (typeof mapping?.ip !== 'string' || typeof mapping.source !== 'string') continue;
+    const ip = candidateIp(mapping.ip);
+    const source = candidateIp(mapping.source);
+    if (!ip || !source || !['tcp', 'udp'].includes(mapping.protocol)) continue;
+    const { routes } = entry(ip);
+    const protocols = routes.get(source) ?? new Set<Transport>();
+    protocols.add(mapping.protocol);
+    routes.set(source, protocols);
+  }
+  for (const local of locals ?? []) entry(local.ip).local = local;
+  return addresses;
 }
 
 /** Parse literals only. This is never a dial target and must not resolve host names. */

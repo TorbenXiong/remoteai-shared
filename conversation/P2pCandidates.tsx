@@ -1,8 +1,9 @@
 import { useId, useState } from 'react';
 import { Button, Input, Segmented } from 'antd';
-import { RefreshCw } from 'lucide-react';
+import { Globe, Network, RefreshCw } from 'lucide-react';
 import { uiText } from '../localization/uiText';
-import { allowsFamily, candidateIp, effectiveProtocols, type P2pChange, type P2pSnapshot,
+import { allowsFamily, candidateAddresses, candidateIp, effectiveProtocols,
+  type CandidateAddress, type MappingReport, type P2pChange, type P2pSnapshot,
   type PunchProtocol } from '../remote-chat/p2pSettings';
 import styles from './P2pSettingsPanel.module.less';
 
@@ -19,13 +20,45 @@ export function ProtocolChoice({ value, label, disabled, onChange }: {
 
 interface Props {
   snapshot: P2pSnapshot;
+  report?: MappingReport;
   remote: boolean;
   pending?: 'read' | 'write';
   change: (edit: P2pChange) => Promise<boolean>;
   refresh: () => Promise<void>;
 }
 
-export function P2pCandidates({ snapshot: { settings, candidates }, remote, pending, change, refresh }: Props) {
+function CandidateOrigin({ candidate, addresses }: {
+  candidate: CandidateAddress; addresses: Map<string, CandidateAddress>;
+}) {
+  const { local, routes } = candidate;
+  return <div className={styles.origin}>
+    {local && <span className={styles.detail}>
+      <Network aria-hidden size={13} /><span>{uiText('client.p2p.adapter')}</span>
+      <span>{local.interfaces.join(' · ')}</span>
+      {local.iceOnly && <span>{uiText('client.p2p.iceOnly')}</span>}
+    </span>}
+    {routes.size > 0 && <span className={styles.detail} data-exit>
+      <span className={styles.exit}><Globe aria-hidden size={13} />{uiText('client.p2p.exit')}</span>
+      <span className={styles.routes}>{[...routes].map(([ip, protocols]) => {
+        const interfaces = addresses.get(ip)?.local?.interfaces.join(' · ');
+        const source = interfaces ? `${interfaces} (${ip})` : ip;
+        const protocol = protocols.size > 1 ? 'TCP / UDP' : protocols.has('tcp') ? 'TCP' : 'UDP';
+        return <span key={ip}>{ip === local?.ip ? protocol : uiText('client.p2p.route', { source, protocol })}</span>;
+      })}</span>
+    </span>}
+  </div>;
+}
+
+function DiscoveryStatus({ report }: { report?: MappingReport }) {
+  if (!report) return <p role="status" className={styles.hint}>{uiText('client.p2p.probing')}</p>;
+  if (report.status === 'partial') return <p role="status" className={styles.hint}>{uiText('client.p2p.partial')}</p>;
+  if (report.status === 'failed') {
+    return <p role="alert" className={styles.error}>{uiText('client.p2p.probeFailed')}</p>;
+  }
+  return null;
+}
+
+export function P2pCandidates({ snapshot: { settings, candidates }, report, remote, pending, change, refresh }: Props) {
   const [input, setInput] = useState('');
   const [submitted, setSubmitted] = useState(false);
   const errorId = useId();
@@ -33,7 +66,7 @@ export function P2pCandidates({ snapshot: { settings, candidates }, remote, pend
   const duplicate = !!ip && !!settings.addresses[ip]?.excluded;
   const invalid = submitted && (!ip || duplicate);
   const busy = !!pending;
-  const current = new Map(candidates?.map(candidate => [candidate.ip, candidate]));
+  const current = candidateAddresses(candidates, report?.mappings ?? []);
   const ips = [...current.keys(), ...Object.keys(settings.addresses).filter(value => !current.has(value))];
   const title = uiText(remote ? 'client.p2p.remoteCandidates' : 'client.p2p.candidates');
   async function exclude() {
@@ -46,8 +79,8 @@ export function P2pCandidates({ snapshot: { settings, candidates }, remote, pend
   }
   return <section className={styles.card} aria-label={title}>
     <div className={styles.heading}>
-      <strong>{title}{candidates && <span className={styles.count}>{current.size}</span>}</strong>
-      <Button icon={<RefreshCw size={14} />} loading={pending === 'read'} disabled={busy}
+      <strong>{title}<span className={styles.count}>{current.size}</span></strong>
+      <Button icon={<RefreshCw size={14} />} loading={pending === 'read' || !report} disabled={busy || !report}
         onClick={refresh}>{uiText('client.p2p.refresh')}</Button>
     </div>
     <p className={styles.hint}>{uiText('client.p2p.hint')}</p>
@@ -62,8 +95,11 @@ export function P2pCandidates({ snapshot: { settings, candidates }, remote, pend
       {uiText(duplicate ? 'client.p2p.duplicate' : 'client.p2p.invalid')}
     </div>}
     {!candidates && <div role="alert" className={styles.error}>{uiText('client.p2p.queryError')}</div>}
-    {candidates?.length === 0 && <div role="status" className={styles.empty}>{uiText('client.p2p.empty')}</div>}
-    {!!candidates?.length && !candidates.some(item => effectiveProtocols(settings, item))
+    <DiscoveryStatus report={report} />
+    {report && !current.size && candidates && report.status !== 'failed'
+      && <div role="status" className={styles.empty}>{uiText('client.p2p.empty')}</div>}
+    {report && report.status !== 'failed' && report.status !== 'disabled' && !!current.size
+      && ![...current.values()].some(item => effectiveProtocols(settings, item))
       && <p role="status" className={styles.hint}>{uiText('client.p2p.noMatch')}</p>}
     <ul className={styles.addresses}>
       {ips.map(ip => {
@@ -81,10 +117,8 @@ export function P2pCandidates({ snapshot: { settings, candidates }, remote, pend
                 </span> : <span className={styles.status}>{uiText(allowsFamily(settings.family, ip.includes(':'))
                   ? 'client.p2p.unused' : 'client.p2p.familyLimited')}</span>}
             </div>
-            <div className={styles.hint}>
-              {candidate ? candidate.interfaces.join(' · ') : uiText('client.p2p.missing')}
-              {candidate?.iceOnly && <span className={styles.iceOnly}>{uiText('client.p2p.iceOnly')}</span>}
-            </div>
+            {candidate ? <CandidateOrigin candidate={candidate} addresses={current} />
+              : <div className={styles.hint}>{uiText('client.p2p.missing')}</div>}
           </div>
           <div className={styles.controls}>
             <ProtocolChoice label={uiText('client.p2p.addressProtocol', { ip })} value={rule?.protocol ?? 'all'}

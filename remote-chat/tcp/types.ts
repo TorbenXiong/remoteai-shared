@@ -22,6 +22,8 @@ export interface TcpNetwork {
     channel(options: TcpCryptoOptions): Channel;
   };
   localAddresses?(): Promise<string[]>;
+  /** Verified mappings on the current listener's port. Discovery targets come from native signaling. */
+  mappings?(ipv6: boolean): Promise<TcpAddress[]>;
   listen(ipv6: boolean, accept: (socket: TcpSocket) => void): Promise<TcpListener>;
   connect(address: TcpAddress & { localPort: number; ipv6: boolean }): Promise<TcpSocket>;
   close(): void;

@@ -58,12 +58,12 @@
 }
 .count { margin-left: 8px; }
 .manual {
-  margin: 14px 0; gap: 8px;
+  margin: 12px 0; gap: 8px;
   > input { min-width: 0; flex: 1 1 14em; }
 }
 .addresses { margin: 0; padding: 0; list-style: none; }
 .address {
-  padding: 14px 0; border-top: 1px solid var(--line);
+  padding: 11px 0; border-top: 1px solid var(--line);
   &:last-child { padding-bottom: 0; }
 }
 .info { flex: 1 1 16em; min-width: 0; }
@@ -73,7 +73,20 @@
   & + .hint { margin-top: 3px; }
 }
 .status[data-active] { background: var(--p2p-tint); color: var(--p2p-accent); }
-.iceOnly { margin-left: 8px; }
+.origin { display: flex; flex-wrap: wrap; gap: 2px 16px; margin-top: 4px; }
+.detail {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px;
+  color: var(--p2p-secondary); line-height: 1.5; overflow-wrap: anywhere;
+  > span { min-width: 0; }
+  > svg { flex: none; }
+  &[data-exit] { align-items: flex-start; }
+}
+.exit {
+  display: inline-flex; align-items: center; gap: 6px;
+  > svg { flex: none; color: var(--p2p-accent); }
+}
+.routes { display: grid; gap: 2px; }
+.card > .hint[role="status"] { margin-bottom: 10px; }
 .controls {
   min-width: 0; justify-content: space-between;
   :global(.ant-btn-background-ghost:not(:disabled)) { color: var(--p2p-accent); }
