@@ -14,6 +14,7 @@ export function canPreviewWorkspaceDownload(task: DownloadTask) {
     || !['completed', 'ready'].includes(task.status) || !Number.isSafeInteger(size) || size < 0
     || isDownloadOnlyFile(name, { mediaPreview: true })) return false;
   const kind = filePreviewKind(name);
+  if (kind === 'workbook') return canPreviewCompletedDownload(task, 'direct');
   if (kind && kind !== 'markdown') return true;
   if (isJsonPath(name)) return size <= MAX_JSON_HIGHLIGHT_MB * MEBIBYTE;
   // .ts and .mts may be MPEG transport streams. AgentHub inspects their packet signatures.

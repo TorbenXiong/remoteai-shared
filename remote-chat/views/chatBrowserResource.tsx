@@ -5,6 +5,7 @@ import { filePreviewKind } from '../../file-preview/kinds';
 import { ChatFilePreviewContent, TextFile, type FilePreviewContext } from './ChatFilePreview';
 import { ChatFileContext } from './ChatFileLink';
 import { ChatBinaryFilePreview } from './ChatBinaryFilePreview';
+import { ChatWorkbookPreview } from './ChatWorkbookPreview';
 import { isDownloadOnlyFile } from '../filePreview';
 import { ResourceDownloadCard } from '../../file-preview/ResourceDownloadCard';
 import { FileDownloadButton } from '../../downloads/FileDownloadButton';
@@ -23,6 +24,9 @@ function ChatResourceContent({ path, line, column, context, active }: FileRefere
   const desktop = useDesktopLayout();
   const actions = desktop || isDesktopApp ? environment?.actions ?? context.actions : undefined;
   const kind = filePreviewKind(path);
+  if (kind === 'workbook') return <FileThreadContext.Provider value={context.threadId}>
+    <ChatWorkbookPreview {...{ path, context, active }} actions={environment?.actions} />
+  </FileThreadContext.Provider>;
   const binary = kind && kind !== 'html' && kind !== 'markdown';
   if (isDownloadOnlyFile(path, { mediaPreview: true })) return <ResourceDownloadCard path={path}>
     <FileDownloadButton path={path} context={context} />
@@ -39,6 +43,7 @@ function ChatResourceContent({ path, line, column, context, active }: FileRefere
 function chatBrowserPage(file: FileReference, context: FilePreviewContext): BrowserResource {
   const { path } = file;
   return { key: fileResourceKey({ ...file, threadId: context.threadId }),
+    reloadOnReopen: filePreviewKind(path) === 'workbook',
     title: path.split(/[\\/]/).at(-1) ?? path, url: fileResourceUrl(path),
     render: props => <ChatResourceContent {...file} context={context} active={props.active} /> };
 }

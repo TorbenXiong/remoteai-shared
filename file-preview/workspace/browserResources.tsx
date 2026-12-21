@@ -9,6 +9,7 @@ export interface BrowserResource {
   key: string;
   title: string;
   url: string;
+  reloadOnReopen?: boolean;
   render: (props: BrowserSurfaceProps) => ReactNode;
   release?: () => void;
   page?: (url: string) => BrowserResource | undefined;

@@ -8,7 +8,7 @@ import { workbookDocument } from './document';
 import { editorEvent, preferences } from './editorMessages';
 import type { EditorCommand } from './protocol';
 import { useEditorStartup } from './useEditorStartup';
-import type { WorkbookView } from './useWorkbooks';
+import type { WorkbookEditorView } from './useWorkbookPreview';
 
 function editorHtml() {
   const asset = import.meta.env.WORKBOOK_EDITOR_ASSET ?? 'assets/workbooks/editor.js';
@@ -16,7 +16,7 @@ function editorHtml() {
   return workbookDocument(hostedFrameNonce(url) ?? randomUUID().replaceAll('-', ''), { url });
 }
 
-type Props = { view: WorkbookView; mobile: boolean; sidebar?: FileSidebar };
+type Props = { view: WorkbookEditorView; mobile: boolean; sidebar?: FileSidebar };
 
 export function BrowserEditor({ view, mobile, sidebar }: Props) {
   const { library, language } = view;
