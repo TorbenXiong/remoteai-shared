@@ -3,6 +3,8 @@ import { t, useLanguage } from '../../localization/browserClient';
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { computerDetails, onlineComputersFirst, type ChatComputer, type ComputerSystem } from '../devices';
 import { ComputerIdentity } from '../ComputerIdentity';
+import { ChatDeviceOption } from '../ChatDeviceOption';
+import { useDeviceLinks } from '../deviceConnections';
 import { Check, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
 import { useDeviceMenu, type ChooseDevice } from '../useDeviceMenu';
 import { ComputerSearchBar, type ComputerListRefresh } from '../ComputerSearchBar';
@@ -11,7 +13,8 @@ import { useChatSurfaceTheme } from './useChatSurfaceTheme';
 import './mobileChatDevices.less';
 
 export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, localSystem, onClose, refresh,
-  phones, phone }: {
+  phones, phone, agentHub }: {
+  agentHub?: boolean;
   phones?: ChatComputer[]; phone?: ChatComputer;
   devices: ChatComputer[]; choose: ChooseDevice; onClose: () => void; chooseLocal?: (target?: ChatComputer) => void;
   refresh?: ComputerListRefresh; localDeviceId?: string; localSystem?: ComputerSystem;
@@ -20,6 +23,7 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
   const surfaceTheme = useChatSurfaceTheme();
   const desktop = useDesktopLayout();
   const menu = useDeviceMenu(phones);
+  const linkFor = useDeviceLinks();
   const { target, keyword, query, setQuery } = menu;
   const title = t(target ? 'client.phoneChat.host' : 'client.settings.chooseAComputer');
   const matches = desktop ? devices.filter(menu.matches) : onlineComputersFirst(devices);
@@ -54,27 +58,29 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
       </div>}
       {showLocal && <button type="button" className="chat-setting-entry" onClick={() => chooseLocal?.(target)}>
         <ComputerIdentity name={<strong>{t("client.composer.thisComputer")}</strong>} device={localSystem} /></button>}
-      {menu.phones.map(item => <button type="button" key={item.deviceId} data-phone-id={item.deviceId}
+      {menu.phones.map(item => <ChatDeviceOption key={item.deviceId} data-phone-id={item.deviceId}
+        device={item} link={agentHub ? linkFor(item) : undefined}
         className="chat-setting-entry"
         aria-label={t('client.phoneChat.choose', { phone: item.name })} aria-haspopup="menu"
         aria-pressed={phone?.deviceId === item.deviceId} onClick={() => menu.open(item)}>
-        <Smartphone size={18} />
+        {!agentHub && <Smartphone size={18} />}
         <ComputerIdentity name={<strong>{item.name}</strong>} device={item} />
         <span data-presence={item.online ? 'online' : 'offline'}>
           {t(item.online ? 'client.chat.online' : 'client.chat.offline')}
         </span>
         {phone?.deviceId === item.deviceId && <Check size={16} />}<ChevronRight size={16} />
-      </button>)}
+      </ChatDeviceOption>)}
       {matches.map(device => {
         const isLocal = device.deviceId === localDeviceId;
         const status = isLocal ? t("client.composer.thisComputer")
           : t(device.online ? "client.chat.online" : "client.chat.offline");
-        return <button type="button" key={device.deviceId} className="chat-setting-entry"
+        return <ChatDeviceOption key={device.deviceId} className="chat-setting-entry"
+          device={device} link={agentHub ? linkFor(device) : undefined}
           aria-label={`${device.name} ${status}`} aria-description={computerDetails(device)}
           disabled={!device.online} onClick={() => target ? choose(device.deviceId, target) : choose(device.deviceId)}>
           <ComputerIdentity name={<strong>{device.name}</strong>} device={device} />
           <span data-presence={isLocal ? undefined : device.online ? 'online' : 'offline'}>{status}</span>
-        </button>;
+        </ChatDeviceOption>;
       })}
       {target && !chooseLocal && !devices.some(item => item.online)
         ? <p className="chat-muted">{t('client.phoneChat.noHost')}</p>

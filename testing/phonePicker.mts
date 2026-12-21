@@ -1,5 +1,51 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+async function holdDeviceRow(row: Locator, held: () => Promise<void>) {
+  const pointer = await row.page().context().newCDPSession(row.page());
+  const bounds = (await row.boundingBox())!;
+  const point = { x: bounds.x + bounds.width / 2, y: bounds.y + bounds.height / 2 };
+  try {
+    await pointer.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [point] });
+    await held();
+  } finally {
+    await pointer.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await pointer.detach();
+  }
+}
+
+export async function checkUnlinkedDevice(row: Locator) {
+  const page = row.page();
+  const action = page.getByRole('menuitem', { name: '断开连接', exact: true });
+  await expect(row).toHaveAttribute('data-device-link', 'false');
+  await row.click({ button: 'right' });
+  await expect(action).toHaveCount(0);
+  // Wait beyond the 500ms long-press threshold to check that releasing it does not select this row.
+  await holdDeviceRow(row, () => page.waitForTimeout(650));
+  await expect(action).toHaveCount(0);
+  await expect(row).toBeVisible();
+  await expect(row).toHaveAttribute('data-device-link', 'false');
+}
+
+export async function openDeviceDisconnect(row: Locator, gesture: 'click' | 'touch' | 'keyboard') {
+  const page = row.page();
+  const action = page.getByRole('menuitem', { name: '断开连接', exact: true });
+  await expect(row).toHaveAttribute('data-device-link', 'true');
+  // The opening popover focuses its search field. Let that finish before targeting a scrolled row.
+  await waitForPicker(row);
+  await row.scrollIntoViewIfNeeded();
+  if (gesture === 'click') await row.click({ button: 'right' });
+  if (gesture === 'keyboard') {
+    await row.focus();
+    await expect(row).toBeFocused();
+    await expect(row).toBeInViewport({ ratio: 1 });
+    await page.keyboard.press('Shift+F10');
+  }
+  if (gesture === 'touch') await holdDeviceRow(row, () => expect(action).toBeVisible());
+  await waitForPicker(action);
+  await expect(action).toBeInViewport({ ratio: 1 });
+  return action;
+}
+
 /** Popovers can have layout and receive focus while an ancestor is still transparent. */
 export async function waitForPicker(item: Locator) {
   await expect(item).toBeVisible();

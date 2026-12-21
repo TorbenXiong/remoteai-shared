@@ -1,0 +1,44 @@
+button.row[data-device-link]:disabled {
+  opacity: 1;
+  color: var(--picker-muted, var(--muted, var(--chat-muted)));
+}
+
+button.row[data-device-link] {
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+@media (max-width: 860px) {
+  .disconnect :global(.ant-dropdown-menu) :global(.ant-dropdown-menu-item) {
+    min-height: 44px;
+    padding-inline: 12px;
+    > svg { width: 18px; height: 18px; }
+  }
+}
+
+.icon {
+  --link-online: #18b967;
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  color: var(--picker-muted, var(--muted, var(--chat-muted)));
+  &[data-online='true'] { color: var(--link-online); }
+  > svg:first-child {
+    mask-image: radial-gradient(circle at 83% 83%, transparent 9px, black 9.5px);
+  }
+  .badge {
+    position: absolute;
+    bottom: -2px;
+    right: -2px;
+    box-sizing: border-box;
+    padding: 2px;
+    border-radius: 50%;
+    background: #e5484d;
+    color: white;
+  }
+  [data-device-link='true'] & .badge { background: var(--link-online); }
+}

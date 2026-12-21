@@ -363,8 +363,8 @@ function ConnectedChatContent({ chat, device, devices, phones, phone, active, sc
     {searching && <ChatSearch state={state} controller={controller} onClose={() => setSearching(false)}
       select={thread => { cli?.controller.showCodex(); workspacePage?.onClose(); setSearching(false);
         drawerMotion.closeDrawer(); void controller.select(thread); }} />}
-    {pickingDevice && <ChatDevices phones={phones} phone={phone} localSystem={localSystem} chooseLocal={chooseLocal}
-      devices={devices} onClose={() => setPickingDevice(false)}
+    {pickingDevice && <ChatDevices agentHub phones={phones} phone={phone} localSystem={localSystem}
+      chooseLocal={chooseLocal} devices={devices} onClose={() => setPickingDevice(false)}
       refresh={deviceRefresh} choose={(id, target) => { chooseDevice(id, target); setPickingDevice(false); }} />}
   </ChatQuotesProvider></ChatFileReferencesProvider>
   </ChatDetailsWorkspace></ImageAnnotationsProvider></ChatBrowserProvider>
