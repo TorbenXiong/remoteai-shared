@@ -76,7 +76,7 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await expect(mapped.getByText('UDP 经 VPN (10.8.0.2)', { exact: true })).toBeVisible();
   await expect(ipv6).toHaveCount(1);
   await expect(ipv6.getByText('出口 IP', { exact: true })).toBeVisible();
-  await expect(panel.getByRole('switch', { checked: true })).toHaveCount(3);
+  await expect(panel.getByRole('switch', { checked: true })).toHaveCount(2);
   await expect(global.getByRole('radio', { name: '全部' })).toBeChecked();
   await expect(family.getByRole('radio', { name: '全部' })).toBeChecked();
   await expect(protocols.getByRole('radio', { name: '全部' })).toBeChecked();
@@ -120,6 +120,7 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await expect(protocols.getByRole('radio', { name: '仅 UDP' })).toBeDisabled();
   await method('EasyTier').click();
   await expect(method('EasyTier')).not.toBeChecked();
+  await expect(panel.getByText(/只能通过 Relay/)).toBeVisible();
   await input.fill('192.168.1.1:1234');
   await input.press('Enter');
   await expect(panel.getByText(/请输入有效的 IPv4/)).toBeVisible();
@@ -148,22 +149,21 @@ export async function checkP2pSettings(page: Page, host: Host, { dark, font }: V
   await method('WebRTC').click();
   await expect(panel.getByText(/只能通过 Relay/)).toBeVisible();
   await global.getByText('全部').click();
-  await expect(panel.getByText(/只能通过 Relay/)).toHaveCount(0);
-  await method('原生 TCP').click();
-  await expect(panel.getByRole('switch', { checked: false })).toHaveCount(3);
   await expect(panel.getByText(/只能通过 Relay/)).toBeVisible();
+  await expect(panel.getByRole('switch')).toHaveCount(2);
+  await expect(panel.getByRole('switch', { checked: false })).toHaveCount(2);
   await capture('relay');
   if (host === 'remote') {
     await target.getByText('本机').click();
     await expect(panel.getByText('192.168.1.7', { exact: true })).toBeVisible();
-    await expect(panel.getByRole('switch', { checked: true })).toHaveCount(3);
+    await expect(panel.getByRole('switch', { checked: true })).toHaveCount(2);
     await target.getByText('远程电脑').click();
-    await expect(panel.getByRole('switch', { checked: false })).toHaveCount(3);
+    await expect(panel.getByRole('switch', { checked: false })).toHaveCount(2);
   }
   await panel.getByRole('button', { name: '恢复默认设置' }).click();
   await expect(page.locator('.ant-popconfirm')).toBeVisible();
   await page.locator('.ant-popconfirm').getByRole('button', { name: '恢复默认设置' }).click();
-  await expect(panel.getByRole('switch', { checked: true })).toHaveCount(3);
+  await expect(panel.getByRole('switch', { checked: true })).toHaveCount(2);
   await expect(protocols.getByRole('radio', { name: '全部' })).toBeChecked();
   await expect(family.getByRole('radio', { name: '全部' })).toBeChecked();
   await refresh.click();

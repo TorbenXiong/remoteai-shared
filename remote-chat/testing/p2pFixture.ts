@@ -1,7 +1,7 @@
 import type { AddressRule, ExitMapping, LocalCandidate, MappingReport, P2pChange, P2pSettings } from '../p2pSettings';
 
 function defaults(): P2pSettings {
-  return { webRtc: true, nativeTcp: true, easyTier: true, protocol: 'all', family: 'all', addresses: {} };
+  return { webRtc: true, easyTier: true, protocol: 'all', family: 'all', addresses: {} };
 }
 
 /** A different simulated adapter set and preference store for each end of the authenticated link. */
@@ -27,7 +27,7 @@ export function p2pFixture(remote: boolean, count = 3, retry = false) {
       { ip, source: '10.8.0.2', protocol: 'udp' },
       { ip: '2001:db8:aa:1234::7', source: '2001:db8:aa:1234::7', protocol: 'udp' },
     ];
-    const tcp = settings.protocol !== 'udp' && (settings.nativeTcp || settings.easyTier);
+    const tcp = settings.protocol !== 'udp' && settings.easyTier;
     const udp = settings.protocol !== 'tcp' && (settings.webRtc || settings.easyTier);
     if (!tcp && !udp) return { status: 'disabled', mappings: [] };
     const routes = all.filter(item => item.protocol === 'tcp' ? tcp : udp)
