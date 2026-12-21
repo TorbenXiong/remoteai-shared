@@ -15,7 +15,7 @@ export class MultipathPeer implements Peer {
   get nativeSyncHandle() { return this.rtc?.nativeSyncHandle; }
 
   constructor(options: PeerOptions, dependencies: {
-    rtc: PeerFactory; network: TcpNetwork; random: (length: number) => Uint8Array;
+    rtc?: PeerFactory; network?: TcpNetwork; random: (length: number) => Uint8Array;
   }) {
     if (!options.tcp || !options.sessionId) throw new Error('Missing direct path configuration');
     this.options = options;
@@ -24,21 +24,26 @@ export class MultipathPeer implements Peer {
       this.reportExhaustion();
     } });
     options.channel(this.channel);
+    this.rtcFailed = !dependencies.rtc;
+    this.tcpExhausted = !dependencies.network;
     try {
-      this.rtc = dependencies.rtc({ ...options, channel: channel => this.channel.add(channel, 0),
+      this.rtc = dependencies.rtc?.({ ...options, channel: channel => this.channel.add(channel, 0),
         stateChanged: state => {
           this.rtcFailed = state === 'failed' || state === 'closed';
           options.diagnostic?.('path-state', { transport: 'rtc', state });
           this.reportExhaustion();
         }, disconnected: () => undefined });
     } catch { this.rtcFailed = true; }
-    try {
-      this.tcp = new TcpPeer({ config: options.tcp, sessionId: options.sessionId, desktop: Boolean(options.desktop),
-        random: dependencies.random, signal: options.signal, channel: channel => this.channel.add(channel, 1),
-        diagnostic: options.diagnostic, addressAttempt: options.addressAttempt,
-        exhausted: () => { this.tcpExhausted = true; this.reportExhaustion(); } },
-      dependencies.network);
-    } catch { this.tcpExhausted = true; dependencies.network.close(); }
+    if (dependencies.network) {
+      try {
+        this.tcp = new TcpPeer({ config: options.tcp, sessionId: options.sessionId, desktop: Boolean(options.desktop),
+          family: options.directPaths?.family, blockedAddresses: options.directPaths?.blockedTcp,
+          random: dependencies.random, signal: options.signal, channel: channel => this.channel.add(channel, 1),
+          diagnostic: options.diagnostic, addressAttempt: options.addressAttempt,
+          exhausted: () => { this.tcpExhausted = true; this.reportExhaustion(); } },
+        dependencies.network);
+      } catch { this.tcpExhausted = true; dependencies.network.close(); }
+    }
     if (!this.rtc && !this.tcp) { this.channel.close(); throw new Error('Direct paths unavailable'); }
   }
 

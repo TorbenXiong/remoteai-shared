@@ -6,6 +6,7 @@ import { useGuiLanguage } from '../localization/useGuiLanguage';
 import { uiText } from '../localization/uiText';
 import { GuiAppearanceSettings } from './GuiAppearanceSettings';
 import { GuiMessageSettings } from './GuiMessageSettings';
+import { P2pSettingsPanel } from './P2pSettingsPanel';
 import { AgentHubHomeSettings } from './AgentHubHomeSettings';
 import { ImageAccountSettings } from './ImageAccountSettings';
 import type { GuiSettingsClient } from '../remote-chat/guiSettings';
@@ -21,6 +22,7 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
   const [tab, setTab] = useState('messages');
   const language = useGuiLanguage();
   const configuring = tab === 'codexConfig';
+  const p2p = tab === 'p2p';
   useEffect(() => { if (!active) setOpen(false); }, [active]);
   const title = uiText('client.workspaceSettings.codexGuiSettings');
   return <>
@@ -28,10 +30,12 @@ export function GuiChatSettingsButton({ active, settings, textOnly }: {
       <Button type="text" icon={<Settings2 size={16} />} aria-label={title} onClick={() => setOpen(true)} />
     </Tooltip>
     <Modal open={open && active} title={title} onCancel={() => setOpen(false)} footer={null}
-      width={configuring ? 'min(1060px, calc(100vw - 48px))' : 600} centered
-      className={configuring ? styles.configDialog : undefined}>
+      width={configuring ? 'min(1060px, calc(100vw - 48px))' : p2p ? 'min(820px, calc(100vw - 48px))' : 600} centered
+      className={configuring || p2p ? styles.configDialog : undefined}>
       <Tabs activeKey={tab} onChange={setTab} items={[
         { key: 'messages', label: uiText('client.messageQueue.settings'), children: <GuiMessageSettings /> },
+        { key: 'p2p', label: uiText('client.p2p.tab'),
+          children: open && active && p2p && <P2pSettingsPanel remote={settings.p2p} /> },
         { key: 'home', label: uiText('client.agentHubHome.title'),
           children: open && <AgentHubHomeSettings client={settings.home} /> },
         { key: 'codexConfig', label: desktopText[language]['nav.codexConfig'],

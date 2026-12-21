@@ -22,6 +22,7 @@ import {
 } from '../protocol';
 
 export interface SessionOptions {
+  loadDirectPaths?: () => Promise<import('../p2pSettings').DirectPaths | undefined>;
   retryRandom?: () => number;
   mappingStreamsEnabled?: boolean;
   registerMappingStream?: import('../../port-mapping/streamClient').MappingStreamBridge;
@@ -72,6 +73,7 @@ export class ChatSession {
   private socketUrl = '';
   private fileRelay?: FileRelay;
   private link?: ChatLink;
+  private directPaths?: import('../p2pSettings').DirectPaths;
   private timer?: ReturnType<typeof setTimeout>;
   private connectTimer?: ReturnType<typeof setTimeout>;
   private socketErrorTimer?: ReturnType<typeof setTimeout>;
@@ -124,6 +126,11 @@ export class ChatSession {
     }, CONNECTION_TIMEOUT_MS);
     try {
       const session = await this.options.authorize();
+      if (!this.link && this.options.loadDirectPaths) {
+        const paths = await this.options.loadDirectPaths();
+        if (!this.active || generation !== this.generation) return;
+        this.directPaths = paths;
+      }
       if (!this.active || generation !== this.generation) return;
       this.clients.stage('computer');
       const keys = this.options.createKeyPair ? await this.options.createKeyPair() : keyPair(this.options.randomBytes);
@@ -348,6 +355,7 @@ export class ChatSession {
         this.clients.directEndpoints(value);
       },
       createPeer: this.publicEndpoints.wrap(this.options.createPeer),
+      directPaths: this.directPaths,
       nativeTraversal: input.nativeTraversal, createNativePath: this.options.createNativePath,
       createPacketCipher: this.options.createPacketCipher,
       createSessionCipher: this.options.createSessionCipher,

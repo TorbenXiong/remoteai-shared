@@ -4,6 +4,7 @@ import type { Channel } from '../protocol';
 import { TcpChannel } from './channel';
 import { discover } from './binding';
 import { TcpCandidates, MAX_TCP_CANDIDATES } from './candidates';
+import { allowsFamily } from '../p2pSettings';
 import { validTcpAddress, type TcpAddress, type TcpListener, type TcpNetwork,
   type TcpPeerOptions, type TcpSignal, type TcpSocket } from './types';
 
@@ -20,7 +21,7 @@ export class TcpPeer {
   private readonly pending = new Set<TcpSocket>();
   private readonly discovery = new Set<TcpSocket>();
   private readonly channels = new Set<Channel>();
-  private readonly addresses = new TcpCandidates();
+  private readonly addresses: TcpCandidates;
   private readonly attempts = new Map<string, number>();
   private readonly dialing = new Set<string>();
   private readonly retries = new Map<string, ReturnType<typeof setTimeout>>();
@@ -32,6 +33,7 @@ export class TcpPeer {
   private readonly timer: ReturnType<typeof setTimeout>;
 
   constructor(private readonly options: TcpPeerOptions, private readonly network: TcpNetwork) {
+    this.addresses = new TcpCandidates(options.blockedAddresses, options.family);
     this.timer = setTimeout(() => this.stopDiscovery(), DISCOVERY_LIFETIME_MS);
     if (network.crypto) {
       void network.crypto.keyPair().then(pair => {
@@ -48,9 +50,12 @@ export class TcpPeer {
   private start() {
     this.publish();
     void this.collectLocalAddresses();
-    for (const ipv6 of [false, true]) void this.prepare(ipv6).catch(() => {
-      this.options.diagnostic?.('tcp-discovery', { transport: 'tcp', stage: 'failed', ipv6 });
-    });
+    for (const ipv6 of [false, true]) {
+      if (!allowsFamily(this.options.family, ipv6)) continue;
+      void this.prepare(ipv6).catch(() => {
+        this.options.diagnostic?.('tcp-discovery', { transport: 'tcp', stage: 'failed', ipv6 });
+      });
+    }
   }
 
   private async collectLocalAddresses() {

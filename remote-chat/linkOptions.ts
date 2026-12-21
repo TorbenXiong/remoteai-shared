@@ -2,6 +2,7 @@ import type { ConnectionMode, IceServer, PeerFactory, RpcMessage } from './proto
 import type { PacketCipherFactory } from './packetCipher';
 
 export interface LinkOptions {
+  directPaths?: import('./p2pSettings').DirectPaths;
   attempts?: import('./connectionAttempts').ConnectionAttempts;
   /** Prefer relay on startup while allowing a verified direct path to take over if relay is silent. */
   startOnRelay?: boolean;

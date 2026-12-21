@@ -34,6 +34,8 @@ export interface TcpCryptoOptions {
   desktop: boolean;
 }
 export interface TcpPeerOptions {
+  family?: import('../p2pSettings').AddressFamily;
+  blockedAddresses?: readonly string[];
   addressAttempt?: import('../protocol').PeerOptions['addressAttempt'];
   sessionId: string;
   desktop: boolean;
