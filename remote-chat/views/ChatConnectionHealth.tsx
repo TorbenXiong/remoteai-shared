@@ -53,7 +53,7 @@ export function ChatConnectionHealth({ state, device, reconnect, close, attempts
         <span>{t('client.connectionAttempts.entry')}</span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
-      <ChatConnectionAddresses state={state} />
+      <ChatConnectionAddresses state={state} attempts={attempts} />
       <div className="connection-health-note">
         <Info size={22} aria-hidden="true" />
         <div className="connection-health-copy">

@@ -1,15 +1,20 @@
-import { displayText } from '../../localization/browserClient';
+import { displayText, t } from '../../localization/browserClient';
+import type { AttemptSource } from '../connectionAttempts';
 import { connectionEndpointRows } from '../connectionEndpoints';
 import { publicEndpointRows } from '../publicEndpoints';
-import { t } from '../../localization/browserClient';
+import { useDirectTransportLabel } from '../useConnectionAttempts';
 import type { ChatState } from './types';
 
-export function ChatConnectionAddresses({ state }: { state: ChatState }) {
+export function ChatConnectionAddresses({ state, attempts }: { state: ChatState; attempts?: AttemptSource }) {
   const current = connectionEndpointRows(state.mode, state.directEndpoints);
+  const transport = useDirectTransportLabel(current.length ? attempts : undefined);
   return <>
     {current.length > 0 && <section className="connection-health-addresses connection-health-direct"
       aria-label={t("client.chatReliability.currentP2pConnection")}>
-      <h3>{t("client.chatReliability.currentP2pConnection")}</h3>
+      <h3>
+        {t("client.chatReliability.currentP2pConnection")}
+        {transport && <span className="connection-health-transport">{transport}</span>}
+      </h3>
       <dl>{current.map(row => <div key={row.id}>
         <dt>{displayText(row.label)}</dt>
         <dd>{row.address ? <span>{row.address}</span>
