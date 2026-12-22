@@ -13,17 +13,34 @@ export interface ReadingWindow {
 
 const displayBudget = { entries: 2 * HISTORY_ENTRY_LIMIT, chars: HISTORY_CONTENT_CHARS };
 
-function joinTurn(left: Turn, right: Turn) {
-  // Older hosts did not flag a truncated end. Require an exact suffix/prefix match on both versions.
-  if (!right.historyStartsMidTurn || left.id !== right.id) return;
-  const start = left.items.findIndex(item => item.id === right.items[0]?.id);
-  if (start <= 0) return;
-  const overlap = left.items.slice(start);
-  if (overlap.length >= right.items.length || overlap.some((item, i) => item.id !== right.items[i].id)) return;
-  // A group of hundreds of tools takes just one line. Plain message lists already have ample overlap.
-  if (!groupConsecutiveActivities(overlap).some(row => row.items.length > 1)) return;
-  const items = [...left.items.slice(0, start), ...right.items];
-  return { ...right, historyStartsMidTurn: left.historyStartsMidTurn, items };
+/** Old hosts omit the truncated-end flag. Check every turn and item in the common suffix/prefix. */
+function foldedOverlap(suffix: Turn[], right: Turn[], offset: number) {
+  if (suffix.length > right.length) return false;
+  let folded = false;
+  for (const [index, turn] of suffix.entries()) {
+    const next = right[index];
+    if (turn.id !== next.id) return false;
+    const items = index === 0 ? turn.items.slice(offset) : turn.items;
+    if (index < suffix.length - 1 && items.length !== next.items.length) return false;
+    if (items.some((item, i) => item.id !== next.items[i]?.id)) return false;
+    if (index === right.length - 1 && items.length === next.items.length) return false;
+    folded ||= groupConsecutiveActivities(items).some(row => row.items.length > 1);
+  }
+  return folded;
+}
+
+function joinTurns(left: Turn[], right: Turn[]) {
+  const index = left.findIndex(turn => turn.id === right[0].id);
+  if (index < 0) return;
+  const first = left[index];
+  const offset = first.items.findIndex(item => item.id === right[0].items[0]?.id);
+  if (offset < 0 || (!index && !offset) || (offset > 0 && !right[0].historyStartsMidTurn)) return;
+  if (!foldedOverlap(left.slice(index), right, offset)) return;
+  const prefix = left.slice(0, index);
+  if (!offset) return [...prefix, ...right];
+  const items = [...first.items.slice(0, offset), ...right[0].items];
+  const joined = { ...right[0], historyStartsMidTurn: first.historyStartsMidTurn, items };
+  return [...prefix, joined, ...right.slice(1)];
 }
 
 /** Leave a full page of common rows on screen even when hundreds of tools fold into a few lines.
@@ -34,9 +51,9 @@ export function readingWindow(earlier: ReadingWindow, later: ReadingWindow, dire
   const left = (earlier.display ?? earlier.thread).turns;
   const right = (later.display ?? later.thread).turns;
   if (!left?.length || !right?.length || earlier.thread.id !== later.thread.id) return next;
-  const joined = joinTurn(left[left.length - 1], right[0]);
-  if (!joined) return next;
-  const combined = { ...later.thread, turns: [...left.slice(0, -1), joined, ...right.slice(1)] };
+  const turns = joinTurns(left, right);
+  if (!turns) return next;
+  const combined = { ...later.thread, turns };
   const { thread: display, cut } = residentHistory(combined, older, displayBudget);
   if (historyChars(display) > HISTORY_CONTENT_CHARS) return next;
   const rows = display.turns!.reduce((count, turn) => count + groupConsecutiveActivities(turn.items).length, 0);

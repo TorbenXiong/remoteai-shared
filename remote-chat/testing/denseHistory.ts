@@ -29,6 +29,18 @@ export const denseHistory: Thread = {
     items: [{ id: 'latest', type: 'agentMessage', phase: 'final_answer', text: '已汇总全部录制记录。' }] }],
 };
 
+/** The same replies across separate stopped turns, with the file change only in the final one. */
+export function multiTurnHistory(): Thread {
+  const [recording, tail] = denseHistory.turns!;
+  const turns = runs.map((count, i) => {
+    const items = section(count, i);
+    if (!i) items.unshift(recording.items[0]);
+    if (i === runs.length - 1) return { ...recording, items };
+    return { id: `earlier-${i}`, status: recording.status, items };
+  });
+  return { ...denseHistory, turns: [...turns, tail] };
+}
+
 export const liveReply: GuiEvent = { method: 'turn/started', params: { threadId: denseHistory.id, turn: {
   id: 'live-turn', status: 'inProgress',
   items: [{ id: 'live-message', type: 'agentMessage', phase: 'final_answer', text: '收到新的回复。' }],

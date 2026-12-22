@@ -8,17 +8,29 @@ import type { HistoryCursor, HistoryPage, HistoryWindow } from '../historyPage';
 const fullBudget = { entries: HISTORY_ENTRY_LIMIT, chars: HISTORY_CONTENT_CHARS };
 const pageBudget = { entries: Math.floor(HISTORY_ENTRY_LIMIT / 2), chars: Math.floor(HISTORY_CONTENT_CHARS / 2) };
 
-function previewItem(item: Item, threadId: string, turnId: string): Item {
+function previewItem(item: Item, threadId: string, turnId: string, itemLimit: number): Item {
   const size = historyChars(item);
   if (size <= TOOL_PREVIEW_CHARS) return item;
   const tool = summarizeTool(item, threadId, turnId);
   if (tool !== item && historyChars(tool) <= TOOL_PREVIEW_CHARS) return tool;
-  if (size <= HISTORY_CONTENT_CHARS / 2) return item;
+  if (size <= itemLimit) return item;
   const content = item.content?.[0];
   const text = item.text ?? item.summary?.[0] ?? (typeof content === 'string' ? content : content?.text) ?? '…';
   return { id: item.id, type: item.type, status: item.status, phase: item.phase,
     text: historyPreview(text), ...(item.type === 'reasoning' && { summary: [historyPreview(text)] }),
     deferredBody: true, detailsRef: { threadId, turnId, itemId: item.id } };
+}
+
+/** Two consecutive bodies must fit together even when each belongs to a different partial turn. */
+function turnBudget(turn: Turn, older: boolean, slot: number) {
+  const safe = preserveRetryRecovery(turn);
+  const metadata = historyChars({ ...safe, items: undefined });
+  const marker = (key: 'historyStartsMidTurn' | 'historyEndsMidTurn') => key in safe ? 0 : key.length + 1;
+  const start = marker('historyStartsMidTurn');
+  const end = marker('historyEndsMidTurn');
+  // historyChars counts the array index of the turn and that of its item, both one digit for a pair.
+  const itemLimit = slot - metadata - start - end - 2;
+  return { safe, metadata, itemLimit, boundary: older ? end : start };
 }
 
 function previewTurn(turn: Turn): Turn {
@@ -51,6 +63,7 @@ export function residentHistory(thread: Thread, older = false, budget = fullBudg
   const turns: Turn[] = [];
   let entries = 0;
   let chars = historyChars({ ...thread, turns: undefined });
+  const slot = Math.floor((HISTORY_CONTENT_CHARS - chars) / 2);
   let changed = false;
   let cut = false;
   const step = older ? 1 : -1;
@@ -61,18 +74,18 @@ export function residentHistory(thread: Thread, older = false, budget = fullBudg
     }
     const turn = previewTurn(source[t]);
     changed ||= turn !== source[t];
-    const metadata = historyChars({ ...turn, items: undefined });
-    if (entries && (entries >= budget.entries || chars + metadata > budget.chars)) { cut = true; break; }
-    chars += metadata;
+    const { safe, metadata, itemLimit, boundary } = turnBudget(turn, older, slot);
+    chars += metadata + String(turns.length).length;
+    if (entries && (entries >= budget.entries || chars > budget.chars)) { cut = true; break; }
     if (!turn.items.length) entries++;
     const items = [];
     let projected = false;
     for (let i = older ? 0 : turn.items.length - 1; i >= 0 && i < turn.items.length; i += step) {
       const original = turn.items[i];
-      const item = previewItem(original, thread.id, turn.id);
-      const size = historyChars(item);
-      if (entries && (entries >= budget.entries || chars + size > budget.chars)) { cut = true; break; }
-      chars += size;
+      const item = previewItem(original, thread.id, turn.id, itemLimit);
+      chars += historyChars(item) + String(items.length).length;
+      const reserve = items.length + 1 < turn.items.length ? boundary : 0;
+      if (entries && (entries >= budget.entries || chars + reserve > budget.chars)) { cut = true; break; }
       entries++;
       items.push(item);
       projected ||= item !== original;
@@ -80,7 +93,7 @@ export function residentHistory(thread: Thread, older = false, budget = fullBudg
     if (!items.length && turn.items.length) break;
     if (!older) items.reverse();
     changed ||= projected || cut;
-    turns.push(projected || cut ? { ...preserveRetryRecovery(turn),
+    turns.push(projected || cut ? { ...safe,
       ...(cut && (older ? { historyEndsMidTurn: true } : { historyStartsMidTurn: true })), items } : turn);
   }
   if (!older) turns.reverse();
