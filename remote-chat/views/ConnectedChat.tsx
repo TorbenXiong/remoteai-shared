@@ -325,11 +325,11 @@ function ConnectedChatContent({ chat, device, devices, phones, phone, active, sc
     </div></div>
       {renderHistory && <TaskReviewProvider controller={controller} state={state} active={conversationActive && foreground}>
       <ChatRetryProvider controller={controller} state={state}>
-      <ChatMessages thread={state.olderView?.thread ?? thread} offline={!ready}
+      <ChatMessages thread={state.olderView?.display ?? state.olderView?.thread ?? thread} offline={!ready}
         active={conversationActive && foreground}
         welcome={!hub.installed && !hub.id ? <div className="cli-gui-install-region"><CliInstaller /></div> : undefined}
         hasNewer={Boolean(hub.loadNewer)} loadNewer={hub.loadNewer} showLatest={hub.showLatest}
-        scrollPositions={controller.scrollPositions}
+        scrollPositions={controller.scrollPositions} onHistoryScroll={controller.onHistoryScroll}
         footer={scrollableComposer ? composer : undefined}
         renderUserMessage={!codexActions ? undefined : renderUserMessage ?? (desktop ? props =>
           <EditableChatMessage {...props}

@@ -1,7 +1,7 @@
 import { contentHash, historyDelta, historyFields, type HistoryDelta, type HistoryVersion } from './historySync';
 import { historyImageReference, replaceInlineImages, type HistoryImageReference } from './historyImages';
 import type { Thread } from './client/types';
-import { residentHistory, residentPage } from './client/residentHistory';
+import { residentWindow, residentPage } from './client/residentHistory';
 import type { HistoryPage, HistoryWindow } from './historyPage';
 
 export type HistoryWork = { action: 'fields'; values: object[] }
@@ -20,10 +20,10 @@ export function processHistoryWork(work: HistoryWork, hash = contentHash): Histo
     return reference;
   });
   // Budget the wire representation: image bytes live on the host and never occupy the client's history window.
-  const { thread, cut } = work.window?.bounded ? residentHistory(snapshot, work.window.older || work.window.newer)
-    : { thread: snapshot, cut: false };
+  const { thread, cut, trimmedStart } = work.window?.bounded ? residentWindow(snapshot, work.window)
+    : { thread: snapshot, cut: false, trimmedStart: false };
   return { action: 'delta', delta: historyDelta(thread, work.known, hash), images,
-    page: residentPage(thread, false), cut };
+    page: residentPage(thread, trimmedStart), cut };
 }
 
 const CACHE_MIN_CHARACTERS = 16 * 1024;

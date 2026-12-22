@@ -1,6 +1,6 @@
 import { useCallback, useLayoutEffect, useRef, useState, type MouseEvent } from 'react';
 import type { ChatMessagesProps } from '../client/messageProps';
-import { historyEndId } from '../historyPage';
+import { hasHistoryMessages, historyEndId } from '../historyPage';
 import { isNearHistoryEnd, isNearHistoryStart, shouldFollowScroll, shouldShowScrollToBottom }
   from '../../chat/scrollPosition';
 import { useScrollMovement } from '../../chat/useScrollMovement';
@@ -11,11 +11,11 @@ import { useHistoryContinuation } from '../../chat/useHistoryContinuation';
 import { useCommittedCallback } from '../../chat/useCommittedCallback';
 import { useReadingPosition } from './useReadingPosition';
 
-const TOP_TOLERANCE = 1;
+const EDGE_TOLERANCE = 1;
 
 export function useHistoryScroll(
   { thread, loading, loadingMore, hasMore, loadOlder, loadNewer, historyLoad, scrollPositions, showLatest,
-    hasNewer = Boolean(showLatest) }: ChatMessagesProps,
+    hasNewer = Boolean(showLatest), onHistoryScroll }: ChatMessagesProps,
 ) {
   const list = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
@@ -23,6 +23,7 @@ export function useHistoryScroll(
   const following = useRef(true);
   const [showBottom, setShowBottom] = useState(false);
   const fetching = useRef(false);
+  const bottomRequest = useRef<string>();
   const movement = useScrollMovement(list, following);
   useVirtualScroll({ viewport: list, following, movement, scope: thread?.id });
   const { positions, scope, remember, restore } = useReadingPosition(list, scrollPositions);
@@ -34,6 +35,7 @@ export function useHistoryScroll(
   }, []);
   useLayoutEffect(() => {
     scope.current = thread?.id;
+    bottomRequest.current = undefined;
     following.current = !positions.get(scope.current);
     fetching.current = false;
     const node = list.current;
@@ -43,6 +45,7 @@ export function useHistoryScroll(
   }, [thread?.id, positions, scope, restore, movement, updateScrollButton]);
   const more = () => {
     if (!hasMore || loading || loadingMore || fetching.current || !loadOlder || !list.current) return;
+    bottomRequest.current = undefined;
     continueHistory();
     following.current = false;
     remember();
@@ -50,10 +53,13 @@ export function useHistoryScroll(
     const current = scope.current;
     void loadOlder().finally(() => { if (scope.current === current) fetching.current = false; });
   };
+  const hasMessages = hasNewer && hasHistoryMessages(thread?.turns);
   const continueHistory = useHistoryContinuation({
-    threadId: thread?.id, result: historyLoad, hasMore, loading: Boolean(loading || loadingMore), loadOlder: more,
+    threadId: thread?.id, result: historyLoad, hasMore: hasMore && !hasMessages,
+    loading: Boolean(loading || loadingMore), loadOlder: more,
     nearTop: () => Boolean(list.current && isNearHistoryStart({
       offset: list.current.scrollTop, viewportHeight: list.current.clientHeight,
+      contentHeight: list.current.scrollHeight,
     })),
   });
   const pause = () => {
@@ -63,11 +69,17 @@ export function useHistoryScroll(
   const nearEnd = () => Boolean(list.current && isNearHistoryEnd({ contentHeight: list.current.scrollHeight,
     offset: list.current.scrollTop, viewportHeight: list.current.clientHeight }));
   const newer = useNewerHistory({
-    threadId: thread?.id, latestItemId: hasNewer ? historyEndId(thread?.turns) : undefined,
-    loading: Boolean(loading || loadingMore), loadNewer: hasNewer ? loadNewer : undefined, nearEnd, pause,
+    threadId: thread?.id, latestItemId: hasNewer ? historyEndId(thread?.turns) : undefined, hasMessages,
+    loading: Boolean(loading || loadingMore), nearEnd, pause,
+    loadNewer: hasNewer && loadNewer ? () => {
+      const node = list.current;
+      const bottom = node && node.scrollHeight - node.clientHeight - node.scrollTop <= EDGE_TOLERANCE;
+      bottomRequest.current = bottom ? historyEndId(thread?.turns) : undefined;
+      return loadNewer(positions.get(scope.current)?.messageId, Boolean(bottom));
+    } : undefined,
   });
   const gestures = useHistoryGestures({
-    atTop: () => Boolean(list.current && list.current.scrollTop <= TOP_TOLERANCE),
+    atTop: () => Boolean(list.current && list.current.scrollTop <= EDGE_TOLERANCE),
     atBottom: () => hasNewer && nearEnd(), older: more, newer: newer.request,
     onUp: () => { newer.cancel(); pause(); },
   });
@@ -77,12 +89,23 @@ export function useHistoryScroll(
     positions.forget(scope.current);
     showLatest?.();
   });
+  useLayoutEffect(() => {
+    if (hasNewer || !bottomRequest.current) return;
+    const end = bottomRequest.current;
+    bottomRequest.current = undefined;
+    if (end !== historyEndId(thread?.turns)) return;
+    // Removing the overlap can clamp the scroll offset even though the same final row is still visible.
+    following.current = true;
+    positions.forget(scope.current);
+    movement.remember(list.current);
+  }, [hasNewer, thread, positions, scope, movement]);
   const onScroll = useCommittedCallback(() => {
     const node = list.current;
     if (!node?.clientHeight) return;
     const offsetChange = movement.read(node);
     // Layout and resize effects already remember their restored position before the scroll event arrives.
     if (offsetChange === 0) return;
+    onHistoryScroll?.(offsetChange);
     const paused = !following.current;
     following.current = !hasNewer && shouldFollowScroll({ contentHeight: node.scrollHeight,
       viewportHeight: node.clientHeight, offset: node.scrollTop, movement: offsetChange });
@@ -93,8 +116,10 @@ export function useHistoryScroll(
     updateScrollButton();
     if (offsetChange > 0) newer.request();
     else {
+      bottomRequest.current = undefined;
       newer.cancel();
-      if (isNearHistoryStart({ offset: node.scrollTop, viewportHeight: node.clientHeight })) more();
+      if (isNearHistoryStart({ offset: node.scrollTop, viewportHeight: node.clientHeight,
+        contentHeight: node.scrollHeight })) more();
     }
   });
   const follow = useCallback(() => {
