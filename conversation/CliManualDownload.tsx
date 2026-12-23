@@ -23,6 +23,8 @@ function DownloadDialog({ version, onImported, onClose }: Props & { onClose: () 
   const state = useCliManualDownload(version, onImported);
   const { links, busy, result } = state;
   const staged = result?.release?.ready;
+  const pendingMessage = result?.policy?.mode === 'paused'
+    ? 'client.cliVersions.importPaused' : 'client.cliImport.importedSuccessfullyTheUpdateWillInstallWhenIdleOrOn';
   return <Modal open centered title={uiText("client.cliImport.downloadCodexManually")} width={448} className={styles.dialog}
     onCancel={onClose} closable={!busy} maskClosable={!busy} keyboard={!busy}
     footer={<div className={styles.actions}>
@@ -51,7 +53,7 @@ function DownloadDialog({ version, onImported, onClose }: Props & { onClose: () 
       {state.importing && <p role="status">{uiText("client.cliImport.verifyingAndImportingFilesPleaseWait")}</p>}
       {state.error && <Alert type="error" showIcon message={state.error} />}
       {result && <Alert type="success" showIcon message={uiText(staged
-        ? "client.cliImport.importedSuccessfullyTheUpdateWillInstallWhenIdleOrOn" : "client.cliImport.codexIsInstalledAndReadyToUse")} />}
+        ? pendingMessage : "client.cliImport.codexIsInstalledAndReadyToUse")} />}
     </div>
   </Modal>;
 }

@@ -7,7 +7,7 @@ import { isAndroidDevice, type ChatComputer } from './devices';
 import type { DeviceLink } from './deviceConnections';
 import styles from './ChatDeviceOption.module.less';
 
-// A single slash stays legible in a 12px badge and matches the native link-variant-off glyph.
+// A single slash stays legible at small sizes and matches the native link-variant-off glyph.
 const Unlink = createLucideIcon('DeviceUnlink', [
   ['path', { d: 'M12 5.5 14 3.5a5 5 0 0 1 7 7l-2 2M5 11.5l-2 2a5 5 0 0 0 7 7l2-2', key: 'links' }],
   ['path', { d: 'M3 3l18 18', key: 'slash' }],
@@ -19,7 +19,7 @@ function ConnectionIcon({ device, connected, title }: { device: ChatComputer; co
   return <i className={styles.icon} data-online={device.online}
     aria-hidden="true" title={title}>
     <Icon size={24} strokeWidth={1.8} />
-    <Badge className={styles.badge} size={16} strokeWidth={3} />
+    <Badge className={styles.badge} size={8} strokeWidth={3} />
   </i>;
 }
 

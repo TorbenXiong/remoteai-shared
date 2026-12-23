@@ -7,12 +7,15 @@ import { RelayQuota } from '../remote-chat/relayUsage';
 import { setChatPolicy } from '../remote-chat/policy';
 import { HistoryExchange } from './syncExchange';
 import { HistoryAccess } from './syncAccess';
+import type { SealImageBoxes } from './imagePreviewCipher';
 import type { SyncArchive } from './syncArchive';
 import { ReconnectBackoff } from '../realtime/reconnectBackoff';
 
 const RENEW_MS = 4 * 60_000;
 const CONNECT_MS = 15_000;
 export interface LoungeSyncTransport {
+  thumbnail?: (uri: string) => Promise<Uint8Array | undefined>;
+  sealImageBoxes?: SealImageBoxes;
   retryRandom?: () => number;
   randomBytes: (length: number) => Uint8Array;
   createPeer: LinkOptions['createPeer'];
@@ -111,7 +114,7 @@ export class HistorySyncConnection {
     peer.exchange = new HistoryExchange({ archive: this.options.archive, access: this.access,
       send: message => peer.link.send(message), failed: () => this.failed() });
     peer.link = new ChatLink({ ...this.options.transport, sessionId: id, secret: this.keys.secret,
-      publicKey: frame.publicKey, desktop: frame.desktop, transportVersion: 2,
+      publicKey: frame.publicKey, desktop: frame.desktop, transportVersion: 2, parallelP2p: false,
       iceServers: frame.iceServers as IceServer[], signal: message => this.send(message),
       relayBuffered: () => this.socket?.bufferedAmount ?? 0, error: () => this.failed(),
       reconnectRelay: () => this.failed(), message: message => peer.exchange.receive(message),

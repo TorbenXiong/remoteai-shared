@@ -1,11 +1,45 @@
 import { useState, useSyncExternalStore } from 'react';
 import type { MessageTranslator } from '../localization/messages';
-import { ATTEMPTS_PER_PATH, type AttemptSource, type ConnectionAttempt } from './connectionAttempts';
+import {
+  ATTEMPTS_PER_PATH, type AttemptSource, type ConnectionAttempt, type DirectPathStatus,
+} from './connectionAttempts';
 
 const PATHS = ['all', 'relay', 'direct'] as const;
 const names = { relay: 'Relay', direct: 'P2P' };
+const transports = { rtc: 'WebRTC', mesh: 'EasyTier', websocket: 'WebSocket' };
 const noAttempts: readonly ConnectionAttempt[] = [];
-const empty: AttemptSource = { subscribe: () => () => {}, snapshot: () => noAttempts };
+const noPaths: readonly DirectPathStatus[] = [];
+const emptyPaths = () => noPaths;
+const empty: AttemptSource = {
+  subscribe: () => () => {}, snapshot: () => noAttempts, directTransport: () => undefined,
+};
+
+export function useDirectTransportLabel(source: AttemptSource = empty) {
+  const transport = useSyncExternalStore(source.subscribe, source.directTransport, source.directTransport);
+  return transport && transports[transport];
+}
+
+// The chat header needs to rerender only when the number of connected paths changes.
+export function useDirectCount(source: AttemptSource = empty) {
+  const read = () => {
+    const paths = source.directPaths?.();
+    return paths?.length ? `${paths.filter(path => path.state === 'connected').length}/${paths.length}` : '';
+  };
+  return useSyncExternalStore(source.subscribe, read, read);
+}
+
+export function useDirectPaths(t: MessageTranslator, source: AttemptSource = empty) {
+  const read = source.directPaths ?? emptyPaths;
+  const paths = useSyncExternalStore(source.subscribe, read, read);
+  return paths.map(path => ({
+    ...path,
+    name: path.transport && transports[path.transport],
+    label: `P2P ${path.id}`,
+    status: path.state === 'connecting' ? t('client.conversation.connecting')
+      : t(`client.connectionAttempts.${path.state}`),
+    latency: path.state === 'connected' && path.rttMs !== undefined ? `${path.rttMs} ms` : undefined,
+  }));
+}
 
 function timestamp(at: number) {
   const time = new Date(at);
@@ -30,7 +64,7 @@ export function useConnectionAttempts(t: MessageTranslator, source: AttemptSourc
   const rows = entries.filter(entry => filter === 'all' || entry.path === filter).map(entry => ({
     id: entry.id,
     path: entry.path,
-    name: names[entry.path],
+    name: entry.transport ? `${names[entry.path]} · ${transports[entry.transport]}` : names[entry.path],
     time: timestamp(entry.at),
     message: t(`client.connectionAttempts.${entry.kind}`, entry.values),
     addresses: entry.addresses.map(({ label, value }) => ({

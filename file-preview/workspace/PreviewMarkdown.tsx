@@ -1,3 +1,4 @@
+import { useMemo } from "react";
 import { uiText } from "../../localization/uiText";
 import Markdown, { defaultUrlTransform, type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
@@ -17,7 +18,8 @@ import "katex/dist/katex.min.css";
 import { HostedImage } from '../../platform/useHostedImage';
 
 export function PreviewMarkdown({ text, path, url }: { text: string; path: string; url: string }) {
-  const components: Components = {
+  // Replacing a renderer removes its DOM nodes and any selection inside them on a browser refresh.
+  const components = useMemo<Components>(() => ({
     a: ({ href, children }) => {
       const reference = href ? previewReference(href, path) : undefined;
       if (reference) return <FileMenu {...reference} preview>{children}</FileMenu>;
@@ -25,9 +27,9 @@ export function PreviewMarkdown({ text, path, url }: { text: string; path: strin
     },
     img: ({ src, alt }) => <HostedImage src={previewImageUrl(src, url, path)} alt={alt ?? uiText("client.chat.image")}
       loading="lazy" referrerPolicy="no-referrer" />,
-    pre: ({ children }) => <CodeBlock>{children}</CodeBlock>,
-    table: ({ children }) => <MarkdownTable>{children}</MarkdownTable>,
-  };
+    pre: CodeBlock,
+    table: MarkdownTable,
+  }), [path, url]);
   return <article className={`${styles.document} ${chatStyles.markdown}`}>
     <Markdown remarkPlugins={[remarkGfm, remarkWebLinks, remarkMath, remarkBreaks]}
       rehypePlugins={[[rehypeKatex, mathOptions]]}

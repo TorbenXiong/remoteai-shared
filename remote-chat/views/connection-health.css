@@ -92,7 +92,10 @@
 .connection-health-badge-icon { width: 13px; height: 13px; }
 .connection-health-copy .connection-health-badge { max-width: 100%; align-self: flex-start; margin-top: 2px; }
 .connection-health-addresses { padding: 12px; border: 1px solid var(--app-border, #eeeeef); border-radius: 14px; }
-.connection-health-addresses h3 { margin: 0 0 12px; font-size: 14px; line-height: 22px; font-weight: 700; }
+.connection-health-addresses h3 {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  margin: 0 0 12px; font-size: 14px; line-height: 22px; font-weight: 700;
+}
 .connection-health-addresses dl { display: flex; flex-direction: column; gap: 12px; margin: 0; }
 .connection-health-addresses dt { font-size: 14px; line-height: 22px; font-weight: 600; }
 .connection-health-addresses dd { display: flex; flex-direction: column; gap: 4px; margin: 4px 0 0; }
@@ -100,6 +103,23 @@
 .connection-health-addresses p,
 .connection-health-address-unknown { color: var(--app-muted, #777f84); font-size: 12px; line-height: 19px; }
 .connection-health-addresses p { margin: 12px 0 0; }
+.connection-health-path {
+  padding-block: 12px 0;
+  border-top: 1px solid var(--app-border, #eeeeef);
+}
+.connection-health-path + .connection-health-path { margin-top: 12px; }
+.connection-health-path-title {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
+  font-size: 12px; line-height: 1.6; color: var(--app-muted, #777f84);
+}
+.connection-health-path-title strong { font-size: 1.1667em; font-weight: 600; color: var(--ink); }
+.connection-health-path-status { margin-inline-start: auto; }
+.connection-health-path:not([data-state="connected"]) .connection-health-path-status {
+  color: var(--app-warning, #946617);
+}
+.connection-health-path-rtt { color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.connection-health-path-title + dl { margin-top: 8px; gap: 8px 24px; }
+.connection-health-path dd { overflow-wrap: anywhere; min-width: 0; }
 .connection-health-note {
   display: flex; align-items: center; gap: 14px; margin-top: 12px;
   padding: 16px; border-radius: 16px; background: var(--app-canvas, #f4f6fd);

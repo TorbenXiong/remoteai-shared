@@ -7,7 +7,9 @@
     > span, > svg:last-child { display: none; }
   }
 }
-.list { max-height: min(340px, 48vh); margin-inline: -6px; padding-inline: 6px;
+// Keep the chat scrollbar above the desktop dark theme's global scrollbar-color rule.
+:global(:root) .list[role='menu'] {
+  max-height: min(340px, 48vh); margin-inline: -6px; padding-inline: 6px;
   .thread-scrollbar(var(--picker-muted));
   button > span { flex: 1; }
   button > small { color: var(--picker-muted); }
@@ -20,4 +22,5 @@
 .hint { padding-top: 8px; }
 .online { color: #22c55e; }
 .local { width: 26px; }
+.agentReason { max-inline-size: 40%; overflow-wrap: anywhere; text-align: end; }
 .error { color: var(--danger, #c24047); }

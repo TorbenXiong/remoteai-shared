@@ -1,8 +1,18 @@
 @import '../../chat/threadScrollbar.less';
 
+// Resolve the phone palette before the portaled sheet applies its host's Ant Design colors.
+:root {
+  --connection-direct-ink: var(--app-accent, #11694a);
+  --connection-direct-background: var(--app-accentSoft, #edf7f0);
+}
+
 .connection-health-sheet {
   --attempt-inset: 24px;
   --attempt-muted: color-mix(in srgb, var(--app-muted) 75%, var(--ink));
+  &.ant-modal {
+    --connection-direct-ink: color-mix(in srgb, var(--app-accent) 50%, var(--ink));
+    --connection-direct-background: var(--app-accentSoft);
+  }
   &.ant-modal .ant-modal-body, &.mobile-popup .adaptive-sheet-content {
     .thread-scrollbar(var(--app-muted));
   }
@@ -24,6 +34,14 @@
   }
   .connection-attempts-entry:focus-visible, .connection-attempts-filters > button:focus-visible,
   .sheet-close:focus-visible { outline: 2px solid var(--app-accent); outline-offset: 2px; }
+  .connection-health-transport, .connection-attempt-path {
+    white-space: nowrap;
+    padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; font-weight: 600;
+    background: var(--app-canvas); color: color-mix(in srgb, var(--app-info) 65%, var(--ink));
+  }
+  .connection-health-transport, [data-path='direct'] .connection-attempt-path {
+    background: var(--connection-direct-background); color: var(--connection-direct-ink);
+  }
 }
 
 .connection-attempts-sheet {
@@ -68,13 +86,6 @@
   .connection-attempt-header {
     display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
   }
-  .connection-attempt-path {
-    padding: 2px 8px; border-radius: 6px; font-size: 12px; line-height: 1.5; font-weight: 600;
-    background: var(--app-canvas); color: color-mix(in srgb, var(--app-info) 65%, var(--ink));
-  }
-  [data-path='direct'] .connection-attempt-path {
-    background: var(--app-accentSoft); color: color-mix(in srgb, var(--app-accent) 65%, var(--ink));
-  }
   .connection-attempts-empty {
     display: flex; align-items: center; flex-direction: column; gap: 10px; padding: 36px 20px;
     height: 100%; justify-content: center; text-align: center; color: var(--attempt-muted);
@@ -83,11 +94,12 @@
 
 .connection-health-sheet.mobile-popup {
   .connection-attempts-entry, .connection-attempts-filters, .connection-attempts-scroll { font-size: 14px; }
+  .connection-health-direct h3 { padding-block: 2px; font-weight: 600; }
 }
 
 @media (min-width: 768px) {
   .connection-attempts-sheet .connection-attempts-scroll {
-    li { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 4px 18px; }
+    li { display: grid; grid-template-columns: minmax(10.5em, max-content) minmax(0, 1fr); gap: 4px 18px; }
     .connection-attempt-header { grid-row: span 2; flex-direction: column; align-items: start; justify-content: start; }
     dd { font-family: ui-monospace, SFMono-Regular, Consolas, monospace; }
   }

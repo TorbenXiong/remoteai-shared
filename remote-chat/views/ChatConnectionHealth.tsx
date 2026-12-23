@@ -5,12 +5,12 @@ import { Check, ChevronRight, Clock3, CircleAlert, Info,
 import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { displayText, t, useLanguage } from '../../localization/browserClient';
 import type { AttemptSource } from '../connectionAttempts';
-import { attemptHeading } from '../useConnectionAttempts';
+import { attemptHeading, useDirectCount } from '../useConnectionAttempts';
 import { ChatConnectionAttempts } from './ChatConnectionAttempts';
 import { connectionHealth, healthStatusLabels, HEALTH_INLINE_STATUS_MAX_CHARACTERS,
   type HealthStep } from '../connectionHealth';
 import type { ChatState } from './types';
-import { ChatConnectionAddresses } from './ChatConnectionAddresses';
+import { ChatDirectAddresses, ChatPublicAddresses } from './ChatConnectionAddresses';
 import { useChatSurfaceTheme } from './useChatSurfaceTheme';
 import './connection-health.css';
 import './connection-attempts.less';
@@ -31,6 +31,8 @@ export function ChatConnectionHealth({ state, device, reconnect, close, attempts
   };
   const surfaceTheme = useChatSurfaceTheme();
   const health = connectionHealth(state, device);
+  const dual = Boolean(useDirectCount(state.mode === 'direct' || state.mode === 'relay' ? attempts : undefined));
+  const direct = <ChatDirectAddresses state={state} attempts={attempts} />;
   const StatusIcon = statusIcons[health.status];
   const heading = showAttempts ? attemptHeading(t) : { title: t('client.chatReliability.connectionCheck'),
     subtitle: t('client.chatReliability.checkTheConnectionBetweenThisDeviceAndYourComputer') };
@@ -45,6 +47,7 @@ export function ChatConnectionHealth({ state, device, reconnect, close, attempts
           <p>{displayText(health.description)}</p>
         </div>
       </div>
+      {dual && direct}
       <ul className="connection-health-steps">
         {health.steps.map(step => <HealthRow key={step.id} step={step} />)}
       </ul>
@@ -53,7 +56,8 @@ export function ChatConnectionHealth({ state, device, reconnect, close, attempts
         <span>{t('client.connectionAttempts.entry')}</span>
         <ChevronRight size={16} aria-hidden="true" />
       </button>
-      <ChatConnectionAddresses state={state} />
+      {!dual && direct}
+      <ChatPublicAddresses state={state} />
       <div className="connection-health-note">
         <Info size={22} aria-hidden="true" />
         <div className="connection-health-copy">

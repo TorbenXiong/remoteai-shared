@@ -1,9 +1,6 @@
 import { invoke } from "../platform/localBackend";
-
-export interface CliSnapshot {
-  version: string | null;
-  release: { version: string; size: number; ready?: boolean } | null;
-}
+import type { CliSnapshot } from "../cli/installerState";
+export type { CliSnapshot } from "../cli/installerState";
 
 export interface CliDownloadLinks {
   assetName: string;

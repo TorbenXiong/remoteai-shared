@@ -90,10 +90,14 @@ export function CompanionPet({
   const panelStyle = !floatingWindow && position && root.current
     ? positionedPanel(position, root.current.offsetWidth, root.current.offsetHeight) : undefined;
   return <div className="companion-pet" ref={root} data-floating={floatingWindow} data-expanded={expanded}
-    data-usage={pinned} data-positioned={!!position}
+    data-usage={pinned} data-positioned={!!position} {...reminder.boundary}
     style={style} onKeyDown={event => {
       if (event.key === 'Escape' && expanded) { event.stopPropagation(); close(); }
-      else if (event.key === 'Escape' && reminder.visible) { event.stopPropagation(); reminder.dismiss(); }
+      else if (event.key === 'Escape' && reminder.visible) {
+        event.stopPropagation();
+        reminder.dismiss();
+        trigger.current?.focus({ preventScroll: true });
+      }
       else if (event.key === 'Escape' && showReply) { event.stopPropagation(); setDismissed(reply.key); }
     }}>
     <button className="companion-pet-trigger" ref={trigger} aria-label={`${t('companionPet.title')} · ${label}`}

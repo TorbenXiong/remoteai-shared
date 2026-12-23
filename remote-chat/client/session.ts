@@ -27,6 +27,7 @@ export interface SessionOptions {
   mappingStreamsEnabled?: boolean;
   registerMappingStream?: import('../../port-mapping/streamClient').MappingStreamBridge;
   binaryBulk?: boolean;
+  parallelP2p?: boolean;
   bulkFailure?: (transferId: string, epoch: string, code: string) => void;
   verifyHostKey?: HostKeyVerifier;
   /** Multi-device clients publish only the visible connection's transfer mode. */
@@ -341,6 +342,7 @@ export class ChatSession {
       attempts: this.attempts,
       startOnRelay: true,
       binaryBulk: this.options.binaryBulk ?? typeof document !== 'undefined',
+      parallelP2p: this.options.parallelP2p,
       bulkRelay: this.fileRelay,
       sessionId: input.id, desktop: false, secret: input.keys.secret, iceServers: input.iceServers,
       transportVersion: input.transportVersion,
@@ -348,7 +350,7 @@ export class ChatSession {
       diagnosticsEnabled: () => this.diagnosticsEnabled,
       directEndpoints: value => {
         if (!current()) return;
-        this.attempts.directEndpoints(value);
+        this.attempts.directEndpoints(value, link.directTransport);
         this.clients.directEndpoints(value);
       },
       createPeer: this.publicEndpoints.wrap(this.options.createPeer),
@@ -392,7 +394,7 @@ export class ChatSession {
 
   private linkMode(mode: ConnectionMode, legacy: boolean) {
     if (mode === 'offline') { this.disconnected(); return; }
-    this.attempts.mode(mode, this.link?.directEndpoints);
+    this.attempts.mode(mode, this.link?.directEndpoints, this.link?.directTransport);
     this.publishPolicyMode(mode);
     this.clients.mode(mode);
     if (!this.active || (mode !== 'direct' && mode !== 'relay')) return;
