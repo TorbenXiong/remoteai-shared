@@ -31,8 +31,7 @@ export function MobileLoungeChatRow({ row, model }: { row: ConversationRow; mode
       <span className="lounge-chat-row-meta">
         {row.contact?.pinned && <Pin size={14} className="lounge-pin" role="img"
           aria-label={t('client.lounge.pinned')} />}
-        {row.last && <time>{new Date(row.last.sentAt).toLocaleTimeString([], {
-          hour: '2-digit', minute: '2-digit' })}</time>}
+        {row.last && <time dateTime={row.last.sentAt}>{model.formatTime(new Date(row.last.sentAt))}</time>}
         {row.notificationsMuted && <BellOff size={14} className="lounge-pin"
           aria-label={t('client.lounge.notificationsMuted')} />}
       </span>

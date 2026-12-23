@@ -66,7 +66,8 @@
 .lounge-mobile .lounge-bubble.image-only { background: transparent; padding: 0; }
 .lounge-mobile .lounge-text { font-size: 14px; }
 .lounge-mobile .lounge-message.is-own .lounge-bubble { background: var(--lounge-blue-bg); color: var(--lounge-text); }
-.lounge-mobile .lounge-message-footer { display: flex; align-items: center; gap: 5px; margin-top: 5px; }
+.lounge-mobile .lounge-message-footer { display: flex; flex-wrap: wrap; align-items: center; max-width: 100%;
+  gap: 5px; margin-top: 5px; }
 .lounge-mobile .lounge-message-time { font-size: 9px; color: var(--lounge-muted); }
 .lounge-mobile .lounge-message-footer .lounge-delivery { align-self: center; margin: 0; }
 .lounge-mobile .lounge-history-warning { flex-shrink: 0; box-sizing: border-box; margin: 0; padding: 4px 16px;
@@ -138,8 +139,9 @@
 .lounge-chat-row-blocked { flex-shrink: 0; color: var(--lounge-muted); }
 .lounge-chat-row-copy > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lounge-chat-row-copy > span, .lounge-chat-row-copy small { font-size: 12px; color: var(--lounge-muted); }
-.lounge-chat-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 10px; flex-shrink: 0; }
-.lounge-chat-row-meta time { font-size: 10px; color: var(--lounge-muted); }
+.lounge-chat-row-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 10px;
+  flex-shrink: 0; max-width: 45%; }
+.lounge-chat-row-meta time { font-size: 10px; color: var(--lounge-muted); text-align: end; }
 .lounge-member-action { font-size: 10px; color: var(--lounge-blue); }
 .lounge-no-chats { padding: 42px 16px; text-align: center; color: var(--lounge-muted); }
 .lounge-mobile-sheet .ant-drawer-content { border-radius: 25px 25px 0 0; background: var(--lounge-paper);

@@ -3,6 +3,7 @@ import { useRef, useSyncExternalStore } from 'react';
 import { ArrowDown, Ban, ChevronLeft, CircleUserRound, Info, MessagesSquare } from 'lucide-react';
 import { displayText as t } from '../localization/messages';
 import { getInterfaceLanguage, subscribeInterfaceLanguage } from '../localization/interfaceLanguage';
+import { localeForLanguage } from '../localization/language';
 import type { LoungeController } from './controller';
 import { useMobileLounge, type MobileLounge } from './useMobileLounge';
 import { contactStatus } from './contacts';
@@ -24,8 +25,8 @@ import { MobileLoungeNewChat } from './LoungeNewChat';
 import './mobile.css';
 
 export function MobileLoungePage({ controller, onBack }: { controller: LoungeController; onBack?: () => void }) {
-  useSyncExternalStore(subscribeInterfaceLanguage, getInterfaceLanguage);
-  const model = useMobileLounge(controller);
+  const language = useSyncExternalStore(subscribeInterfaceLanguage, getInterfaceLanguage);
+  const model = useMobileLounge(controller, localeForLanguage(language));
   const composer = useRef<LoungeComposerHandle>(null);
   const { state, contact } = model;
   return <section className="lounge-page lounge-mobile">

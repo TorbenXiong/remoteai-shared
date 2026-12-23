@@ -4,6 +4,7 @@ import type { LoungeAccount, LoungeDraft, LoungeMessage } from './types';
 import { quoteMessage, type LoungeReply } from './reply';
 import { useLoungeNavigation } from './useLoungeNavigation';
 import { useLoungeNotificationSettings } from './useLoungeNotificationSettings';
+import { useLoungeTimeFormatter } from './useLoungeTimeLabels';
 
 export type LoungeSheet = 'members' | 'about' | 'extras' | 'new-chat' | undefined;
 const EMPTY_DRAFT: LoungeDraft = { text: '', images: [] };
@@ -11,8 +12,9 @@ const READ_RECEIPT_BOTTOM_DISTANCE = 48;
 export const LOUNGE_SCROLL_EDGE_TOLERANCE = 1;
 
 /** Page-local navigation and drafts shared by native and mobile web. */
-export function useMobileLounge(controller: LoungeController) {
+export function useMobileLounge(controller: LoungeController, locale: string) {
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
+  const formatTime = useLoungeTimeFormatter(locale);
   const notifications = useLoungeNotificationSettings(controller);
   const navigation = useLoungeNavigation(controller, state);
   const [chats, setChats] = useState(true);
@@ -109,7 +111,7 @@ export function useMobileLounge(controller: LoungeController) {
     offsets, scrollPositions, history, setHistory, avatar, setAvatar, preview, setPreview, moderating, setModerating,
     blocking, setBlocking, profile, setProfile, deleting, setDeleting, deleteBusy, deleteError, deleteContact,
     atBottom, setAtBottom, following, showLatest, updateScrollPosition,
-    muted, select, quote, cancelReply, setComposerOverlay, navigation, locate, latest };
+    muted, select, quote, cancelReply, setComposerOverlay, navigation, locate, latest, formatTime };
 }
 
 export type MobileLounge = ReturnType<typeof useMobileLounge>;

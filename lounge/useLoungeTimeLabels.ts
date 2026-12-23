@@ -22,14 +22,18 @@ function loungeTimeFormatter(locale: string, today: Date) {
   };
 }
 
-export function useLoungeTimeLabels(messages: LoungeMessage[], locale: string) {
+export function useLoungeTimeFormatter(locale: string) {
   const [today, setToday] = useState(() => new Date());
   useEffect(() => {
     const midnight = new Date(today.getFullYear(), today.getMonth(), today.getDate() + 1);
     const timer = setTimeout(() => setToday(new Date()), midnight.getTime() - Date.now());
     return () => clearTimeout(timer);
   }, [today]);
-  const format = useMemo(() => loungeTimeFormatter(locale, today), [locale, today]);
+  return useMemo(() => loungeTimeFormatter(locale, today), [locale, today]);
+}
+
+export function useLoungeTimeLabels(messages: LoungeMessage[], locale: string) {
+  const format = useLoungeTimeFormatter(locale);
   return useMemo(() => {
     const dates = messages.map(message => new Date(message.sentAt));
     return dates.map((date, index) => {
