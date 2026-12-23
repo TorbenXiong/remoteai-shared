@@ -4,9 +4,8 @@ import { AdaptiveSheet } from '../../layout/AdaptiveSheet';
 import { computerDetails, onlineComputersFirst, type ChatComputer, type ComputerSystem } from '../devices';
 import { ComputerIdentity } from '../ComputerIdentity';
 import { ChatDeviceOption } from '../ChatDeviceOption';
-import { useDeviceLinks } from '../deviceConnections';
 import { Check, ChevronLeft, ChevronRight, Smartphone } from 'lucide-react';
-import { useDeviceMenu, type ChooseDevice } from '../useDeviceMenu';
+import { useDeviceMenu, useDeviceMenuItems, type ChooseDevice } from '../useDeviceMenu';
 import { ComputerSearchBar, type ComputerListRefresh } from '../ComputerSearchBar';
 import { useDesktopLayout } from '../../layout/useDesktopLayout';
 import { useChatSurfaceTheme } from './useChatSurfaceTheme';
@@ -23,10 +22,10 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
   const surfaceTheme = useChatSurfaceTheme();
   const desktop = useDesktopLayout();
   const menu = useDeviceMenu(phones);
-  const linkFor = useDeviceLinks();
   const { target, keyword, query, setQuery } = menu;
   const title = t(target ? 'client.phoneChat.host' : 'client.settings.chooseAComputer');
   const matches = desktop ? devices.filter(menu.matches) : onlineComputersFirst(devices);
+  const items = useDeviceMenuItems(menu.phones, matches, !!agentHub);
   const showLocal = chooseLocal && t("client.composer.thisComputer").toLocaleLowerCase().includes(keyword);
   const list = useRef<HTMLDivElement>(null);
   const previous = useRef<string>();
@@ -58,35 +57,33 @@ export function ChatDevices({ devices, choose, chooseLocal, localDeviceId, local
       </div>}
       {showLocal && <button type="button" className="chat-setting-entry" onClick={() => chooseLocal?.(target)}>
         <ComputerIdentity name={<strong>{t("client.composer.thisComputer")}</strong>} device={localSystem} /></button>}
-      {menu.phones.map(item => <ChatDeviceOption key={item.deviceId} data-phone-id={item.deviceId}
-        device={item} link={agentHub ? linkFor(item) : undefined}
-        className="chat-setting-entry"
-        aria-label={t('client.phoneChat.choose', { phone: item.name })} aria-haspopup="menu"
-        aria-pressed={phone?.deviceId === item.deviceId} onClick={() => menu.open(item)}>
-        {!agentHub && <Smartphone size={18} />}
-        <ComputerIdentity name={<strong>{item.name}</strong>} device={item} />
-        <span data-presence={item.online ? 'online' : 'offline'}>
-          {t(item.online ? 'client.chat.online' : 'client.chat.offline')}
-        </span>
-        {phone?.deviceId === item.deviceId && <Check size={16} />}<ChevronRight size={16} />
-      </ChatDeviceOption>)}
-      {matches.map(device => {
-        const isLocal = device.deviceId === localDeviceId;
+      {items.map(({ device, isPhone, link }) => {
+        const isLocal = !isPhone && device.deviceId === localDeviceId;
         const status = isLocal ? t("client.composer.thisComputer")
           : t(device.online ? "client.chat.online" : "client.chat.offline");
-        return <ChatDeviceOption key={device.deviceId} className="chat-setting-entry"
-          device={device} link={agentHub ? linkFor(device) : undefined}
-          aria-label={`${device.name} ${status}`} aria-description={computerDetails(device)}
-          disabled={!device.online} onClick={() => target ? choose(device.deviceId, target) : choose(device.deviceId)}>
+        const select = () => {
+          if (isPhone) return menu.open(device);
+          if (target) choose(device.deviceId, target);
+          else choose(device.deviceId);
+        };
+        return <ChatDeviceOption key={device.deviceId} className="chat-setting-entry" device={device} link={link}
+          data-phone-id={isPhone ? device.deviceId : undefined} aria-haspopup={isPhone ? 'menu' : undefined}
+          aria-pressed={isPhone ? phone?.deviceId === device.deviceId : undefined}
+          aria-label={isPhone ? t('client.phoneChat.choose', { phone: device.name }) : `${device.name} ${status}`}
+          aria-description={isPhone ? undefined : computerDetails(device)}
+          disabled={!isPhone && !device.online} onClick={select}>
+          {isPhone && !agentHub && <Smartphone size={18} />}
           <ComputerIdentity name={<strong>{device.name}</strong>} device={device} />
           <span data-presence={isLocal ? undefined : device.online ? 'online' : 'offline'}>{status}</span>
+          {isPhone && phone?.deviceId === device.deviceId && <Check size={16} />}
+          {isPhone && <ChevronRight size={16} />}
         </ChatDeviceOption>;
       })}
       {target && !chooseLocal && !devices.some(item => item.online)
         ? <p className="chat-muted">{t('client.phoneChat.noHost')}</p>
         : !devices.length && !phones?.length
           && <p className="chat-muted">{t("client.chat.openRemoteAiOnYourComputerAndSignInWith")}</p>}
-      {!!keyword && !showLocal && !matches.length && !menu.phones.length
+      {!!keyword && !showLocal && !items.length
         && <p className="chat-muted">{t("client.workspaceSettings.noMatchingComputers")}</p>}
       {desktop && refresh?.error && <p className="chat-error" role="alert">{refresh.error}</p>}
       {desktop && <ComputerSearchBar query={query} onQueryChange={setQuery}

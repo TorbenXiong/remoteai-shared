@@ -1,5 +1,19 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
+export async function checkDeviceLinks(list: Locator, connectedNames: string[]) {
+  const linked = list.locator('button[data-device-link="true"]');
+  const unlinked = list.locator('button[data-device-link="false"]');
+  await expect(linked).toHaveCount(connectedNames.length);
+  await expect(linked).toContainText(connectedNames);
+  await expect(list.locator('[data-device-link="false"] ~ [data-device-link="true"]')).toHaveCount(0);
+  for (const group of [linked, unlinked]) {
+    const icon = group.first().locator('i > svg');
+    await expect(icon.first()).toHaveCSS('width', '24px');
+    await expect(icon.last()).toHaveCSS('width', '8px');
+    await expect(icon.last()).toHaveCSS('height', '8px');
+  }
+}
+
 async function holdDeviceRow(row: Locator, held: () => Promise<void>) {
   const pointer = await row.page().context().newCDPSession(row.page());
   const bounds = (await row.boundingBox())!;

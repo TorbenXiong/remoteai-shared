@@ -1,11 +1,10 @@
 import { useLayoutEffect, useRef, type RefObject } from 'react';
 import { Check, ChevronLeft, ChevronRight, Laptop } from 'lucide-react';
 import { ChatDeviceOption } from '../remote-chat/ChatDeviceOption';
-import { useDeviceLinks } from '../remote-chat/deviceConnections';
 import { uiText } from '../localization/uiText';
 import { ComputerIdentity } from '../remote-chat/ComputerIdentity';
 import { computerDetails } from '../remote-chat/devices';
-import type { DeviceMenu } from '../remote-chat/useDeviceMenu';
+import { useDeviceMenuItems, type DeviceMenu } from '../remote-chat/useDeviceMenu';
 import type { GuiComputerNavigation } from './remote/types';
 import accountStyles from './ProxyAccountPicker.module.less';
 import picker from './ProjectPicker.module.less';
@@ -18,7 +17,6 @@ type Props = {
 
 export function GuiDeviceOptions({ menu, navigation, busy, account, choose, list }: Props) {
   const { target, phones, nested } = menu;
-  const linkFor = useDeviceLinks();
   const agents = !account && navigation.authenticated && navigation.allowLocal !== false
     ? navigation.localAgents : undefined;
   const openAgents = !!agents && !nested;
@@ -26,7 +24,7 @@ export function GuiDeviceOptions({ menu, navigation, busy, account, choose, list
   const current = target?.deviceId === navigation.phone?.deviceId;
   const local = uiText(account || menu.local ? 'client.composer.thisComputer' : 'client.git.local');
   const showLocal = navigation.allowLocal !== false && local.toLocaleLowerCase().includes(menu.keyword);
-  const devices = navigation.devices.filter(menu.matches);
+  const items = useDeviceMenuItems(phones, navigation.devices.filter(menu.matches), true);
   const option = account ? accountStyles.deviceOption : picker.option;
   const List = account ? 'section' : 'div';
   const selected = (id?: string) => {
@@ -72,18 +70,17 @@ export function GuiDeviceOptions({ menu, navigation, busy, account, choose, list
         {selected() && <Check size={16} />}
         {openAgents && <ChevronRight size={15} />}
       </button>}
-      {phones.map(phone => <ChatDeviceOption key={phone.deviceId} device={phone} link={linkFor(phone)}
-        data-phone-id={phone.deviceId}
+      {items.map(({ device, isPhone, link }) => isPhone ? <ChatDeviceOption key={device.deviceId} device={device}
+        link={link} data-phone-id={device.deviceId}
         role={account ? undefined : 'menuitem'}
-        aria-haspopup="menu" aria-label={uiText('client.phoneChat.choose', { phone: phone.name })}
-        aria-description={uiText(phone.online ? 'client.chat.online' : 'client.chat.offline')}
-        disabled={busy} className={option} onClick={() => menu.open(phone)}>
-        <ComputerIdentity name={phone.name} device={phone} />
-        {!phone.online && <small>{uiText('client.chat.offline')}</small>}
-        {phone.deviceId === navigation.phone?.deviceId && <Check size={16} />}
+        aria-haspopup="menu" aria-label={uiText('client.phoneChat.choose', { phone: device.name })}
+        aria-description={uiText(device.online ? 'client.chat.online' : 'client.chat.offline')}
+        disabled={busy} className={option} onClick={() => menu.open(device)}>
+        <ComputerIdentity name={device.name} device={device} />
+        {!device.online && <small>{uiText('client.chat.offline')}</small>}
+        {device.deviceId === navigation.phone?.deviceId && <Check size={16} />}
         <ChevronRight size={15} />
-      </ChatDeviceOption>)}
-      {devices.map(device => <ChatDeviceOption key={device.deviceId} device={device} link={linkFor(device)}
+      </ChatDeviceOption> : <ChatDeviceOption key={device.deviceId} device={device} link={link}
         {...radio(device.deviceId)}
         disabled={busy || !device.online || (menu.local && !agents?.available(device))}
         aria-description={menu.local && device.online && !agents?.available(device)
@@ -100,7 +97,7 @@ export function GuiDeviceOptions({ menu, navigation, busy, account, choose, list
       </ChatDeviceOption>)}
       {target && navigation.allowLocal === false && !navigation.devices.some(item => item.online)
         ? <p className={styles.hint}>{uiText('client.phoneChat.noHost')}</p>
-        : !showLocal && !devices.length && !phones.length && !account
+        : !showLocal && !items.length && !account
           && <p className={picker.empty}>{uiText(navigation.phones?.length && !nested
             ? 'client.wifiDebug.empty' : 'client.workspaceSettings.noMatchingComputers')}</p>}
     </List>
