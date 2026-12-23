@@ -8,6 +8,7 @@ import { HOST_IDENTITY_CHANGED } from '../trustedHost';
 import { HostIdentityVerification } from './HostIdentityVerification';
 import { ChatConnectionHealth } from './ChatConnectionHealth';
 import { ChatConnectionAction } from './ChatConnectionAction';
+import { useDirectCount } from '../useConnectionAttempts';
 
 const modeLabels = { get connecting() { return t("client.settings.connecting"); }, direct: 'P2P', relay: 'Relay', get offline() { return t("client.chat.waitingToReconnect"); } };
 
@@ -19,6 +20,7 @@ export function ChatConnectionInfo({ state, controller, device, active, chooseDe
   const [healthOpen, setHealthOpen] = useState(false);
   const canReconnect = active && device && !state.ready && !state.connecting && state.mode !== 'connecting';
   let status = modeLabels[state.mode];
+  const count = useDirectCount(state.ready && state.mode === 'direct' ? controller.connectionAttempts : undefined);
   if (!state.ready && (state.mode === 'direct' || state.mode === 'relay')) status = t("client.chat.syncingChats");
   if (!state.ready && state.error) status = t("client.chat.connectionIncomplete");
   return <>
@@ -29,7 +31,7 @@ export function ChatConnectionInfo({ state, controller, device, active, chooseDe
         </ChatConnectionAction>
         {device && <ChatConnectionAction className="chat-connection-status"
           label={`${status} · ${t("client.chatReliability.connectionCheck")}`} expanded={healthOpen} onClick={() => setHealthOpen(true)}>
-          {' · '}<span role="status">{status}</span>
+          {' · '}<span role="status">{status}{count && ` ${count}`}</span>
         </ChatConnectionAction>}
       </div>
       <div className="chat-connection-actions">
