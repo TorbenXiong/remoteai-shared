@@ -32,6 +32,7 @@ import { LoungeAssistanceButton, LoungeAssistanceProvider, type RequestLoungeAss
 import { LoungeDeleteDialog } from './LoungeDeleteDialog';
 import { useLoungeDeletion } from './useLoungeDeletion';
 import { useLoungeDrafts } from './useLoungeDrafts';
+import { useLoungeTimeLabels } from './useLoungeTimeLabels';
 
 export function LoungePage(props: {
   controller: LoungeController; onLogin?: () => void; mobile?: boolean; onBack?: () => void;
@@ -49,6 +50,7 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
   const state = useSyncExternalStore(controller.subscribe, controller.snapshot);
   const navigation = useLoungeNavigation(controller, state);
   const language = useSyncExternalStore(subscribeInterfaceLanguage, getInterfaceLanguage);
+  const timeLabels = useLoungeTimeLabels(navigation.messages, localeForLanguage(language));
   const list = useRef<HTMLDivElement>(null);
   const composer = useRef<LoungeComposerHandle>(null);
   const [atBottom, setAtBottom] = useState(true);
@@ -159,12 +161,9 @@ function DesktopLoungePage({ controller, onLogin, mobile = false, messageTarget 
       </div>}
       {navigation.messages.map((message, index) => {
         const own = message.sender.id === state.user?.id;
-        const previous = navigation.messages[index - 1];
-        const showTime = !previous || Date.parse(message.sentAt) - Date.parse(previous.sentAt) > 5 * 60_000;
+        const time = timeLabels[index];
         return <div key={`${message.sender.id}:${message.id}`}>
-          {showTime && <div className="lounge-time"><time dateTime={message.sentAt}>
-            {new Intl.DateTimeFormat(localeForLanguage(language), { hour: '2-digit', minute: '2-digit' })
-              .format(new Date(message.sentAt))}</time></div>}
+          {time && <div className="lounge-time"><time dateTime={message.sentAt}>{time}</time></div>}
           <article data-lounge-message-key={historyKey(message)}
             className={`lounge-message${own ? ' is-own' : ''}${navigation.highlight === historyKey(message)
               ? ' is-highlighted' : ''}`}>
