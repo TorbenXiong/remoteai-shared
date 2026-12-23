@@ -106,6 +106,9 @@
 .lounge-send:disabled { opacity: .45; cursor: default; }
 .lounge-composer-error, .lounge-composer-notice { max-width: 400px; font-size: 12px; margin: 4px 0 10px; }
 .lounge-composer-error { color: #dc5454; }
+.lounge-composer-error button { border: 0; background: transparent; color: var(--lounge-blue, #238cc7);
+  font: inherit; padding: 4px 8px; cursor: pointer; }
+.lounge-composer-error button:disabled { opacity: .45; cursor: default; }
 .lounge-composer-notice { color: var(--lounge-muted); }
 .lounge-emoji-picker { display: grid; grid-template-columns: repeat(6, 36px); gap: 4px; max-width: 400px; }
 .lounge-emoji-picker button { font-size: 22px; border: 0; background: transparent; cursor: pointer; padding: 5px; }

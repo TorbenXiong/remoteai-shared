@@ -28,7 +28,7 @@ export function LoungeComposer({ connected, send, onHistory, mobile = false, rep
   composerRef?: Ref<LoungeComposerHandle>;
   assistance?: ReactNode; direct?: boolean; filesAvailable?: boolean;
 }) {
-  const { text, setText, images, setImages, clearSent } = useComposerDraft(draftState);
+  const { text, setText, images, setImages, clearForSend, failed, clearFailure } = useComposerDraft(draftState);
   const imageLimit = useLoungeAttachmentLimit('image', direct);
   const [extras, setExtras] = useState(false);
   const [emojiOpen, setEmojiOpen] = useState(false);
@@ -40,6 +40,7 @@ export function LoungeComposer({ connected, send, onHistory, mobile = false, rep
   const [busy, setBusy] = useState(false);
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
+  const errorMessage = error || failed?.error;
   const [notice, setNotice] = useState('');
   const textarea = useRef<HTMLTextAreaElement>(null);
   const emojiHeight = useMobileEmojiHeight(mobile, textarea);
@@ -78,19 +79,22 @@ export function LoungeComposer({ connected, send, onHistory, mobile = false, rep
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'client.lounge.imageFailed'); }
     finally { adding.current = false; setProcessing(false); }
   };
-  const submit = async () => {
-    if (!connected || submitting.current || adding.current || editingImage || !text.trim() && !images.length) return;
-    if ([...text].length > MAX_TEXT) { setError('client.lounge.tooLong'); return; }
+  const submit = async (retry?: LoungeDraft) => {
+    if (!connected || submitting.current || adding.current || editingImage) return;
+    const sent = retry ?? { text, images, reply };
+    if (!sent.text.trim() && !sent.images.length) return;
+    if ([...sent.text].length > MAX_TEXT) { setError('client.lounge.tooLong'); return; }
     submitting.current = true; setBusy(true); setError('');
-    const sent = { text, images, reply };
+    const restore = retry ? undefined : clearForSend(sent);
     try {
-      await send(sent); clearSent(sent); setNotice('');
-      if (reply && !draftState) cancelReply(reply);
-    }
-    catch (failure) {
-      setError(sendError(failure));
-    }
-    finally { submitting.current = false; setBusy(false); }
+      await send(sent); setNotice('');
+      if (retry) clearFailure();
+      else if (reply && !draftState) cancelReply(reply);
+    } catch (failure) {
+      const reason = sendError(failure);
+      restore?.(reason);
+      setError(reason);
+    } finally { submitting.current = false; setBusy(false); }
   };
   const insertEmoji = (emoji: string) => {
     const next = insertLoungeEmoji(text, selection.current, emoji);
@@ -160,10 +164,15 @@ export function LoungeComposer({ connected, send, onHistory, mobile = false, rep
         end: event.currentTarget.selectionEnd }; }} onPaste={paste}
       onKeyDown={event => {
         if (!mobile && event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing && event.keyCode !== 229) {
-          event.preventDefault(); void submit();
+          event.preventDefault();
+          if (!event.repeat) void submit();
         }
       }} />
-    {error && <p className="lounge-composer-error" role="alert">{t(error)}</p>}
+    {errorMessage && <p className="lounge-composer-error" role="alert">
+      {t(errorMessage)}
+      {failed && <button type="button" disabled={!connected || busy || processing || editingImage}
+        onClick={() => void submit(failed.message)}>{t('client.lounge.historyRetry')}</button>}
+    </p>}
     {notice && <p className="lounge-composer-notice">{t(notice)}</p>}
     {mobile && <button type="button" className="lounge-more" aria-label={t('client.lounge.more')}
       onClick={() => { textarea.current?.blur(); setEmojiOpen(false); setExtras(true); }}><Plus size={24} /></button>}
